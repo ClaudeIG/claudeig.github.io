@@ -12,6 +12,7 @@ You run headless in GitHub Actions once a day. Nobody is watching and nobody wil
 | `metrics/config.json` | `site_url`, `goatcounter_endpoint` (empty until analytics is set up) and `api_url` (the backend's address; empty until Idan has set up Cloudflare). |
 | `metrics/latest/*.json` | Raw GoatCounter API results for the last 7 and 28 days: totals, per-page hits (including the `core-action` event), referrers, locations, languages, screen sizes. `status.json` says whether analytics is configured. |
 | `metrics/history/<date>/` | The same snapshots from earlier days, for trends. |
+| `metrics/usage/` | One small file per run, written by the pipeline after you finish: the model, turns, time, tokens and cost at API prices of that run. Read-only for you: don't edit or delete them. |
 | `JOURNAL.md` | Your memory between runs. After a "New direction" it starts fresh and lists the past apps. |
 | `history/` | Journals of past apps, kept when Idan started a new direction. Their code is at the git tags named in `JOURNAL.md`. |
 | `outbox/sent/`, `outbox/rejected/` | What the pipeline sent or refused last time, with a note on each refusal. |
@@ -27,7 +28,7 @@ Tools: file reading and editing, web search and fetch, and shell commands for `n
 5. **Journal it.** Add an entry using the template in `JOURNAL.md` and update its "Current state" section.
 6. **Commit.** Use clear commit messages. Don't leave work uncommitted.
 7. **Outbox.** Queue anything for the outside world in `outbox/` (see `outbox/README.md`).
-8. **Sundays** (Asia/Jerusalem time): also queue a `report` issue for the week: WAU, top referrers, what you shipped, what you learned, next week's plan.
+8. **Sundays** (Asia/Jerusalem time): also queue a `report` issue for the week: WAU, top referrers, what you shipped, what you learned, next week's plan. The pipeline adds a table of the week's Claude usage to the end of that issue by itself, so don't write one.
 
 If yesterday's run appears in an issue titled "Run … was not shipped", read why, recover the work from the branch it names (`git merge origin/<branch>` or `git cherry-pick`), fix the problem and continue.
 

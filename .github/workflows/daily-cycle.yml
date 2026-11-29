@@ -176,7 +176,15 @@ jobs:
             --allowedTools "${{ env.CLAUDE_TOOLS }}"
             --disallowedTools "Bash(git push *)"
 
-      # Shown on the run's page (Summary) and in this job's log.
+      - name: Commit anything left uncommitted
+        if: ${{ !cancelled() }}
+        run: |
+          git add -A
+          git commit -q -m "wip: uncommitted work from the $(date -u +%F) run" || true
+
+      # Shown on the run's page (Summary) and in this job's log. The numbers are
+      # also saved in metrics/usage/, in a commit of their own, so the Sunday
+      # report can add up the week.
       - name: Usage report
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -186,14 +194,15 @@ jobs:
           OUTCOME_1: ${{ steps.claude.outcome }}
           OUTCOME_2: ${{ steps.claude2.outcome }}
         run: |
+          day=$(date +%F)
+          record="metrics/usage/${day}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
           LOG_1="$RUNNER_TEMP/usage/attempt-1.json" LOG_2="$RUNNER_TEMP/claude-execution-output.json" \
+            USAGE_RECORD="$record" USAGE_DATE="$day" \
             node "$RUNNER_TEMP/ops/usage-summary.mjs" | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Commit anything left uncommitted
-        if: ${{ !cancelled() }}
-        run: |
-          git add -A
-          git commit -q -m "wip: uncommitted work from the $(date -u +%F) run" || true
+          if [ -f "$record" ]; then
+            git add -f "$record"
+            git commit -q -m "metrics: usage ${day}" -- "$record" || true
+          fi
 
       - name: Build and test the app
         id: build

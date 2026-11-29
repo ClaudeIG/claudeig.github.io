@@ -6,10 +6,14 @@
 //   LOG_1, LOG_2          paths of the run logs of the two attempts
 //   FLAGS_1, FLAGS_2      the model and effort flags each attempt ran with
 //   OUTCOME_1, OUTCOME_2  success | failure | skipped | cancelled | ''
+//   USAGE_RECORD          optional: also save the numbers as JSON at this path
+//                         (the weekly report adds these records up)
+//   USAGE_DATE            the run's date for that record (YYYY-MM-DD)
 //
 // Token counts and cost come from the last result's `modelUsage`, which
 // covers every model call of the run. They are Claude Code's own estimates.
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 const env = process.env;
 const num = (n) => (Number.isFinite(n) ? Math.round(n).toLocaleString("en-US") : "–");
@@ -30,9 +34,9 @@ function describeFlags(flags) {
     const i = parts.indexOf(name);
     return i >= 0 && parts[i + 1] ? parts[i + 1] : "";
   };
-  const model = clean(value("--model"), 60) || "default model";
-  const effort = clean(value("--effort"), 10) || "default";
-  return `${model}, ${effort} effort`;
+  const model = clean(value("--model"), 60);
+  const effort = clean(value("--effort"), 10);
+  return { model, effort, text: `${model || "default model"}, ${effort || "default"} effort` };
 }
 
 function readLog(path) {
@@ -46,9 +50,13 @@ function readLog(path) {
 }
 
 function attempt(label, logPath, flags, outcome) {
+  const settings = describeFlags(flags);
   const a = {
     label,
-    settings: describeFlags(flags),
+    model: settings.model,
+    effort: settings.effort,
+    settings: settings.text,
+    finished: outcome === "success",
     outcome: "",
     turns: NaN,
     ms: NaN,
@@ -107,18 +115,25 @@ function attempt(label, logPath, flags, outcome) {
     a.partial = true;
   }
 
+  // `status` is the short, fixed form of the outcome that the weekly table uses.
   if (outcome === "success") {
+    a.status = "finished";
     a.outcome = "Finished";
   } else if (result && result.subtype === "error_max_turns") {
+    a.status = "turn_cap";
     a.outcome = "Stopped at the turn cap";
   } else if (result && result.subtype === "error_max_budget_usd") {
+    a.status = "budget_cap";
     a.outcome = "Stopped at the budget cap";
   } else if (result) {
     const why = clean(result.result || (Array.isArray(result.errors) ? result.errors.join("; ") : "") || result.subtype);
+    a.status = "error";
     a.outcome = `Stopped: ${why || "unknown reason"}`;
   } else if (log) {
+    a.status = "no_result";
     a.outcome = "Stopped before it reported totals (the numbers below are partial)";
   } else {
+    a.status = "no_log";
     a.outcome = "Stopped with no usage recorded (it timed out or failed before reporting)";
   }
   return a;
@@ -141,6 +156,43 @@ const sum = (key) => {
   const values = attempts.map((a) => a[key]).filter(Number.isFinite);
   return values.length ? values.reduce((x, y) => x + y, 0) : NaN;
 };
+
+if (env.USAGE_RECORD) {
+  const n = (v) => (Number.isFinite(v) ? v : null);
+  const numbers = (get) => ({
+    turns: n(get("turns")),
+    ms: n(get("ms")),
+    input: n(get("input")),
+    cache_read: n(get("cacheRead")),
+    cache_write: n(get("cacheWrite")),
+    output: n(get("output")),
+    web_searches: n(get("searches")),
+    cost_usd: n(get("cost")),
+  });
+  const record = {
+    date: /^\d{4}-\d{2}-\d{2}$/.test(env.USAGE_DATE ?? "") ? env.USAGE_DATE : new Date().toISOString().slice(0, 10),
+    run_id: clean(env.GITHUB_RUN_ID, 30),
+    run_attempt: clean(env.GITHUB_RUN_ATTEMPT, 5),
+    event: clean(env.GITHUB_EVENT_NAME, 30),
+    attempts: attempts.map((a) => ({
+      model: a.model,
+      effort: a.effort,
+      finished: a.finished,
+      status: a.status,
+      outcome: a.outcome,
+      partial: a.partial,
+      ...numbers((key) => a[key]),
+      models: a.models,
+    })),
+    total: numbers(sum),
+  };
+  try {
+    mkdirSync(dirname(env.USAGE_RECORD), { recursive: true });
+    writeFileSync(env.USAGE_RECORD, `${JSON.stringify(record, null, 2)}\n`);
+  } catch (e) {
+    console.error(`Could not save the usage record: ${e.message}`);
+  }
+}
 const withTotal = attempts.length > 1;
 const row = (name, key, fmt) =>
   `| ${name} | ${attempts.map((a) => fmt(a[key])).join(" | ")} |${withTotal ? ` ${fmt(sum(key))} |` : ""}`;

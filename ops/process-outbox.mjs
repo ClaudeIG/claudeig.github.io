@@ -6,6 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { weekUsage } from './usage-week.mjs';
 
 const OUT = path.resolve('outbox');
 const SENT = path.join(OUT, 'sent');
@@ -65,6 +66,22 @@ export function parseIssue(text) {
   return { title, labels, body };
 }
 
+// What gets posted as the issue's body. The Sunday report also gets the week's
+// usage table: the pipeline adds it here, from its own records, so it is
+// always there and never depends on what Claude wrote.
+export function issueBody(body, labels, usageDir = path.resolve('metrics/usage')) {
+  let usage = '';
+  if (labels.includes('report')) {
+    try {
+      usage = weekUsage(usageDir);
+    } catch (e) {
+      console.error(`Could not add the usage table: ${e.message}`);
+    }
+  }
+  const footer = '\n\n---\n_Opened by Claude during an autonomous run._';
+  return body + (usage ? `\n\n---\n\n${usage}` : '') + footer;
+}
+
 function ensureLabels() {
   for (const [name, color] of Object.entries(LABELS)) {
     try {
@@ -83,9 +100,8 @@ function sendIssues() {
       continue;
     }
     try {
-      const footer = '\n\n---\n_Opened by Claude during an autonomous run._';
       const url = gh(['issue', 'create', '--title', title, '--body-file', '-',
-        ...labels.flatMap((l) => ['--label', l])], body + footer);
+        ...labels.flatMap((l) => ['--label', l])], issueBody(body, labels));
       console.log('Opened issue:', url);
       move(file, SENT);
     } catch (e) {
