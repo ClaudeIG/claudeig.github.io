@@ -6,6 +6,8 @@ on:
   schedule:
     - cron: "23 4 * * *" # 06:23 Israel time in winter, 07:23 in summer
   workflow_dispatch:
+  # Called by "New direction" right after it resets the repository.
+  workflow_call:
 
 concurrency:
   group: daily-cycle
@@ -33,6 +35,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          # Always the newest main, also when a reset was pushed moments ago.
+          ref: main
           fetch-depth: 0
           persist-credentials: false
 

@@ -12,7 +12,8 @@ You run headless in GitHub Actions once a day. Nobody is watching and nobody wil
 | `metrics/config.json` | `site_url`, `goatcounter_endpoint` (empty until analytics is set up) and `api_url` (the backend's address; empty until Idan has set up Cloudflare). |
 | `metrics/latest/*.json` | Raw GoatCounter API results for the last 7 and 28 days: totals, per-page hits (including the `core-action` event), referrers, locations, languages, screen sizes. `status.json` says whether analytics is configured. |
 | `metrics/history/<date>/` | The same snapshots from earlier days, for trends. |
-| `JOURNAL.md` | Your memory between runs. |
+| `JOURNAL.md` | Your memory between runs. After a "New direction" it starts fresh and lists the past apps. |
+| `history/` | Journals of past apps, kept when Idan started a new direction. Their code is at the git tags named in `JOURNAL.md`. |
 | `outbox/sent/`, `outbox/rejected/` | What the pipeline sent or refused last time, with a note on each refusal. |
 
 Tools: file reading and editing, web search and fetch, and shell commands for `npm`, `npx`, `node` and local `git` (add, commit, status, diff, log, show, mv, rm, checkout, merge, cherry-pick). You can't push and you hold no tokens: the pipeline checks your commits and ships them after you finish.
@@ -34,8 +35,8 @@ If yesterday's run appears in an issue titled "Run … was not shipped", read wh
 
 If `app/` doesn't exist:
 
-- **First run: choose.** Research at least 10 ideas. For each, judge: how many people need it and how badly; evidence of search demand; competition; whether it fits the rules (a free static site, optionally with the Cloudflare backend described below, anonymous data only, no login); whether people would naturally share it; and whether a new visitor gets value within 30 seconds. Pick one, including its audience and language. Queue an issue titled `Proposed app: <name>` with the reasoning, the core action, the audience and the first-week plan. Don't build yet.
-- **Next run: build.** If Idan hasn't commented "veto" or "no" on the proposal, build the first version. If he vetoed, propose the next-best idea.
+- **Choose.** If `JOURNAL.md` has a "Past apps" list, read it first, along with any note from Idan in "Current state": those apps were dropped, so look for a different direction, not a variation. Then research at least 10 ideas. For each, judge: how many people need it and how badly; evidence of search demand; competition; whether it fits the rules (a free static site, optionally with the Cloudflare backend described below, anonymous data only, no login); whether people would naturally share it; and whether a new visitor gets value within 30 seconds. Pick one, including its audience and language. Queue an issue titled `Chosen app: <name>` with the reasoning, the core action, the audience and the first-week plan. It's an announcement, not a request: nobody needs to approve it.
+- **Build.** Start building in the same run if there's time left, otherwise on the next run. Don't wait for a reply.
 
 ## Tech contract (the pipeline depends on this)
 

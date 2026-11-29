@@ -20,8 +20,8 @@ Body in Markdown...
 
 The `labels:` line is optional. Allowed labels: `proposal`, `pivot`, `needs-idan`, `report`, `launch-queue`, `30-day-review`. Every issue also gets `from-claude`.
 
-- `proposal`: a new app idea (phase 0) or a big change.
-- `pivot`: switching to a new idea; takes effect next run unless Idan vetoes.
+- `proposal`: the announcement of the app you chose (phase 0), or of a big change.
+- `pivot`: switching to a new idea. It's an announcement; you don't wait for approval.
 - `needs-idan`: something only Idan can do (an account, money, a decision, installing a script from `proposals/`). Say exactly what to do and why.
 - `report`: the Sunday weekly report.
 - `launch-queue`: ready-to-post drafts for sites where bots aren't allowed. For each: the site, the exact title and text, and the best time to post.

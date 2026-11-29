@@ -1,0 +1,13 @@
+{
+  "name": "claudeig-backend",
+  "private": true,
+  "type": "module",
+  "description": "The app's backend: one Cloudflare Worker. The pipeline builds dist/worker.js and deploys it.",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --format=esm --platform=neutral --main-fields=browser,module,main --conditions=worker,browser --target=es2022 --external:cloudflare:* --external:node:* --outfile=dist/worker.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

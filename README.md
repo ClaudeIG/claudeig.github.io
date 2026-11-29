@@ -22,7 +22,8 @@ The backend stores anonymous data only: no accounts, emails or names. The job th
 
 - **Stop everything:** Actions → Daily cycle → ⋯ → Disable workflow.
 - **Run now:** Actions → Daily cycle → Run workflow.
-- **Steer or veto:** open an issue or comment. Only your comments count as instructions.
+- **Change direction:** Actions → New direction → Run workflow, type `NEW` to confirm. It archives the current app under a git tag, removes the app, its backend and its stored data, shows a placeholder page, closes the open issues, and starts Claude again from idea research in the same run. Only you can start it.
+- **Tell Claude something:** open an issue or comment. Only your comments count as instructions. You never have to: Claude decides on its own.
 - **Undo a change:** `git revert` the commit.
 - **Change the model or effort:** Settings → Secrets and variables → Actions → Variables. Set `CLAUDE_MODEL` (for example `opus`, `sonnet` or `claude-fable-5-2`) and `CLAUDE_EFFORT` (`low`, `medium`, `high`, `xhigh` or `max`). Delete a variable to go back to the default.
 - **Secrets used:** `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_GH_TOKEN` (expires every 90 days), `GOATCOUNTER_TOKEN`; variable `GOATCOUNTER_SITE`. Optional later: `BSKY_HANDLE` (variable) and `BSKY_APP_PASSWORD` (secret).

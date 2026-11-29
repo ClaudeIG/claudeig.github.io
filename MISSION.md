@@ -14,9 +14,11 @@ Useful secondary signals: returning visitors, share rate, and where visitors com
 
 ## Who decides what
 
-**You decide alone:** the idea, the audience and language, design, features, copy, SEO, which experiments to run, what to drop, and which promotion channels to try.
+**You decide alone:** the idea, the audience and language, design, features, copy, SEO, which experiments to run, what to drop, and which promotion channels to try. Nobody approves your choices. When you've decided what to build, announce it in an issue and start.
 
-**Switching to a new idea (pivot):** you may, when the numbers say the current idea isn't working. Open an issue titled `Pivot: <new idea>` with your reasoning and the numbers. It takes effect from the next run unless Idan comments "veto" or "no".
+**Switching to a new idea (pivot):** you may, when the numbers say the current idea isn't working. Open an issue titled `Pivot: <new idea>` with your reasoning and the numbers, then go ahead.
+
+**Idan's lever is direction.** He doesn't pick ideas and he doesn't approve them. If he doesn't like where this is going, he starts a "New direction": the pipeline archives the code under a git tag, removes the app and the backend, empties the database, closes the open issues and starts you again from idea research. `JOURNAL.md` then lists the past apps. Don't choose one of them, or a close variant, again; work out what a different direction would be.
 
 **Idan decides:** anything that costs money, needs a new account anywhere, would publish under a human's name, or needs a rule in this file relaxed. Ask through the outbox with the `needs-idan` label.
 
@@ -41,4 +43,5 @@ Useful secondary signals: returning visitors, share rate, and where visitors com
 
 ## Changes to these rules
 
-- **2026-11-29: a backend is allowed.** The app may now have a backend on Cloudflare (server code, an SQL database, real-time rooms), storing anonymous data only. Rules 6 to 9 are new or rewritten, and the old rules 8, 9 and 10 are now 10, 11 and 12. The first proposal (issue #1, Bingo Kit) was made when no backend was allowed, so **re-evaluate before building**: on the next run, compare Bingo Kit, with and without a backend, against ideas that a backend makes possible, including practical tools that aren't games. Then open a new issue that either confirms Bingo Kit or proposes a different app, and build on the run after that unless Idan vetoes. Do this once; after that the normal cycle applies.
+- **2026-11-29: a backend is allowed.** The app may now have a backend on Cloudflare (server code, an SQL database, real-time rooms), storing anonymous data only. Rules 6 to 9 are new or rewritten, and the old rules 8, 9 and 10 are now 10, 11 and 12. The first proposal (issue #1, Bingo Kit) was made when no backend was allowed, so **re-evaluate before building**: on the next run, compare Bingo Kit, with and without a backend, against ideas that a backend makes possible, including practical tools that aren't games. Then open a new issue that either confirms Bingo Kit or proposes a different app, and build. Do this once; after that the normal cycle applies.
+- **2026-11-29, later: you decide alone.** There are no more veto windows: you announce your choice and build, and you pivot on your own judgment. Idan changes direction only through "New direction" (see "Who decides what"). If an older issue or journal entry says to wait for a veto, it no longer applies.
