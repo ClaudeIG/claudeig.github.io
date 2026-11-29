@@ -11,7 +11,7 @@ added=$(git diff --name-only --diff-filter=A "$BASE_SHA" HEAD)
 echo "Files changed in this run:"
 echo "${changed:-(none)}" | sed 's/^/  /'
 
-protected=$(printf '%s\n' "$changed" | grep -E '^(MISSION\.md|\.github/|ops/)' || true)
+protected=$(printf '%s\n' "$changed" | grep -E '^(MISSION\.md|\.github/|ops/|\.claude/settings(\.local)?\.json$)' || true)
 if [ -n "$protected" ]; then
   echo "::error::The run changed protected files: $(echo "$protected" | tr '\n' ' ')"
   exit 3

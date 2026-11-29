@@ -78,6 +78,18 @@ jobs:
           git add metrics
           git commit -q -m "metrics: snapshot $(date -u +%F)" || echo "No metrics change"
 
+      # Set the repository variables CLAUDE_MODEL and CLAUDE_EFFORT to change
+      # these (Settings → Secrets and variables → Actions → Variables).
+      - name: Choose model and effort
+        id: cfg
+        env:
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+          CLAUDE_EFFORT: ${{ vars.CLAUDE_EFFORT }}
+        run: |
+          flags=$(bash "$RUNNER_TEMP/ops/model-flags.sh")
+          echo "flags=$flags" >> "$GITHUB_OUTPUT"
+          echo "Claude settings for this run: ${flags:-default model and effort}" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Claude runs today's cycle
         uses: anthropics/claude-code-action@v1
         with:
@@ -94,6 +106,7 @@ jobs:
             Commit your work with git before you finish. Don't try to push: the pipeline checks your commits and ships them.
           claude_args: |
             --max-turns 100
+            ${{ steps.cfg.outputs.flags }}
             --allowedTools "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(npm *),Bash(npx *),Bash(node *),Bash(git add *),Bash(git commit *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git mv *),Bash(git rm *),Bash(git checkout *),Bash(git merge *),Bash(git cherry-pick *),Bash(git branch *),Bash(mkdir *),Bash(mv *),Bash(cp *),Bash(rm *),Bash(touch *),Bash(date *),Bash(jq *),Bash(ls *),Bash(cat *),Bash(head *),Bash(tail *),Bash(wc *),Bash(grep *)"
             --disallowedTools "Bash(git push *)"
 

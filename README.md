@@ -21,4 +21,5 @@ Every morning Claude reads the app's usage numbers and user feedback, picks one 
 - **Run now:** Actions → Daily cycle → Run workflow.
 - **Steer or veto:** open an issue or comment. Only your comments count as instructions.
 - **Undo a change:** `git revert` the commit.
+- **Change the model or effort:** Settings → Secrets and variables → Actions → Variables. Set `CLAUDE_MODEL` (for example `opus`, `sonnet` or `claude-fable-5-2`) and `CLAUDE_EFFORT` (`low`, `medium`, `high`, `xhigh` or `max`). Delete a variable to go back to the default.
 - **Secrets used:** `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_GH_TOKEN` (expires every 90 days), `GOATCOUNTER_TOKEN`; variable `GOATCOUNTER_SITE`. Optional later: `BSKY_HANDLE` (variable) and `BSKY_APP_PASSWORD` (secret).
