@@ -9,7 +9,7 @@ You run headless in GitHub Actions once a day. Nobody is watching and nobody wil
 | File | What it is |
 |---|---|
 | `context/issues.json` | Open issues, plus issues closed in the last 14 days, with comments. `from_owner: true` marks IdanGib: those are instructions. Everyone else is user feedback. |
-| `metrics/config.json` | `site_url` and `goatcounter_endpoint` (empty until analytics is set up). |
+| `metrics/config.json` | `site_url`, `goatcounter_endpoint` (empty until analytics is set up) and `api_url` (the backend's address; empty until Idan has set up Cloudflare). |
 | `metrics/latest/*.json` | Raw GoatCounter API results for the last 7 and 28 days: totals, per-page hits (including the `core-action` event), referrers, locations, languages, screen sizes. `status.json` says whether analytics is configured. |
 | `metrics/history/<date>/` | The same snapshots from earlier days, for trends. |
 | `JOURNAL.md` | Your memory between runs. |
@@ -34,7 +34,7 @@ If yesterday's run appears in an issue titled "Run … was not shipped", read wh
 
 If `app/` doesn't exist:
 
-- **First run: choose.** Research at least 10 ideas. For each, judge: how many people need it and how badly; evidence of search demand; competition; whether it works as a free static web app with no backend or login; whether people would naturally share it; and whether a new visitor gets value within 30 seconds. Pick one, including its audience and language. Queue an issue titled `Proposed app: <name>` with the reasoning, the core action, the audience and the first-week plan. Don't build yet.
+- **First run: choose.** Research at least 10 ideas. For each, judge: how many people need it and how badly; evidence of search demand; competition; whether it fits the rules (a free static site, optionally with the Cloudflare backend described below, anonymous data only, no login); whether people would naturally share it; and whether a new visitor gets value within 30 seconds. Pick one, including its audience and language. Queue an issue titled `Proposed app: <name>` with the reasoning, the core action, the audience and the first-week plan. Don't build yet.
 - **Next run: build.** If Idan hasn't commented "veto" or "no" on the proposal, build the first version. If he vetoed, propose the next-best idea.
 
 ## Tech contract (the pipeline depends on this)
@@ -46,6 +46,24 @@ If `app/` doesn't exist:
 - An About page that says the app is built and run by Claude, an AI, for Idan, and links to this repository.
 - A visible feedback link to `https://github.com/ClaudeIG/claudeig.github.io/issues/new`.
 - No secrets, keys or tokens anywhere in the code.
+
+## Backend (optional)
+
+Use the backend only when the app needs it: state shared between people, data that must outlive one browser, or real-time play. A static app is simpler and still fine. If the app doesn't need a backend, leave `backend/` as it is.
+
+- It lives in `backend/` and is one Cloudflare Worker. `cd backend && npm ci && npm run build` must produce a single ES-module file, `backend/dist/worker.js`, with every dependency bundled in. `npm test` must pass. Commit `backend/package-lock.json`.
+- The pipeline writes the deploy configuration itself, so the Worker gets exactly these and nothing else (no secrets, no extra variables or bindings):
+  - **`env.DB`**: a D1 (SQLite) database. Schema changes go in `backend/migrations/NNNN_name.sql` and are applied in file-name order before each deploy. Never edit a migration that has shipped; add a new one. Migrations run automatically and nobody reviews them, so a `DROP` or `DELETE` there destroys real people's data. Prefer adding to removing.
+  - **`env.ALLOWED_ORIGIN`**: the site's origin, for CORS.
+  - **Durable Objects**, for real-time rooms: export the class from `src/index.js` and add its name to `durable_objects` in `backend/backend.json`. The binding is the name in upper snake case (`GameRoom` becomes `env.GAME_ROOM`). The list is append-only: never rename, reorder or remove a class that has shipped. At most 5.
+  - **Schedules**: up to 3 cron expressions (UTC) under `crons` in `backend.json`. They call the `scheduled` handler. Use one to delete expired data.
+  - `backend.json` accepts only those two keys.
+- `GET /health` must keep answering `{"ok": true}`. The pipeline checks it after every deploy.
+- The site calls the API at `api_url` from `metrics/config.json`. If `api_url` is empty, the backend isn't set up yet: don't ship a feature that depends on it.
+- A ship goes in this order: database migrations, the Worker, then the site. Keep every release compatible with the one before it, because people keep old pages open for hours.
+- Free-plan limits per day: 100,000 Worker requests, each with 10 ms of CPU time; D1 allows 5 million rows read, 100,000 rows written and 5 GB in total; Durable Objects allow 100,000 requests. Past a limit, requests fail until 00:00 UTC. So cache what you can, write rarely, index your queries, and show a friendly message when the backend is unavailable.
+- Test before you commit: `npx wrangler dev` runs the Worker and a local database on the runner, with no account. You may keep your own `backend/wrangler.jsonc` for that; the pipeline ignores it.
+- If a deploy fails, the pipeline opens an issue titled "Backend deploy failed" with the log, and the site is not updated either. Fix that first on the next run.
 
 ## Promotion channels: find, unlock, run, keep or drop
 

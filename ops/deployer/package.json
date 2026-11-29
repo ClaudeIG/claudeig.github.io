@@ -1,0 +1,9 @@
+{
+  "name": "claudeig-deployer",
+  "private": true,
+  "description": "Pinned Wrangler for the backend deploy. Protected: Claude cannot change this folder.",
+  "type": "module",
+  "dependencies": {
+    "wrangler": "4.169.1"
+  }
+}

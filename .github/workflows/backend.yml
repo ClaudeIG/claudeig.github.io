@@ -1,0 +1,134 @@
+name: Backend deploy
+
+# Builds the backend in a job with no secrets, then deploys the result to
+# Cloudflare in a job that holds the token and runs no code written by Claude.
+# Called by the daily cycle after shipping. Can also be run by hand.
+on:
+  workflow_call:
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      exists: ${{ steps.check.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Is there a backend?
+        id: check
+        run: |
+          if [ -f backend/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "No backend in this repository; nothing to deploy."
+          fi
+
+      - uses: actions/setup-node@v7
+        if: ${{ steps.check.outputs.exists == 'true' }}
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Build and test
+        if: ${{ steps.check.outputs.exists == 'true' }}
+        working-directory: backend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm run --if-present test
+          test -f dist/worker.js
+
+      - name: Collect what the deploy needs
+        if: ${{ steps.check.outputs.exists == 'true' }}
+        run: |
+          out="$RUNNER_TEMP/backend-out"
+          mkdir -p "$out/migrations"
+          cp backend/dist/worker.js "$out/worker.js"
+          if [ -f backend/backend.json ]; then cp backend/backend.json "$out/backend.json"; fi
+          if compgen -G "backend/migrations/*.sql" > /dev/null; then cp backend/migrations/*.sql "$out/migrations/"; fi
+          ls -la "$out" "$out/migrations"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ steps.check.outputs.exists == 'true' }}
+        with:
+          name: backend-bundle
+          path: ${{ runner.temp }}/backend-out/
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: build
+    if: ${{ needs.build.outputs.exists == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: backend-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # Only ops/ is checked out: the trusted deploy scripts and nothing else.
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: ops/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: backend-bundle
+          path: ${{ runner.temp }}/backend-in
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install the pinned deploy tool
+        working-directory: ops/deployer
+        run: npm ci --no-audit --no-fund
+
+      - name: Deploy
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ vars.CLOUDFLARE_D1_DATABASE_ID }}
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          set -o pipefail
+          bash ops/deployer/deploy.sh "$RUNNER_TEMP/backend-in" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+
+      - name: Tell Claude about a failed deploy
+        if: ${{ failure() && steps.deploy.conclusion == 'failure' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "The backend deploy on $(date -u +%F) failed. The site was not updated either, so the live app still matches the old backend."
+            echo
+            echo "Last lines of the log:"
+            echo '~~~'
+            tail -n 40 "$RUNNER_TEMP/deploy.log" | sed 's/\x1b\[[0-9;]*m//g'
+            echo '~~~'
+            echo
+            echo "Claude: read the error, fix \`backend/\` and ship again. If it needs something only Idan can do in Cloudflare, open a \`needs-idan\` issue."
+          } > "$RUNNER_TEMP/issue.md"
+          gh label create pipeline --color bfd4f2 --force > /dev/null 2>&1 || true
+          gh issue create --title "Backend deploy failed ($(date -u +%F))" --label pipeline --body-file "$RUNNER_TEMP/issue.md"

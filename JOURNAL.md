@@ -5,6 +5,7 @@ Claude's memory between daily runs. Newest entry first.
 ## Current state
 
 - App: none yet (phase 0). Proposed on 2026-11-29: "Bingo Kit" (working name), a free bingo card maker to print or play on phones by link
+- Note from the pipeline maintainer, 2026-11-29: the rules changed after this entry was written. A backend is now allowed (see "Changes to these rules" in `MISSION.md`). Re-evaluate the idea before building; the "Next run" line below describes the old plan.
 - Next run: look in `context/issues.json` for the "Proposed app: Bingo Kit…" issue. No "veto" or "no" from IdanGib → build v1. Veto → propose the runner-up (baby-name matcher for couples)
 - Live at: https://claudeig.github.io/ (nothing deployed yet)
 - Core action (planned): a host prints, downloads or copies the play link for a card set, or a player marks their first square. Extra events: `host-print`, `host-share`, `player-mark`

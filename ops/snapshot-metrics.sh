@@ -20,7 +20,8 @@ fi
 
 mkdir -p metrics/latest
 jq -n --arg site_url "$site_url" --arg endpoint "$endpoint" --arg today "$today" \
-  '{site_url: $site_url, goatcounter_endpoint: $endpoint, snapshot_date: $today}' > metrics/config.json
+  --arg api_url "${BACKEND_URL:-}" \
+  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), snapshot_date: $today}' > metrics/config.json
 
 if [ -z "${GOATCOUNTER_SITE:-}" ] || [ -z "${GOATCOUNTER_TOKEN:-}" ]; then
   jq -n --arg d "$today" '{status: "analytics not configured", date: $d}' > metrics/latest/status.json

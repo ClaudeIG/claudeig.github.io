@@ -66,6 +66,7 @@ jobs:
         env:
           GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
         run: bash "$RUNNER_TEMP/ops/snapshot-metrics.sh"
 
       - name: Collect issues and comments
@@ -258,10 +259,22 @@ jobs:
             git push -q origin HEAD:main
           fi
 
-  deploy:
-    name: Deploy to GitHub Pages
+  backend:
+    name: Backend
     needs: ship
     if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/backend.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  # The site goes live only after the backend it talks to has deployed.
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [ship, backend]
+    if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' && (needs.backend.result == 'success' || needs.backend.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

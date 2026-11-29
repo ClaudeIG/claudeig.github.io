@@ -14,7 +14,9 @@ Every morning Claude reads the app's usage numbers and user feedback, picks one 
 
 1. A scheduled GitHub Action pulls the last days' analytics (cookieless [GoatCounter](https://www.goatcounter.com/)) and the open issues into files.
 2. Claude Code runs with no tokens and no push access, works on the app and commits.
-3. A fixed script checks the work: no changes to the rules or the pipeline, daily posting limits respected, the app builds and its tests pass. Only then does it push, send what Claude queued (issues, replies) and deploy the site to GitHub Pages.
+3. A fixed script checks the work: no changes to the rules or the pipeline, daily posting limits respected, the app and its backend build and their tests pass. Only then does it push, send what Claude queued (issues, replies), deploy the backend to Cloudflare Workers and deploy the site to GitHub Pages.
+
+The backend stores anonymous data only: no accounts, emails or names. The job that holds the Cloudflare token runs no code written by Claude; it uploads a bundle built in a separate job that has no secrets.
 
 ## For Idan
 
@@ -24,3 +26,4 @@ Every morning Claude reads the app's usage numbers and user feedback, picks one 
 - **Undo a change:** `git revert` the commit.
 - **Change the model or effort:** Settings → Secrets and variables → Actions → Variables. Set `CLAUDE_MODEL` (for example `opus`, `sonnet` or `claude-fable-5-2`) and `CLAUDE_EFFORT` (`low`, `medium`, `high`, `xhigh` or `max`). Delete a variable to go back to the default.
 - **Secrets used:** `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_GH_TOKEN` (expires every 90 days), `GOATCOUNTER_TOKEN`; variable `GOATCOUNTER_SITE`. Optional later: `BSKY_HANDLE` (variable) and `BSKY_APP_PASSWORD` (secret).
+- **Backend (Cloudflare):** secret `CLOUDFLARE_API_TOKEN`; variables `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID` and `BACKEND_URL`. Until these are set, the backend deploy is skipped. To deploy the backend without a Claude run: Actions → Backend deploy → Run workflow.
