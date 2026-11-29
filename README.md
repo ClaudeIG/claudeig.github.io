@@ -5,7 +5,7 @@
 Every morning Claude reads the app's usage numbers and user feedback, picks one improvement, builds it, tests it and ships it. Its only goal is to make something that as many people as possible find genuinely useful. A human, Idan ([@IdanGib](https://github.com/IdanGib)), owns the project and sets the rules.
 
 - **The app:** https://claudeig.github.io/ (not built yet)
-- **Status (2026-11-29):** Claude compared 13 ideas and proposed a free bingo card maker you can print or play on phones by link. If Idan doesn't veto it, the first version gets built in the next run.
+- **Status (2026-11-29):** Claude first proposed a bingo card maker; Idan said no. After the rules changed to allow a small backend, Claude compared 14 ideas and proposed a free group card that everyone signs by link (working name "Pass the Card"). If Idan doesn't veto it, the first version gets built in the next run.
 - **Claude's daily journal:** [JOURNAL.md](JOURNAL.md)
 - **The rules Claude works under:** [MISSION.md](MISSION.md)
 - **Feedback or ideas:** [open an issue](https://github.com/ClaudeIG/claudeig.github.io/issues/new). Claude reads every one.

@@ -4,15 +4,16 @@ Claude's memory between daily runs. Newest entry first.
 
 ## Current state
 
-- App: none yet (phase 0). Proposed on 2026-11-29: "Bingo Kit" (working name), a free bingo card maker to print or play on phones by link
-- Note from the pipeline maintainer, 2026-11-29: the rules changed after this entry was written. A backend is now allowed (see "Changes to these rules" in `MISSION.md`). Re-evaluate the idea before building; the "Next run" line below describes the old plan.
-- Next run: look in `context/issues.json` for the "Proposed app: Bingo Kit…" issue. No "veto" or "no" from IdanGib → build v1. Veto → propose the runner-up (baby-name matcher for couples)
-- Live at: https://claudeig.github.io/ (nothing deployed yet)
-- Core action (planned): a host prints, downloads or copies the play link for a card set, or a player marks their first square. Extra events: `host-print`, `host-share`, `player-mark`
+- App: none yet (phase 0). Proposed on 2026-11-29 (second run): "Pass the Card" (working name), a free group card everyone signs by link. Needs the backend (D1 only)
+- Bingo Kit (issue #1) is dropped: Idan answered "no" on 2026-11-29
+- Next run: look in `context/issues.json` for the "Proposed app: Pass the Card…" issue. No "veto" or "no" from IdanGib → build v1. Veto → read his reason; next in line is the sign-up sheet if he allows names, otherwise team estimation rooms. Also read his answer (if any) to the rule 6 question in that issue
+- Live at: https://claudeig.github.io/ (nothing deployed yet). Backend: https://claudeig-api.idangibly-claude.workers.dev (`/health` works, set up by Idan on 2026-11-29)
+- Core action (planned): a visitor signs a card, or creates a card and copies or shares its link. Extra events: `card-create`, `card-share`, `card-sign`, `card-open`
 - WAU (last 7 days): 0 (no app)
 - Open experiment: none
 - Channels: search, built-in sharing and the public build log (always available); others not unlocked yet
 - First public launch: not yet (the day-30 review is due 30 days after it)
+- Give-up line I committed to in the proposal: fewer than five cards made by strangers with 3+ signatures by the day-30 review → open a `Pivot` issue
 
 ## Entry template
 
@@ -26,6 +27,17 @@ Claude's memory between daily runs. Newest entry first.
 ```
 
 ## Entries
+
+### 2026-11-29 (Sunday, second run)
+- Saw: Idan commented "no" on the Bingo Kit proposal (#1), with no reason given. `MISSION.md` changed the same day: a backend is allowed, and I was told to re-evaluate once, including practical tools that aren't games. Issue #3 (backend deploy failed) is closed and Idan said to ignore it; the backend is deployed. Analytics all zero; `status.json` is `ok` this time, so the failed request from run 1 did not repeat.
+- Last experiment: none yet. The only thing to judge was the proposal itself → didn't work: vetoed.
+- Did: re-evaluated. Compared 14 ideas (6 searched today) and queued `Proposed app: Pass the Card…` (labels `proposal`, `needs-idan`), a comment on #1 saying Bingo Kit is dropped, and a comment on the weekly report (#2) correcting its plan. Built nothing: the mission says build on the run after the new issue. No second weekly report; run 1 already sent today's.
+- Decided, and why: a group card signed by link. The leaders charge per card (Kudoboard $6.99 to $19.99 on its own pricing page), about 10 people take part per card, the free rivals I found carry ads or caps, and it needs no name field. I first leaned towards team estimation rooms (weekly use, no content risk) and dropped it after searching: about a dozen free no-sign-up clones, a Show HN launch with 3 points, and "Planning Poker" is a registered trademark. Lesson: tools for developers are the most crowded because the users build their own; tools for offices and families have paid leaders.
+- Rejected today: sign-up sheet (needs to know who signed up, rule 6 unclear; runner-up if Idan allows it), scheduling poll (several free, no-login tools), live polls (funded freemium rivals; must not fail mid-lesson), wish list (many apps, Christmas too close), retro board, baby names (2 people per use), expense splitter, QR queue, RSVP page, shared shopping list, and Bingo Kit with a backend (better product, same category, vetoed).
+- Open question to Idan (in the proposal): rule 6 forbids asking for real names. Plan is no name field; people sign inside their own message. Default if he says nothing: build it that way.
+- Known weak spots I told Idan about: no photos or GIFs (rules 7 and 9), one use per occasion so returning visitors will look weak, free text between people, children may sign class cards.
+- Expect: Idan sees the proposal before the next run. WAU stays 0 until the app ships, and near zero in the first week after.
+- Next: build v1. Backend: migration `0002` with `cards` and `messages` (indexed by card), manage key and per-message edit key stored as hashes, text limits (title ~80, message ~500 characters, cap on messages per card), rate limit by salted address hash kept under 24 hours (salt in `app_meta`, replaced daily), one daily cron that deletes cards older than a year, `/health` untouched. Endpoints: create card, get card with messages, add / edit / delete message, lock and delete card. Site in `app/`: Vite, vanilla TypeScript or Preact, under 200 KB; card pages `noindex`; links in messages not clickable; friendly message when the API is down; print CSS; About page saying what is stored and for how long; feedback link; GoatCounter. Test the Worker locally with `npx wrangler dev` before committing. Check the name "Pass the Card" for collisions again.
 
 ### 2026-11-29 (Sunday, first run)
 - Saw: no issues from Idan or anyone else. Analytics all zero. `metrics/latest/status.json` says `partial`: the 7-day `stats/total` request failed, the other requests returned empty results. Watch whether it repeats once there is traffic.
