@@ -31,6 +31,8 @@ Tools: file reading and editing, web search and fetch, and shell commands for `n
 
 If yesterday's run appears in an issue titled "Run … was not shipped", read why, recover the work from the branch it names (`git merge origin/<branch>` or `git cherry-pick`), fix the problem and continue.
 
+If the newest commits include one that starts with `wip:`, the previous run was cut short before it finished (for example by a usage limit) and there may be no journal entry for it. Look at what that commit changed, then finish or revert that work before starting anything new.
+
 ## Phase 0: no app yet
 
 If `app/` doesn't exist:

@@ -26,6 +26,8 @@ jobs:
       issues: read
     env:
       TZ: Asia/Jerusalem
+      # What Claude may use. The same list for the first attempt and the fallback.
+      CLAUDE_TOOLS: "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(npm *),Bash(npx *),Bash(node *),Bash(git add *),Bash(git commit *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git mv *),Bash(git rm *),Bash(git checkout *),Bash(git merge *),Bash(git cherry-pick *),Bash(git branch *),Bash(mkdir *),Bash(mv *),Bash(cp *),Bash(rm *),Bash(touch *),Bash(date *),Bash(jq *),Bash(ls *),Bash(cat *),Bash(head *),Bash(tail *),Bash(wc *),Bash(grep *)"
     outputs:
       base_sha: ${{ steps.base.outputs.sha }}
       has_changes: ${{ steps.bundle.outputs.has_changes }}
@@ -96,6 +98,9 @@ jobs:
           echo "Claude settings for this run: ${flags:-default model and effort}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Claude runs today's cycle
+        id: claude
+        # A failure here is handled below: retry on the fallback model, or fail the job at the end.
+        continue-on-error: true
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -112,7 +117,45 @@ jobs:
           claude_args: |
             --max-turns 100
             ${{ steps.cfg.outputs.flags }}
-            --allowedTools "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(npm *),Bash(npx *),Bash(node *),Bash(git add *),Bash(git commit *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git mv *),Bash(git rm *),Bash(git checkout *),Bash(git merge *),Bash(git cherry-pick *),Bash(git branch *),Bash(mkdir *),Bash(mv *),Bash(cp *),Bash(rm *),Bash(touch *),Bash(date *),Bash(jq *),Bash(ls *),Bash(cat *),Bash(head *),Bash(tail *),Bash(wc *),Bash(grep *)"
+            --allowedTools "${{ env.CLAUDE_TOOLS }}"
+            --disallowedTools "Bash(git push *)"
+
+      # If the run stopped on an error (for example the model's usage limit is
+      # used up), retry once on the fallback model: Opus 5.5 at xhigh effort
+      # unless the variables CLAUDE_FALLBACK_MODEL / CLAUDE_FALLBACK_EFFORT say
+      # otherwise ("none" turns the fallback off).
+      - name: Decide whether to retry on the fallback model
+        id: fallback
+        if: ${{ !cancelled() && steps.claude.outcome == 'failure' }}
+        env:
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+          CLAUDE_EFFORT: ${{ vars.CLAUDE_EFFORT }}
+          CLAUDE_FALLBACK_MODEL: ${{ vars.CLAUDE_FALLBACK_MODEL }}
+          CLAUDE_FALLBACK_EFFORT: ${{ vars.CLAUDE_FALLBACK_EFFORT }}
+        run: bash "$RUNNER_TEMP/ops/decide-fallback.sh" "$RUNNER_TEMP/claude-execution-output.json"
+
+      - name: Claude continues on the fallback model
+        id: claude2
+        if: ${{ !cancelled() && steps.fallback.outputs.use == 'true' }}
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          bot_name: ${{ steps.who.outputs.login }}
+          bot_id: ${{ steps.who.outputs.id }}
+          allowed_bots: "claude"
+          prompt: |
+            You are running today's cycle for the app you own and grow in this repository.
+            Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
+            Nobody is watching and nobody will answer questions: decide, act, and write down what you decided in JOURNAL.md.
+            Commit your work with git before you finish. Don't try to push: the pipeline checks your commits and ships them.
+
+            One more thing: an earlier attempt at today's cycle, on another model, stopped before it finished, most likely because that model's usage limit was reached. It may have left work behind. Run `git status` and `git log --oneline -8`, and read JOURNAL.md, then continue from where it stopped. Don't redo research or work that is already written down or committed. In today's journal entry, say that the run finished on the fallback model.
+          claude_args: |
+            --max-turns 100
+            ${{ steps.fallback.outputs.flags }}
+            --allowedTools "${{ env.CLAUDE_TOOLS }}"
             --disallowedTools "Bash(git push *)"
 
       - name: Commit anything left uncommitted
@@ -151,6 +194,21 @@ jobs:
           name: run-bundle
           path: ${{ runner.temp }}/out/
           retention-days: 7
+
+      # Keeps the run red (and the owner emailed) when Claude did not finish.
+      # Whatever was committed before the failure has still been bundled above.
+      - name: Fail the job if Claude did not finish
+        if: ${{ !cancelled() && steps.claude.outcome == 'failure' && steps.claude2.outcome != 'success' }}
+        env:
+          REASON: ${{ steps.fallback.outputs.reason }}
+          TRIED_FALLBACK: ${{ steps.fallback.outputs.use }}
+        run: |
+          if [ "$TRIED_FALLBACK" = "true" ]; then
+            echo "::error::Claude's run failed (${REASON:-unknown reason}), and the retry on the fallback model failed too."
+          else
+            echo "::error::Claude's run did not finish: ${REASON:-unknown reason}."
+          fi
+          exit 1
 
   ship:
     name: Check and ship

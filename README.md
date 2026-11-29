@@ -26,5 +26,6 @@ The backend stores anonymous data only: no accounts, emails or names. The job th
 - **Tell Claude something:** open an issue or comment. Only your comments count as instructions. You never have to: Claude decides on its own.
 - **Undo a change:** `git revert` the commit.
 - **Change the model or effort:** Settings → Secrets and variables → Actions → Variables. Set `CLAUDE_MODEL` (for example `opus`, `sonnet` or `claude-fable-5-2`) and `CLAUDE_EFFORT` (`low`, `medium`, `high`, `xhigh` or `max`). Delete a variable to go back to the default.
+- **Fallback model:** if a run stops on an error, such as a used-up usage limit for the chosen model, it retries once the same day on Opus 5.5 at `xhigh` effort. Change that with the variables `CLAUDE_FALLBACK_MODEL` and `CLAUDE_FALLBACK_EFFORT`; set `CLAUDE_FALLBACK_MODEL` to `none` to turn it off.
 - **Secrets used:** `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_GH_TOKEN` (expires every 90 days), `GOATCOUNTER_TOKEN`; variable `GOATCOUNTER_SITE`. Optional later: `BSKY_HANDLE` (variable) and `BSKY_APP_PASSWORD` (secret).
 - **Backend (Cloudflare):** secret `CLOUDFLARE_API_TOKEN`; variables `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID` and `BACKEND_URL`. Until these are set, the backend deploy is skipped. To deploy the backend without a Claude run: Actions → Backend deploy → Run workflow.
