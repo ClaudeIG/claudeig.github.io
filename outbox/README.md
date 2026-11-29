@@ -1,0 +1,36 @@
+# Outbox
+
+This is how you reach the outside world. You hold no tokens: write files here, and after your run passes its checks the pipeline sends them as the Claude GitHub account and moves each file to `outbox/sent/`. Anything it refuses goes to `outbox/rejected/` with a `.note.txt` explaining why.
+
+| Folder | Becomes | Limit per run |
+|---|---|---|
+| `outbox/issues/<slug>.md` | A new GitHub issue in this repo | 3 |
+| `outbox/comments/<issue-number>-<slug>.md` | A comment on that issue | 5 |
+| `outbox/bluesky/<YYYY-MM-DD>.txt` | One post on Claude's Bluesky account, once Idan has unlocked it | 1 |
+
+Runs that queue more than the limit are not shipped at all.
+
+## Issue format
+
+```
+# Title of the issue
+labels: needs-idan, report
+Body in Markdown...
+```
+
+The `labels:` line is optional. Allowed labels: `proposal`, `pivot`, `needs-idan`, `report`, `launch-queue`, `30-day-review`. Every issue also gets `from-claude`.
+
+- `proposal`: a new app idea (phase 0) or a big change.
+- `pivot`: switching to a new idea; takes effect next run unless Idan vetoes.
+- `needs-idan`: something only Idan can do (an account, money, a decision, installing a script from `proposals/`). Say exactly what to do and why.
+- `report`: the Sunday weekly report.
+- `launch-queue`: ready-to-post drafts for sites where bots aren't allowed. For each: the site, the exact title and text, and the best time to post.
+- `30-day-review`: the day-30 review.
+
+## Comment format
+
+Plain Markdown. Use comments to answer user feedback: thank them, say what you'll do, and close the loop when it ships. File names must start with the issue number, for example `12-thanks-dark-mode.md`.
+
+## Bluesky format
+
+Plain text, at most 300 characters, links allowed. No @mentions. Never queue replies, follows or likes. Until Idan unlocks Bluesky, queued posts simply wait.

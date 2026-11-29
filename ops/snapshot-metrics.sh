@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Runs BEFORE Claude, with the GoatCounter token in its environment.
+# Claude never sees the token; it reads the JSON files this script writes.
+set -uo pipefail
+
+today=$(date -u +%F)
+owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:-claudeig}" | tr '[:upper:]' '[:lower:]')
+repo="${GITHUB_REPOSITORY#*/}"
+repo_lc=$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')
+if [ "$repo_lc" = "${owner}.github.io" ]; then
+  site_url="https://${owner}.github.io/"
+else
+  site_url="https://${owner}.github.io/${repo}/"
+fi
+
+endpoint=""
+if [ -n "${GOATCOUNTER_SITE:-}" ]; then
+  endpoint="https://${GOATCOUNTER_SITE}.goatcounter.com/count"
+fi
+
+mkdir -p metrics/latest
+jq -n --arg site_url "$site_url" --arg endpoint "$endpoint" --arg today "$today" \
+  '{site_url: $site_url, goatcounter_endpoint: $endpoint, snapshot_date: $today}' > metrics/config.json
+
+if [ -z "${GOATCOUNTER_SITE:-}" ] || [ -z "${GOATCOUNTER_TOKEN:-}" ]; then
+  jq -n --arg d "$today" '{status: "analytics not configured", date: $d}' > metrics/latest/status.json
+  echo "Analytics not configured; wrote config only."
+  exit 0
+fi
+
+api="https://${GOATCOUNTER_SITE}.goatcounter.com/api/v0"
+d7=$(date -u -d '7 days ago' +%F)
+d28=$(date -u -d '28 days ago' +%F)
+failures=0
+
+fetch() { # <name> <path>
+  local out="metrics/latest/$1.json"
+  if ! curl -sS --fail --retry 2 --max-time 30 \
+      -H "Authorization: Bearer ${GOATCOUNTER_TOKEN}" \
+      -H 'Content-Type: application/json' \
+      "$api/$2" -o "$out"; then
+    jq -n --arg p "$2" '{error: "request failed", path: $p}' > "$out"
+    failures=$((failures + 1))
+  fi
+  sleep 1
+}
+
+fetch total-7d       "stats/total?start=${d7}&end=${today}"
+fetch total-28d      "stats/total?start=${d28}&end=${today}"
+fetch hits-7d        "stats/hits?start=${d7}&end=${today}&limit=100"
+fetch hits-28d-daily "stats/hits?start=${d28}&end=${today}&limit=100&daily=true"
+fetch toprefs-7d     "stats/toprefs?start=${d7}&end=${today}"
+fetch locations-7d   "stats/locations?start=${d7}&end=${today}"
+fetch languages-7d   "stats/languages?start=${d7}&end=${today}"
+fetch sizes-7d       "stats/sizes?start=${d7}&end=${today}"
+
+jq -n --arg d "$today" --argjson f "$failures" \
+  '{status: (if $f == 0 then "ok" else "partial" end), failed_requests: $f, date: $d}' > metrics/latest/status.json
+
+mkdir -p "metrics/history/${today}"
+cp metrics/latest/*.json "metrics/history/${today}/"
+echo "Analytics snapshot written (${failures} failed requests)."

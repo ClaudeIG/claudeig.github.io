@@ -1,0 +1,9 @@
+{
+  "name": "claudeig-ops",
+  "private": true,
+  "description": "Pipeline scripts for the autonomous app. Protected: Claude cannot change this folder.",
+  "type": "module",
+  "dependencies": {
+    "@atproto/api": "^0.32.9"
+  }
+}

@@ -1,0 +1,298 @@
+name: Daily cycle
+
+# Once a day: Claude works on the app with no write access, a fixed script
+# checks the work, then it is shipped, the outbox is sent and the site deployed.
+on:
+  schedule:
+    - cron: "23 4 * * *" # 06:23 Israel time in winter, 07:23 in summer
+  workflow_dispatch:
+
+concurrency:
+  group: daily-cycle
+  cancel-in-progress: false
+
+env:
+  OWNER_LOGIN: ${{ vars.OWNER_LOGIN || 'IdanGib' }}
+
+jobs:
+  think:
+    name: Claude works
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: read
+    env:
+      TZ: Asia/Jerusalem
+    outputs:
+      base_sha: ${{ steps.base.outputs.sha }}
+      has_changes: ${{ steps.bundle.outputs.has_changes }}
+      build: ${{ steps.build.outputs.result }}
+      bot_login: ${{ steps.who.outputs.login }}
+      bot_id: ${{ steps.who.outputs.id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep trusted copies of the pipeline scripts
+        run: cp -r ops "$RUNNER_TEMP/ops"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Identify the Claude GitHub account (for commit authorship)
+        id: who
+        env:
+          GH_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
+        run: |
+          if [ -n "$GH_TOKEN" ] && out=$(gh api user --jq '"\(.login) \(.id)"' 2>/dev/null); then
+            login="${out% *}"; id="${out#* }"
+          else
+            login="claude[bot]"; id="41898282"
+          fi
+          echo "login=$login" >> "$GITHUB_OUTPUT"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          git config user.name "$login"
+          git config user.email "${id}+${login}@users.noreply.github.com"
+
+      - name: Snapshot analytics
+        env:
+          GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: bash "$RUNNER_TEMP/ops/snapshot-metrics.sh"
+
+      - name: Collect issues and comments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$RUNNER_TEMP/ops/dump-issues.sh"
+
+      - name: Commit the snapshot
+        run: |
+          git add metrics
+          git commit -q -m "metrics: snapshot $(date -u +%F)" || echo "No metrics change"
+
+      - name: Claude runs today's cycle
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # A read-only token: Claude can read the repo but cannot push.
+          github_token: ${{ github.token }}
+          bot_name: ${{ steps.who.outputs.login }}
+          bot_id: ${{ steps.who.outputs.id }}
+          allowed_bots: "claude"
+          prompt: |
+            You are running today's cycle for the app you own and grow in this repository.
+            Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
+            Nobody is watching and nobody will answer questions: decide, act, and write down what you decided in JOURNAL.md.
+            Commit your work with git before you finish. Don't try to push: the pipeline checks your commits and ships them.
+          claude_args: |
+            --max-turns 100
+            --allowedTools "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(npm *),Bash(npx *),Bash(node *),Bash(git add *),Bash(git commit *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git mv *),Bash(git rm *),Bash(git checkout *),Bash(git merge *),Bash(git cherry-pick *),Bash(git branch *),Bash(mkdir *),Bash(mv *),Bash(cp *),Bash(rm *),Bash(touch *),Bash(date *),Bash(jq *),Bash(ls *),Bash(cat *),Bash(head *),Bash(tail *),Bash(wc *),Bash(grep *)"
+            --disallowedTools "Bash(git push *)"
+
+      - name: Commit anything left uncommitted
+        if: ${{ !cancelled() }}
+        run: |
+          git add -A
+          git commit -q -m "wip: uncommitted work from the $(date -u +%F) run" || true
+
+      - name: Build and test the app
+        id: build
+        if: ${{ !cancelled() }}
+        run: |
+          result=$(bash "$RUNNER_TEMP/ops/build-check.sh" "$RUNNER_TEMP/build.log" | tail -1)
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          tail -c 3000 "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/build-tail.log" 2>/dev/null || true
+          echo "Build check: $result"
+
+      - name: Bundle the run's commits
+        id: bundle
+        if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          if [ "$(git rev-list --count "$BASE"..HEAD)" -eq 0 ]; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            git bundle create "$RUNNER_TEMP/out/run.bundle" "$BASE"..HEAD
+            cp "$RUNNER_TEMP/build-tail.log" "$RUNNER_TEMP/out/" 2>/dev/null || true
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.bundle.outputs.has_changes == 'true' }}
+        with:
+          name: run-bundle
+          path: ${{ runner.temp }}/out/
+          retention-days: 7
+
+  ship:
+    name: Check and ship
+    needs: think
+    if: ${{ !cancelled() && needs.think.outputs.has_changes == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Pushes and issues use the Claude account's limited token, not GITHUB_TOKEN.
+    permissions:
+      contents: read
+    outputs:
+      shipped: ${{ steps.push.outputs.shipped }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.CLAUDE_GH_TOKEN }}
+
+      - name: Keep trusted copies of the pipeline scripts
+        run: cp -r ops "$RUNNER_TEMP/ops"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: run-bundle
+          path: ${{ runner.temp }}/in
+
+      - name: Apply the run's commits on top of main
+        env:
+          BOT_LOGIN: ${{ needs.think.outputs.bot_login }}
+          BOT_ID: ${{ needs.think.outputs.bot_id }}
+        run: |
+          git config user.name "$BOT_LOGIN"
+          git config user.email "${BOT_ID}+${BOT_LOGIN}@users.noreply.github.com"
+          echo "BASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git fetch -q "$RUNNER_TEMP/in/run.bundle" HEAD:claude-run
+          git checkout -q claude-run
+          git rebase -q main
+
+      - name: Check the run (protected files, limits)
+        id: guard
+        env:
+          GUARD_REPORT: ${{ runner.temp }}/guard-report.txt
+        run: |
+          set +e
+          bash "$RUNNER_TEMP/ops/guard.sh"
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # 3 = protected files touched: refuse, and fail so GitHub emails the owner.
+          if [ "$code" -eq 3 ] || [ "$code" -eq 1 ]; then exit 1; fi
+          exit 0
+
+      - name: Ship to main
+        id: push
+        if: ${{ steps.guard.outputs.code == '0' && needs.think.outputs.build == 'ok' }}
+        run: |
+          git push -q origin HEAD:main
+          echo "shipped=true" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the work on a branch instead
+        if: ${{ steps.guard.outputs.code == '2' || (steps.guard.outputs.code == '0' && needs.think.outputs.build != 'ok') }}
+        env:
+          GH_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BUILD: ${{ needs.think.outputs.build }}
+        run: |
+          day=$(date -u +%F)
+          branch="failed/${day}-${GITHUB_RUN_ID}"
+          git push -q origin "HEAD:refs/heads/${branch}"
+          {
+            echo "The ${day} run was kept on branch \`${branch}\` instead of being shipped."
+            echo
+            if [ -s "$RUNNER_TEMP/guard-report.txt" ]; then
+              echo "**Limits broken:**"
+              sed 's/^/- /' "$RUNNER_TEMP/guard-report.txt"
+              echo
+            fi
+            if [ "$BUILD" != "ok" ]; then
+              echo "**The build or tests failed.** Last lines of the log:"
+              echo '~~~'
+              cat "$RUNNER_TEMP/in/build-tail.log" 2>/dev/null || echo "(no log)"
+              echo '~~~'
+            fi
+            echo
+            echo "Claude: recover the work from this branch, fix the problem, and continue."
+          } > "$RUNNER_TEMP/issue.md"
+          gh label create pipeline --color bfd4f2 --force > /dev/null 2>&1 || true
+          gh issue create --title "Run ${day} was not shipped" --label pipeline --body-file "$RUNNER_TEMP/issue.md"
+
+      - name: Send the outbox
+        if: ${{ steps.push.outputs.shipped == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+        run: |
+          if [ -n "$BSKY_HANDLE" ] && ls outbox/bluesky/* > /dev/null 2>&1; then
+            npm install --prefix "$RUNNER_TEMP/ops" --no-audit --no-fund --silent
+          fi
+          node "$RUNNER_TEMP/ops/process-outbox.mjs"
+          git add -A outbox
+          if ! git diff --cached --quiet; then
+            git commit -q -m "outbox: sent $(date -u +%F)"
+            git push -q origin HEAD:main
+          fi
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: ship
+    if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Is there an app yet?
+        id: app
+        run: |
+          if [ -f app/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "No app yet; nothing to deploy."
+          fi
+
+      - uses: actions/setup-node@v7
+        if: ${{ steps.app.outputs.exists == 'true' }}
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Build
+        if: ${{ steps.app.outputs.exists == 'true' }}
+        working-directory: app
+        run: npm ci --no-audit --no-fund && npm run build
+
+      - uses: actions/configure-pages@v6
+        if: ${{ steps.app.outputs.exists == 'true' }}
+
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ steps.app.outputs.exists == 'true' }}
+        with:
+          path: app/dist
+
+      - id: deployment
+        if: ${{ steps.app.outputs.exists == 'true' }}
+        uses: actions/deploy-pages@v5

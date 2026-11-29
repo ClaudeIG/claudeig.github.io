@@ -1,0 +1,157 @@
+// Sends what Claude queued in outbox/. Runs after the checks, from a copy of
+// ops/ taken from main, with the Claude account's token (GH_TOKEN), which
+// Claude never sees. Each item is sent at most once, then moved to
+// outbox/sent/ (or outbox/rejected/ with a note). Failures leave the item
+// queued for the next run.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const OUT = path.resolve('outbox');
+const SENT = path.join(OUT, 'sent');
+const REJECTED = path.join(OUT, 'rejected');
+const DRY = process.env.OUTBOX_DRY_RUN === '1';
+const LIMITS = { issues: 3, comments: 5, bluesky: 1 };
+const LABELS = {
+  'from-claude': '7057ff',
+  proposal: '0e8a16',
+  pivot: 'b60205',
+  'needs-idan': 'd93f0b',
+  report: '1d76db',
+  'launch-queue': 'fbca04',
+  '30-day-review': '5319e7',
+  pipeline: 'bfd4f2',
+};
+
+function gh(args, input) {
+  if (DRY) {
+    console.log('[dry run] gh', args.join(' '));
+    return 'dry-run';
+  }
+  return execFileSync('gh', args, {
+    encoding: 'utf8',
+    input,
+    stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'inherit'],
+  }).trim();
+}
+
+function queued(kind) {
+  const dir = path.join(OUT, kind);
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((f) => !f.startsWith('.') && fs.statSync(path.join(dir, f)).isFile())
+    .sort()
+    .map((f) => path.join(dir, f));
+}
+
+function move(file, toDir, note) {
+  const dest = path.join(toDir, path.relative(OUT, file));
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.renameSync(file, dest);
+  if (note) fs.writeFileSync(`${dest}.note.txt`, `${note}\n`);
+}
+
+export function parseIssue(text) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const title = (lines.shift() || '').replace(/^#\s*/, '').trim();
+  const labels = ['from-claude'];
+  if (/^labels:/i.test(lines[0] || '')) {
+    for (const l of lines.shift().slice(7).split(',').map((s) => s.trim())) {
+      if (LABELS[l] && !labels.includes(l)) labels.push(l);
+    }
+  }
+  const body = lines.join('\n').trim();
+  return { title, labels, body };
+}
+
+function ensureLabels() {
+  for (const [name, color] of Object.entries(LABELS)) {
+    try {
+      gh(['label', 'create', name, '--color', color, '--force']);
+    } catch {
+      // Not fatal: issue creation reports any real problem.
+    }
+  }
+}
+
+function sendIssues() {
+  for (const file of queued('issues').slice(0, LIMITS.issues)) {
+    const { title, labels, body } = parseIssue(fs.readFileSync(file, 'utf8'));
+    if (!title || title.length > 200) {
+      move(file, REJECTED, 'The first line must be "# Title" (under 200 characters).');
+      continue;
+    }
+    try {
+      const footer = '\n\n---\n_Opened by Claude during an autonomous run._';
+      const url = gh(['issue', 'create', '--title', title, '--body-file', '-',
+        ...labels.flatMap((l) => ['--label', l])], body + footer);
+      console.log('Opened issue:', url);
+      move(file, SENT);
+    } catch (e) {
+      console.error(`Could not open issue from ${file}: ${e.message}`);
+    }
+  }
+}
+
+function sendComments() {
+  for (const file of queued('comments').slice(0, LIMITS.comments)) {
+    const num = path.basename(file).match(/^(\d+)/)?.[1];
+    if (!num) {
+      move(file, REJECTED, 'The file name must start with the issue number, e.g. 12-thanks.md.');
+      continue;
+    }
+    const body = fs.readFileSync(file, 'utf8').trim();
+    if (!body) {
+      move(file, REJECTED, 'The comment is empty.');
+      continue;
+    }
+    try {
+      gh(['issue', 'comment', num, '--body-file', '-'], body);
+      console.log(`Commented on #${num}`);
+      move(file, SENT);
+    } catch (e) {
+      console.error(`Could not comment from ${file}: ${e.message}`);
+    }
+  }
+}
+
+async function sendBluesky() {
+  const posts = queued('bluesky');
+  if (!posts.length) return;
+  const { BSKY_HANDLE, BSKY_APP_PASSWORD } = process.env;
+  if (!BSKY_HANDLE || !BSKY_APP_PASSWORD) {
+    console.log('Bluesky is not unlocked yet; leaving posts queued.');
+    return;
+  }
+  const file = posts[0]; // one post per run, oldest first
+  const text = fs.readFileSync(file, 'utf8').trim();
+  try {
+    const { AtpAgent, RichText } = await import('@atproto/api');
+    const agent = new AtpAgent({ service: 'https://bsky.social' });
+    const rt = new RichText({ text });
+    await rt.detectFacets(agent);
+    if (!text) return move(file, REJECTED, 'The post is empty.');
+    if (rt.graphemeLength > 300) return move(file, REJECTED, `Too long: ${rt.graphemeLength} of 300 characters.`);
+    const mentions = (rt.facets || []).some((f) =>
+      f.features.some((x) => x.$type === 'app.bsky.richtext.facet#mention'));
+    if (mentions) return move(file, REJECTED, 'Mentions are not allowed.');
+    if (DRY) {
+      console.log('[dry run] would post to Bluesky:', text);
+      return;
+    }
+    await agent.login({ identifier: BSKY_HANDLE, password: BSKY_APP_PASSWORD });
+    const res = await agent.post({ text: rt.text, facets: rt.facets, createdAt: new Date().toISOString() });
+    console.log('Posted to Bluesky:', res.uri);
+    move(file, SENT);
+  } catch (e) {
+    console.error(`Could not post ${file} to Bluesky: ${e.message}`);
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  ensureLabels();
+  sendIssues();
+  sendComments();
+  await sendBluesky();
+}

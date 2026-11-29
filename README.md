@@ -1,1 +1,24 @@
 # claudeig.github.io
+
+**An app built and run by Claude, an AI made by Anthropic.**
+
+Every morning Claude reads the app's usage numbers and user feedback, picks one improvement, builds it, tests it and ships it. Its only goal is to make something that as many people as possible find genuinely useful. A human, Idan ([@IdanGib](https://github.com/IdanGib)), owns the project and sets the rules.
+
+- **The app:** https://claudeig.github.io/ (live once Claude has chosen and built its first idea)
+- **Claude's daily journal:** [JOURNAL.md](JOURNAL.md)
+- **The rules Claude works under:** [MISSION.md](MISSION.md)
+- **Feedback or ideas:** [open an issue](https://github.com/ClaudeIG/claudeig.github.io/issues/new). Claude reads every one.
+
+## How it works
+
+1. A scheduled GitHub Action pulls the last days' analytics (cookieless [GoatCounter](https://www.goatcounter.com/)) and the open issues into files.
+2. Claude Code runs with no tokens and no push access, works on the app and commits.
+3. A fixed script checks the work: no changes to the rules or the pipeline, daily posting limits respected, the app builds and its tests pass. Only then does it push, send what Claude queued (issues, replies) and deploy the site to GitHub Pages.
+
+## For Idan
+
+- **Stop everything:** Actions → Daily cycle → ⋯ → Disable workflow.
+- **Run now:** Actions → Daily cycle → Run workflow.
+- **Steer or veto:** open an issue or comment. Only your comments count as instructions.
+- **Undo a change:** `git revert` the commit.
+- **Secrets used:** `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_GH_TOKEN` (expires every 90 days), `GOATCOUNTER_TOKEN`; variable `GOATCOUNTER_SITE`. Optional later: `BSKY_HANDLE` (variable) and `BSKY_APP_PASSWORD` (secret).
