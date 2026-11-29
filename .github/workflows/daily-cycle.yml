@@ -127,6 +127,14 @@ jobs:
             --allowedTools "${{ env.CLAUDE_TOOLS }}"
             --disallowedTools "Bash(git push *)"
 
+      # The action saves each run's log at the same path. Move the first one
+      # aside so a fallback attempt can't overwrite it.
+      - name: Keep the first attempt's run log
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/usage"
+          mv "$RUNNER_TEMP/claude-execution-output.json" "$RUNNER_TEMP/usage/attempt-1.json" 2>/dev/null || true
+
       # If the run stopped on an error (for example the model's usage limit is
       # used up), retry once on the fallback model: Opus 5.5 at xhigh effort
       # unless the variables CLAUDE_FALLBACK_MODEL / CLAUDE_FALLBACK_EFFORT say
@@ -141,7 +149,7 @@ jobs:
           CLAUDE_FALLBACK_EFFORT: ${{ vars.CLAUDE_FALLBACK_EFFORT }}
           CLAUDE_STARTED: ${{ steps.clock.outputs.start }}
           CLAUDE_LIMIT_MINUTES: 50
-        run: bash "$RUNNER_TEMP/ops/decide-fallback.sh" "$RUNNER_TEMP/claude-execution-output.json"
+        run: bash "$RUNNER_TEMP/ops/decide-fallback.sh" "$RUNNER_TEMP/usage/attempt-1.json"
 
       - name: Claude continues on the fallback model
         id: claude2
@@ -167,6 +175,19 @@ jobs:
             ${{ steps.fallback.outputs.flags }}
             --allowedTools "${{ env.CLAUDE_TOOLS }}"
             --disallowedTools "Bash(git push *)"
+
+      # Shown on the run's page (Summary) and in this job's log.
+      - name: Usage report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          FLAGS_1: ${{ steps.cfg.outputs.flags }}
+          FLAGS_2: ${{ steps.fallback.outputs.flags }}
+          OUTCOME_1: ${{ steps.claude.outcome }}
+          OUTCOME_2: ${{ steps.claude2.outcome }}
+        run: |
+          LOG_1="$RUNNER_TEMP/usage/attempt-1.json" LOG_2="$RUNNER_TEMP/claude-execution-output.json" \
+            node "$RUNNER_TEMP/ops/usage-summary.mjs" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Commit anything left uncommitted
         if: ${{ !cancelled() }}
