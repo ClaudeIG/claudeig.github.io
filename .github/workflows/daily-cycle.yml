@@ -20,7 +20,10 @@ jobs:
   think:
     name: Claude works
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Room for one attempt (50 min) and one fallback attempt (45 min). Each
+    # has its own limit below, so a slow run can't eat the time the pipeline
+    # needs afterwards to save the work.
+    timeout-minutes: 110
     permissions:
       contents: read
       issues: read
@@ -97,8 +100,12 @@ jobs:
           echo "flags=$flags" >> "$GITHUB_OUTPUT"
           echo "Claude settings for this run: ${flags:-default model and effort}" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - id: clock
+        run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: Claude runs today's cycle
         id: claude
+        timeout-minutes: 50
         # A failure here is handled below: retry on the fallback model, or fail the job at the end.
         continue-on-error: true
         uses: anthropics/claude-code-action@v1
@@ -132,11 +139,14 @@ jobs:
           CLAUDE_EFFORT: ${{ vars.CLAUDE_EFFORT }}
           CLAUDE_FALLBACK_MODEL: ${{ vars.CLAUDE_FALLBACK_MODEL }}
           CLAUDE_FALLBACK_EFFORT: ${{ vars.CLAUDE_FALLBACK_EFFORT }}
+          CLAUDE_STARTED: ${{ steps.clock.outputs.start }}
+          CLAUDE_LIMIT_MINUTES: 50
         run: bash "$RUNNER_TEMP/ops/decide-fallback.sh" "$RUNNER_TEMP/claude-execution-output.json"
 
       - name: Claude continues on the fallback model
         id: claude2
         if: ${{ !cancelled() && steps.fallback.outputs.use == 'true' }}
+        timeout-minutes: 45
         continue-on-error: true
         uses: anthropics/claude-code-action@v1
         with:
