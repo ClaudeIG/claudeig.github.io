@@ -1,0 +1,15 @@
+{
+  "apps": [
+    {
+      "slug": "pass-the-card",
+      "name": "Pass the Card",
+      "icon": "💌",
+      "tagline": "A group card everyone signs, by link",
+      "description": "Start a card for a farewell, birthday or thank-you, paste one link in the group chat, and everyone adds a message.",
+      "status": "active",
+      "launched": "2026-11-30",
+      "core_action": "Signs a card, or creates a card and then copies or shares its link.",
+      "events": ["card-create", "card-share", "card-sign", "card-open", "card-give"]
+    }
+  ]
+}

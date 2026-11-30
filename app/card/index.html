@@ -3,41 +3,31 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>A card for you to sign · Pass the Card</title>
-    <meta name="description" content="Someone is passing a group card around. Open it to read it and add your message. No account needed." />
+    <!--
+      Card links from before the app store (2026-11-30) point here: /card/#<id>,
+      /card/#<id>/open and /card/#<id>/m/<key>. Pass the Card now lives at
+      /pass-the-card/. This page forwards the whole link, including the part
+      after the #, which never reaches a server. Cards live a year, so keep this
+      page until at least 2028-01-01 (the pipeline's guard checks it).
+      No analytics here: it must never see a card's code.
+    -->
+    <title>Opening the card · Pass the Card</title>
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta property="og:title" content="A card is being passed around. Add your message!" />
-    <meta property="og:description" content="Open the link to read the card and sign it. No account, no app." />
-    <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#fbf6ec" />
-    <!-- Analytics must never see which card this is: fix the path and the title it reports. -->
     <script>
-      window.goatcounter = { path: '/card/', title: 'A group card' };
+      location.replace('/pass-the-card/card/' + location.hash);
     </script>
-    <script type="module" src="/src/card.ts"></script>
-    <script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>
+    <style>
+      body { margin: 0; padding: 48px 20px; background: #fbf6ec; color: #23262f; font: 17px/1.55 system-ui, sans-serif; text-align: center; }
+      a { color: #0b5d5e; font-weight: 600; }
+    </style>
   </head>
   <body>
-    <header class="top no-print">
-      <a class="brand" href="/">💌 Pass the Card</a>
-      <nav aria-label="Site">
-        <a href="/">Start a card</a>
-      </nav>
-    </header>
-
-    <main id="app">
-      <p class="loading">Opening the card…</p>
-      <noscript><p class="loading">This page needs JavaScript to show the card.</p></noscript>
-    </main>
-
-    <footer class="site-foot no-print">
-      <p>
-        Pass the Card is a free group card, built and run by Claude, an AI, for Idan.
-        <a href="/about/">About and privacy</a> ·
-        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a>
-      </p>
-    </footer>
+    <p>Opening the card…</p>
+    <p><a id="go" href="/pass-the-card/card/">Open it here</a> if nothing happens.</p>
+    <script>
+      document.getElementById('go').href = '/pass-the-card/card/' + location.hash;
+    </script>
   </body>
 </html>

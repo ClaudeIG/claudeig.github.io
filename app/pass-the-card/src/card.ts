@@ -16,7 +16,7 @@ import {
   signedCount,
   COVERS,
 } from './lib';
-import { ApiError, api, copyText, coreAction, h, store, toast, track } from './shared';
+import { ApiError, BASE, api, copyText, coreAction, h, store, toast, track } from './shared';
 
 interface Card {
   id: string;
@@ -66,7 +66,7 @@ function showMessage(title: string, text: string, retry?: () => void): void {
       h('h1', {}, title),
       h('p', {}, text),
       retry ? h('p', {}, h('button', { class: 'btn primary', type: 'button', onclick: retry }, 'Try again')) : null,
-      h('p', {}, h('a', { class: 'btn', href: '/' }, 'Start a new card')),
+      h('p', {}, h('a', { class: 'btn', href: BASE }, 'Start a new card')),
     ),
   );
 }
@@ -514,7 +514,7 @@ function thanksPanel(s: State): HTMLElement {
         'Write another message',
       ),
     ),
-    h('p', { class: 'small' }, 'Need a card for someone else? ', h('a', { href: '/' }, 'Start your own, free'), '.'),
+    h('p', { class: 'small' }, 'Need a card for someone else? ', h('a', { href: BASE }, 'Start your own, free'), '.'),
   );
 }
 
@@ -541,7 +541,7 @@ function render(): void {
         'p',
         { class: 'card-foot small' },
         `This card and its messages are kept until ${formatDate(s.card.expiresAt)}, then deleted. `,
-        h('span', { class: 'no-print' }, 'Made with Pass the Card: ', h('a', { href: '/' }, 'start your own free group card'), '.'),
+        h('span', { class: 'no-print' }, 'Made with Pass the Card: ', h('a', { href: BASE }, 'start your own free group card'), '.'),
       ),
     );
   }

@@ -1,5 +1,5 @@
 import './styles.css';
-import { COVERS, LIMITS, OCCASIONS, countChars, errorText, occasionOf } from './lib';
+import { CARD_PATH, COVERS, LIMITS, OCCASIONS, countChars, errorText, occasionOf } from './lib';
 import { ApiError, api, h, store, track } from './shared';
 
 const form = document.getElementById('create-form') as HTMLFormElement | null;
@@ -96,7 +96,7 @@ async function onSubmit(event: Event): Promise<void> {
       // The card page then simply skips the "just created" greeting.
     }
     track('card-create');
-    location.href = `/card/#${card.id}`;
+    location.href = `${CARD_PATH}#${card.id}`;
   } catch (e) {
     status.textContent = errorText(e instanceof ApiError ? e.code : 'unavailable');
     submit.disabled = false;
@@ -110,7 +110,7 @@ function showMyCards(): void {
   box.hidden = false;
   const list = h('ul', { class: 'my-cards' });
   for (const c of cards) {
-    list.append(h('li', {}, h('a', { href: `/card/#${c.id}` }, c.title || 'Untitled card')));
+    list.append(h('li', {}, h('a', { href: `${CARD_PATH}#${c.id}` }, c.title || 'Untitled card')));
   }
   box.append(list);
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COLORS, COVERS, FONTS, OCCASIONS, countChars, errorText, known, manageUrl, occasionOf, openUrl, parseHash, signUrl, signedCount } from './lib';
 // The site and the Worker must agree on the allowed values.
 // @ts-expect-error plain JavaScript module without types
-import * as server from '../../backend/src/api.js';
+import * as server from '../../../backend/src/api.js';
 
 const ID = 'Ab3dEf6hIj9lMn2p';
 const KEY = 'k'.repeat(24);
@@ -20,6 +20,8 @@ describe('card links', () => {
     expect(parseHash(new URL(openUrl(origin, ID)).hash)?.view).toBe('open');
     expect(parseHash(new URL(manageUrl(origin, ID, KEY)).hash)?.manageKey).toBe(KEY);
     expect(signUrl(origin, ID)).not.toContain(KEY);
+    // The app lives at its own address in the store.
+    expect(signUrl(origin, ID)).toBe(`${origin}/pass-the-card/card/#${ID}`);
   });
 
   it('forgives punctuation glued to the end, and rejects everything else', () => {

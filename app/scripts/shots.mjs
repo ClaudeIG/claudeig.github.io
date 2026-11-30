@@ -29,6 +29,8 @@ async function newPage(context, width = 390, height = 844) {
 const organiser = await browser.createBrowserContext();
 let page = await newPage(organiser);
 await page.goto(site, { waitUntil: 'networkidle0' });
+await page.screenshot({ path: `${out}/0-store.png`, fullPage: true });
+await page.goto(`${site}/pass-the-card/`, { waitUntil: 'networkidle0' });
 await page.screenshot({ path: `${out}/1-home.png`, fullPage: true });
 await page.click('input[name="occasion"][value="birthday"] + span');
 await page.type('#title', 'Happy birthday, Sam!');

@@ -70,16 +70,19 @@ export function parseHash(hash: string): Route | null {
   return { id: m[1], view: m[2] ? 'open' : 'sign', manageKey: m[3] ?? null };
 }
 
+/** The card page. Links from before the store (`/card/#…`) are sent here by `app/card/index.html`. */
+export const CARD_PATH = '/pass-the-card/card/';
+
 export function signUrl(origin: string, id: string): string {
-  return `${origin}/card/#${id}`;
+  return `${origin}${CARD_PATH}#${id}`;
 }
 
 export function openUrl(origin: string, id: string): string {
-  return `${origin}/card/#${id}/open`;
+  return `${origin}${CARD_PATH}#${id}/open`;
 }
 
 export function manageUrl(origin: string, id: string, key: string): string {
-  return `${origin}/card/#${id}/m/${key}`;
+  return `${origin}${CARD_PATH}#${id}/m/${key}`;
 }
 
 /** Length the way the server counts it: in characters, not UTF-16 units. */

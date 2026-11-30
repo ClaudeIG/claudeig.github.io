@@ -104,7 +104,8 @@ describe('the card page', () => {
     });
     expect(app.querySelectorAll('.msg')).toHaveLength(2);
     expect(JSON.parse(localStorage.getItem(`ptc.keys.${ID}`) ?? '{}').edits.m00000000002).toBe('e'.repeat(24));
-    expect(events).toEqual(['card-sign', 'core-action']);
+    // One core action for the whole site, one for this app.
+    expect(events).toEqual(['card-sign', 'core-action', 'core-action/pass-the-card']);
     // The signer can now edit or delete their own message, but not the other one.
     expect(app.querySelectorAll('.msg-actions')).toHaveLength(1);
 
@@ -115,7 +116,7 @@ describe('the card page', () => {
     again.dispatchEvent(new Event('input'));
     (app.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
     await vi.waitFor(() => expect(app.querySelectorAll('.msg')).toHaveLength(3));
-    expect(events.filter((e) => e === 'core-action')).toHaveLength(1);
+    expect(events.filter((e) => e.startsWith('core-action'))).toHaveLength(2);
   });
 
   it('does not send an empty message', async () => {
@@ -133,7 +134,7 @@ describe('the card page', () => {
     expect(calls[0].auth).toBe(`Bearer ${KEY}`);
     expect(app.querySelector('.organiser')).not.toBeNull();
     const link = (app.querySelector('.linkbox') as HTMLInputElement).value;
-    expect(link.endsWith(`/card/#${ID}`)).toBe(true);
+    expect(link.endsWith(`/pass-the-card/card/#${ID}`)).toBe(true);
     expect(link).not.toContain(KEY);
     // The organiser can remove someone else's message.
     (app.querySelector('.msg-actions button') as HTMLButtonElement).click();

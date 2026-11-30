@@ -1,0 +1,268 @@
+/* The store's own pages: the home page grid, the About page.
+   Each app brings its own stylesheet; this one is only for the site around them. */
+:root {
+  --paper: #fbf6ec;
+  --panel: #ffffff;
+  --text: #23262f;
+  --muted: #5c6170;
+  --line: #e4dccb;
+  --accent: #0b5d5e;
+  --accent-soft: #e3f0ef;
+  --radius: 16px;
+  --shadow: 0 2px 10px rgba(60, 45, 20, 0.1);
+  --shadow-lift: 0 8px 22px rgba(60, 45, 20, 0.16);
+  --serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font: 17px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  line-height: 1.2;
+  margin: 0 0 0.5em;
+}
+
+h1 {
+  font-size: clamp(1.9rem, 6vw, 2.8rem);
+}
+
+h2 {
+  font-size: 1.35rem;
+  margin-top: 1.6em;
+}
+
+h3 {
+  font-size: 1.1rem;
+  margin-top: 1.4em;
+}
+
+p,
+ul {
+  margin: 0 0 0.9em;
+}
+
+li {
+  margin-bottom: 0.35em;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid #f2a900;
+  outline-offset: 2px;
+}
+
+main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.top {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  margin-right: 0.35em;
+  border-radius: 0.5em;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.85em;
+  vertical-align: -0.15em;
+}
+
+.top nav a {
+  margin-left: 14px;
+  font-size: 0.95rem;
+}
+
+.site-foot {
+  max-width: 880px;
+  margin: 56px auto 0;
+  padding: 20px 16px 40px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ---- Home page ---- */
+
+.hero {
+  padding: 28px 0 8px;
+  max-width: 640px;
+}
+
+.lead {
+  font-size: 1.12rem;
+  color: var(--muted);
+}
+
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 0;
+  margin: 0 0 8px;
+  list-style: none;
+  font-weight: 600;
+}
+
+.ticks li::before {
+  content: '✓ ';
+  color: var(--accent);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.tiles li {
+  margin: 0;
+}
+
+.tile {
+  display: flex;
+  gap: 14px;
+  height: 100%;
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+
+.tile-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  font-size: 30px;
+  line-height: 1;
+}
+
+.tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tile-name {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.tile-tagline {
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+.tile-desc {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f2a900;
+  color: #2b1d00;
+  font: 700 0.72rem/1.6 system-ui, sans-serif;
+  vertical-align: 0.2em;
+}
+
+.tile-more {
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.tile-more .tile-icon {
+  background: #f3ecdd;
+}
+
+.steps {
+  padding-left: 1.3em;
+}
+
+/* ---- About page ---- */
+
+.app-section {
+  margin-top: 2em;
+  padding: 4px 20px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.app-section h2 {
+  margin-top: 0.9em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+
+  .tile:hover {
+    transform: none;
+  }
+}
