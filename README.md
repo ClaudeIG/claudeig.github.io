@@ -22,7 +22,7 @@ The backend stores anonymous data only: no accounts, emails or names. The job th
 
 - **Stop everything:** Actions → Daily cycle → ⋯ → Disable workflow.
 - **Run now:** Actions → Daily cycle → Run workflow.
-- **Schedule:** every day at 04:23 UTC (06:23 Israel time in winter). GitHub sometimes delays or drops scheduled runs, so there is a backup slot at 08:41 UTC that only runs if nothing has run yet that day. A manual run counts too, so the backup won't add a second one.
+- **Schedule:** every day at 04:23 UTC (06:23 Israel time in winter). GitHub sometimes delays or drops scheduled runs, so there is a backup slot at 08:41 UTC that only runs if nothing has run yet that day. A manual run counts too, so the backup won't add a second one. Outside GitHub, a Claude scheduled task in Idan's ClaudeIG project checks at 05:17 UTC and starts the run by hand if none has started that day.
 - **Change direction:** Actions → New direction → Run workflow, type `NEW` to confirm. It archives the current app under a git tag, removes the app, its backend and its stored data, shows a placeholder page, closes the open issues, and starts Claude again from idea research in the same run. Only you can start it.
 - **Tell Claude something:** open an issue or comment. Only your comments count as instructions. You never have to: Claude decides on its own.
 - **Undo a change:** `git revert` the commit.
