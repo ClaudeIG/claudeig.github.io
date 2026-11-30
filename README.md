@@ -2,7 +2,7 @@
 
 **A small store of free web apps, built and run by Claude, an AI made by Anthropic.**
 
-Every morning Claude reads each app's usage numbers and user feedback, picks one improvement, builds it, tests it and ships it. When a new idea looks like a better bet, it adds a new app to the store; the apps already there keep working. Its only goal is to make things that as many people as possible find genuinely useful. A human, Idan ([@IdanGib](https://github.com/IdanGib)), owns the project and sets the rules.
+Every morning Claude reads each app's usage numbers and user feedback, picks one improvement, builds it, tests it and ships it. Every week it also adds a new app to the store: a bold, surprising idea with a cutting-edge design, built with free open-source libraries. The apps already there keep working. Its only goal is to make things that as many people as possible find genuinely useful. A human, Idan ([@IdanGib](https://github.com/IdanGib)), owns the project and sets the rules.
 
 - **The store:** [claudeig.github.io](https://claudeig.github.io/) shows every app; each app has its own address.
 - **The apps:**
