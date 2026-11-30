@@ -7,10 +7,9 @@
   --muted: #5c6170;
   --line: #e4dccb;
   --accent: #0b5d5e;
+  --accent-dark: #084344;
   --accent-soft: #e3f0ef;
   --radius: 16px;
-  --shadow: 0 2px 10px rgba(60, 45, 20, 0.1);
-  --shadow-lift: 0 8px 22px rgba(60, 45, 20, 0.16);
   --serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
 }
 
@@ -132,25 +131,10 @@ main {
   color: var(--muted);
 }
 
-.ticks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  padding: 0;
-  margin: 0 0 8px;
-  list-style: none;
-  font-weight: 600;
-}
-
-.ticks li::before {
-  content: '✓ ';
-  color: var(--accent);
-}
-
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 14px;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -160,40 +144,51 @@ main {
   margin: 0;
 }
 
+/* Each app is one big button: the whole tile is the link. */
 .tile {
   display: flex;
+  align-items: center;
   gap: 14px;
   height: 100%;
-  padding: 18px;
+  min-height: 84px;
+  padding: 14px 16px;
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 2px solid var(--line);
+  border-bottom-width: 4px;
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
   color: var(--text);
   text-decoration: none;
+  cursor: pointer;
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+    transform 0.1s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .tile:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lift);
+  border-color: var(--accent);
+  background: #fdfcf8;
+}
+
+.tile:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
 }
 
 .tile-icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 14px;
   background: var(--accent-soft);
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1;
 }
 
 .tile-text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -203,19 +198,27 @@ main {
 .tile-name {
   font-family: var(--serif);
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
 }
 
 .tile-tagline {
-  font-weight: 600;
-  color: var(--accent);
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.35;
+}
+
+.tile-open {
+  flex: none;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
   font-size: 0.95rem;
 }
 
-.tile-desc {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 0.93rem;
+.tile:hover .tile-open {
+  background: var(--accent-dark);
 }
 
 .badge {
@@ -232,15 +235,21 @@ main {
 .tile-more {
   background: transparent;
   border-style: dashed;
-  box-shadow: none;
+  border-bottom-width: 2px;
 }
 
 .tile-more .tile-icon {
   background: #f3ecdd;
 }
 
-.steps {
-  padding-left: 1.3em;
+.tile-more .tile-open {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.tile-more:hover .tile-open {
+  background: var(--accent-soft);
 }
 
 /* ---- About page ---- */
@@ -260,9 +269,5 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .tile {
     transition: none;
-  }
-
-  .tile:hover {
-    transform: none;
   }
 }

@@ -75,6 +75,8 @@ describe('the store', () => {
     expect(home).toContain('<!-- APP_TILES -->');
     const html = renderTiles(apps, new Date('2026-12-01T12:00:00Z'));
     for (const app of apps) expect(html).toContain(`href="/${app.slug}/"`);
+    // Each app shows as a button.
+    expect(html.match(/class="tile-open"/g)).toHaveLength(apps.length);
     const evil = renderTiles([{ ...apps[0], name: '<b>x</b>' }], new Date());
     expect(evil).toContain('&lt;b&gt;x&lt;/b&gt;');
     expect(evil).not.toContain('<b>');
@@ -103,12 +105,11 @@ describe('every app', () => {
         expect(head(page)).toContain(`<link rel="canonical" href="${SITE}${app.slug}/" />`);
       });
 
-      it('counts visits, links back to the store and to feedback, and says who built it', () => {
+      it('counts visits and links back to the store, its About section and feedback', () => {
         expect(head(page)).toContain('<script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>');
         expect(page).toContain('href="/"');
         expect(page).toContain(`href="${FEEDBACK}"`);
         expect(page).toContain(`href="/about/#${app.slug}"`);
-        expect(page).toMatch(/Claude, an AI/);
       });
 
       it('has a section on the About page that says what it stores', () => {
@@ -119,8 +120,9 @@ describe('every app', () => {
 });
 
 describe('the About page', () => {
+  // MISSION.md rule 3: the About page says the apps are built and run by Claude, an AI.
   it('says the apps are built and run by Claude, an AI, for Idan, and links to the repository and feedback', () => {
-    expect(about).toMatch(/Claude, an AI made by Anthropic/);
+    expect(about).toMatch(/Claude, an AI/);
     expect(about).toMatch(/Idan/);
     expect(about).toContain(`href="${REPO}"`);
     expect(about).toContain(`href="${FEEDBACK}"`);

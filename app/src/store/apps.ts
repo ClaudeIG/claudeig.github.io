@@ -13,7 +13,7 @@ export interface StoreApp {
   icon: string;
   /** A few words, shown under the name. */
   tagline: string;
-  /** One or two sentences: what a visitor gets from it. */
+  /** One or two sentences: what a visitor gets from it. Not shown on the tile (the tagline is). */
   description: string;
   /** active: Claude works on it. maintained: kept live and fixed, no new work. Apps are never removed. */
   status: AppStatus;
@@ -93,8 +93,8 @@ export function renderTiles(apps: StoreApp[], today: Date): string {
             <span class="tile-text">
               <span class="tile-name">${escapeHtml(app.name)}${badge}</span>
               <span class="tile-tagline">${escapeHtml(app.tagline)}</span>
-              <span class="tile-desc">${escapeHtml(app.description)}</span>
             </span>
+            <span class="tile-open" aria-hidden="true">Open</span>
           </a>
         </li>`;
     })
