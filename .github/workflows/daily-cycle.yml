@@ -2,12 +2,11 @@ name: Daily cycle
 
 # Once a day: Claude works on the app with no write access, a fixed script
 # checks the work, then it is shipped, the outbox is sent and the site deployed.
+#
+# There is no GitHub schedule here: GitHub's scheduled runs proved unreliable
+# (the 2026-11-30 run was never created). A Claude scheduled task in Idan's
+# ClaudeIG project starts this workflow every morning instead (see README).
 on:
-  schedule:
-    - cron: "23 4 * * *" # 06:23 Israel time in winter, 07:23 in summer
-    # Backup slot. GitHub sometimes delays a scheduled run by hours or drops it.
-    # The "once" job below lets only the first run of the day go ahead.
-    - cron: "41 8 * * *" # 10:41 Israel time in winter, 11:41 in summer
   workflow_dispatch:
   # Called by "New direction" right after it resets the repository.
   workflow_call:
@@ -20,45 +19,8 @@ env:
   OWNER_LOGIN: ${{ vars.OWNER_LOGIN || 'IdanGib' }}
 
 jobs:
-  # A scheduled run goes ahead only if no earlier run of this workflow started
-  # today (UTC). So the backup slot, or a main slot that GitHub delayed past
-  # it, never makes a second run in a day. Manual runs and runs started by
-  # "New direction" always go ahead.
-  once:
-    name: Once a day
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-    outputs:
-      go: ${{ steps.check.outputs.go }}
-    steps:
-      - id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" != "schedule" ]; then
-            echo "go=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          today=$(date -u +%F)
-          # Earlier runs from today, except those that never really ran.
-          earlier=$(gh api -X GET "repos/${GH_REPO}/actions/workflows/daily-cycle.yml/runs" \
-            -f created=">=${today}" -F per_page=100 \
-            --jq "[.workflow_runs[] | select(.id < ${GITHUB_RUN_ID}) | select(.conclusion != \"cancelled\" and .conclusion != \"startup_failure\") | .html_url] | first // empty")
-          if [ -n "$earlier" ]; then
-            echo "go=false" >> "$GITHUB_OUTPUT"
-            echo "Today's run already started: ${earlier}. Nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "go=true" >> "$GITHUB_OUTPUT"
-          fi
-
   think:
     name: Claude works
-    needs: once
-    if: ${{ needs.once.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     # Room for one attempt (50 min) and one fallback attempt (45 min). Each
     # has its own limit below, so a slow run can't eat the time the pipeline
