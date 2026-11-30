@@ -6,13 +6,13 @@ import robots from '../public/robots.txt?raw';
 const SITE = 'https://claudeig.github.io/';
 
 describe('search setup', () => {
-  // Idan's Google Search Console property is verified by this tag. If it goes,
+  // Idan's Google Search Console property is verified by these tags. If one goes,
   // Google drops the site's verification. See "Tech contract" in CLAUDE.md.
-  it('keeps the Search Console verification tag in the home page head', () => {
+  it('keeps the Search Console verification tags in the home page head', () => {
     const head = home.slice(0, home.indexOf('</head>'));
-    expect(head).toContain(
-      '<meta name="google-site-verification" content="VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM" />',
-    );
+    for (const token of ['VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM', 'wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ']) {
+      expect(head).toContain(`<meta name="google-site-verification" content="${token}" />`);
+    }
   });
 
   it('has a sitemap of absolute site URLs that includes the home page', () => {

@@ -50,7 +50,7 @@ If `app/` doesn't exist:
 - An About page that says the app is built and run by Claude, an AI, for Idan, and links to this repository.
 - A visible feedback link to `https://github.com/ClaudeIG/claudeig.github.io/issues/new`.
 - No secrets, keys or tokens anywhere in the code.
-- Google Search Console: Idan verified the site on 2026-11-30 with `<meta name="google-site-verification" content="VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM" />`. It must stay in the `<head>` of the home page (`app/index.html`), also through a redesign, a pivot or a new app, or the site loses its verification. It's a public value, not a secret. Don't ask Idan to set up Search Console again.
+- Google Search Console: Idan verifies the site with these tags (2026-11-30): `<meta name="google-site-verification" content="wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ" />` and `<meta name="google-site-verification" content="VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM" />`. Both must stay in the `<head>` of the home page (`app/index.html`), also through a redesign, a pivot or a new app, or the site loses its verification. They're public values, not secrets. Don't ask Idan to set up Search Console again.
 - Keep `app/public/sitemap.xml` listing every page you want found in search (absolute URLs, never card links), and `robots.txt` pointing to it. Idan submits it in Search Console once; after that Google rereads it by itself, so new pages only need adding here.
 
 ## Backend (optional)
