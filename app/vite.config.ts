@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite';
+import { isAllowedLicense, packageName, REVIEWED_PACKAGES } from './src/licenses';
 import { validateApps, type StoreApp } from './src/store/apps';
 import { prerender } from './src/ui/prerender';
 
@@ -81,6 +82,50 @@ function prerenderPages(define: Record<string, string>): Plugin {
   };
 }
 
+// Open-source licences ask us to pass their notice on with the code. This writes
+// /third-party-licenses.txt with the licence of every npm package whose code,
+// styles or fonts end up in the built site, and stops the build if one of them
+// has a licence that isn't allowed (src/licenses.ts).
+// Tailwind CSS and daisyUI are compiled into the stylesheet, so no module of
+// theirs appears in the bundle: they are listed by name.
+const COMPILED_INTO_CSS = ['tailwindcss', 'daisyui'];
+function thirdPartyLicenses(): Plugin {
+  return {
+    name: 'third-party-licenses',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      // Package name → its folder (a nested copy keeps its own folder).
+      const dirs = new Map(COMPILED_INTO_CSS.map((name) => [name, resolve(__dirname, 'node_modules', name)]));
+      for (const file of Object.values(bundle)) {
+        const sources = file.type === 'chunk' ? file.moduleIds : (file.originalFileNames ?? []);
+        for (const source of sources) {
+          const name = packageName(source);
+          if (!name || dirs.has(name)) continue;
+          const path = source.replace(/\\/g, '/').replace(/^\0/, '');
+          const end = path.lastIndexOf(`node_modules/${name}`) + `node_modules/${name}`.length;
+          dirs.set(name, resolve(__dirname, path.slice(0, end)));
+        }
+      }
+      const parts: string[] = [];
+      for (const [name, dir] of [...dirs].sort(([a], [b]) => a.localeCompare(b))) {
+        const meta = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version: string; license?: string };
+        const license = meta.license ?? 'none';
+        if (!isAllowedLicense(license) && !Object.hasOwn(REVIEWED_PACKAGES, name)) {
+          throw new Error(`${name} is shipped in the site but its licence (${license}) is not allowed: see src/licenses.ts`);
+        }
+        const file = readdirSync(dir).find((f) => /^(licen[cs]e|copying|ofl)(\.|$)/i.test(f));
+        const text = file ? readFileSync(join(dir, file), 'utf8').trim() : `Licence: ${license}`;
+        parts.push(`${name} ${meta.version} (${license})\n\n${text}`);
+      }
+      this.emitFile({
+        type: 'asset',
+        fileName: 'third-party-licenses.txt',
+        source: `Open-source software used by https://claudeig.github.io/\nThe apps' own code is at https://github.com/ClaudeIG/claudeig.github.io\n\n${parts.join('\n\n' + '='.repeat(72) + '\n\n')}\n`,
+      });
+    },
+  };
+}
+
 // `npm run dev` talks to a local Worker (`npx wrangler dev --port 8787` in ../backend),
 // so trying things out never touches real data. The build uses the live API.
 export default defineConfig(({ command }) => {
@@ -98,6 +143,7 @@ export default defineConfig(({ command }) => {
         buildStart: checkApps,
       },
       prerenderPages(define),
+      thirdPartyLicenses(),
       {
         name: 'goatcounter-endpoint',
         transformIndexHtml(html) {

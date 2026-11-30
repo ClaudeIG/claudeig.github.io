@@ -29,6 +29,10 @@ export default function AboutPage() {
             <a className="link-text" href={REPO_URL}>
               open on GitHub
             </a>
+            , and the open-source software they use is listed with its{' '}
+            <a className="link-text" href="/third-party-licenses.txt">
+              licences
+            </a>
             .
           </p>
         </header>

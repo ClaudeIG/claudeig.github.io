@@ -197,6 +197,11 @@ describe('the About page', () => {
     expect(about).toContain(`href="${REPO}"`);
     expect(about).toContain(`href="${FEEDBACK}"`);
   });
+
+  // The build writes this file (vite.config.ts): open-source licences ask us to pass their notices on.
+  it('links to the licences of the open-source software the site ships', () => {
+    expect(about).toContain('href="/third-party-licenses.txt"');
+  });
 });
 
 describe('links from before the store', () => {

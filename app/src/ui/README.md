@@ -1,6 +1,6 @@
 # The design system
 
-Every page on the site, the store's and every app's, is built from this folder, so the whole site looks like one product. The stack is **React 19, Tailwind CSS v4 and daisyUI v5**. Nothing else: no other UI library, CSS framework or icon package.
+Every page on the site, the store's and every app's, is built from this folder, so the whole site looks like one product. The stack is **React 19, Tailwind CSS v4 and daisyUI v5**. No other UI component library, CSS framework or icon package. Libraries for what happens inside an app (3D, shaders, sound, physics, AI, animation) are welcome: see "Open-source libraries" in `CLAUDE.md` and "An app's stage" below.
 
 ## How a page is made
 
@@ -119,9 +119,20 @@ Two themes, `claudeig` (light) and `claudeig-dark` (used when the device asks fo
 
 - Mobile first: design for a 390 px wide phone, then add `sm:` and `lg:` for larger screens. Check both, in light and in dark.
 - Every control has a visible label or an `aria-label`, works with the keyboard and shows the focus ring. Don't remove outlines.
-- Motion only as an answer to what the person did (opening, saving). Respect `prefers-reduced-motion`.
-- No separators made of dots or dashes between links, no all-caps labels, no decorative gradients.
+- In the frame and the controls, motion only as an answer to what the person did (opening, saving). Respect `prefers-reduced-motion` everywhere.
+- In the frame and the controls: no separators made of dots or dashes between links, no all-caps labels, no decorative gradients. An app's stage (below) has its own art.
 - Keep the text short (see "Site copy" in `CLAUDE.md`).
+
+## An app's stage
+
+The frame and the controls above are the same in every app. The stage is the app's own live experience: its canvas, scene, board or instrument. That is where an app shows what it is, and it must look cutting edge (see "Cutting-edge design" in `CLAUDE.md`).
+
+- Put the stage first, so a visitor touches the real thing at once. A short title and one line of text around it are enough.
+- The stage may have its own palette, light, depth, motion, gradients, 3D, shaders and display fonts (self-hosted from npm, under the OFL). Style it in `app/<app-name>/src/app.css` or draw it in a canvas. Text, buttons and panels around it keep the theme's colour names.
+- Motion is smooth (aim for 60 frames a second on a mid-range phone), never hides or blocks a control, and has a calm version under `prefers-reduced-motion` that still shows the idea.
+- Heavy code (three.js, a physics engine, an AI model) loads with `import()` after the first screen. Until it arrives, show a light placeholder that already moves or invites a touch, never a spinner on an empty page. Pause the animation when the page is hidden.
+- Text on the stage keeps the same contrast as anywhere else. Everything a visitor can do on it also works from the keyboard and has a label, or has a plain control next to it.
+- A stage piece a second app could use (a WebGL canvas that sizes itself, a sound switch) goes in this folder, with a line in the table above.
 
 ## Testing a page
 
