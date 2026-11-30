@@ -78,6 +78,9 @@ jobs:
           GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
           GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
           BACKEND_URL: ${{ vars.BACKEND_URL }}
+          # Only the public handle and whether a password is saved; never the password.
+          BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
+          BSKY_READY: ${{ secrets.BSKY_APP_PASSWORD != '' }}
         run: bash "$RUNNER_TEMP/ops/snapshot-metrics.sh"
 
       - name: Collect issues and comments

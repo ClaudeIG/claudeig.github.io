@@ -1,0 +1,61 @@
+// Checks Claude's Bluesky account without posting anything: logs in with
+// BSKY_HANDLE and BSKY_APP_PASSWORD, says which kind of password it is, and
+// checks that the profile says it's run by Claude, an AI, for Idan
+// (MISSION.md rule 3), because the outbox won't post until it does.
+// Prints no secrets. Exits 1 if anything would stop the daily posts.
+import fs from 'node:fs';
+import { cleanHandle, disclosureGaps, login, passwordKind } from './bluesky.mjs';
+
+const lines = [];
+let ok = true;
+const say = (line) => {
+  lines.push(line);
+  console.log(line);
+};
+const fail = (line) => {
+  ok = false;
+  say(`❌ ${line}`);
+};
+
+async function main() {
+  const handle = cleanHandle(process.env.BSKY_HANDLE);
+  const password = process.env.BSKY_APP_PASSWORD || '';
+  if (!handle) fail('The variable BSKY_HANDLE is not set.');
+  if (!password) fail('The secret BSKY_APP_PASSWORD is not set.');
+  if (!ok) return;
+
+  let agent;
+  try {
+    agent = await login(handle, password);
+  } catch (e) {
+    fail(`Login as ${handle} failed: ${e.message}`);
+    return;
+  }
+  const { did } = agent.session;
+  say(`✅ Logged in as ${agent.session.handle} (${did}).`);
+
+  const pw = passwordKind(agent.session.accessJwt);
+  if (pw.kind === 'app') say(`✅ The password is ${pw.label}.`);
+  else if (pw.kind === 'main') fail(`The password is ${pw.label}. Create an app password (Settings → Privacy and security → App passwords) and save that instead.`);
+  else say(`⚠️ The password is ${pw.label}. An app password without DM access is enough.`);
+
+  try {
+    const { data: profile } = await agent.getProfile({ actor: did });
+    const gaps = disclosureGaps(profile);
+    if (gaps.length) {
+      fail(`The profile's name and bio don't mention ${gaps.join(', ')} (MISSION.md rule 3). The outbox won't post until they do.`);
+    } else {
+      say('✅ The profile says it is run by Claude, an AI, for Idan.');
+    }
+    say(`ℹ️ Posts: ${profile.postsCount ?? 0}, followers: ${profile.followersCount ?? 0}, following: ${profile.followsCount ?? 0}. Profile: https://bsky.app/profile/${profile.handle}`);
+  } catch (e) {
+    fail(`Could not read the profile: ${e.message}`);
+  }
+  say('Nothing was posted.');
+}
+
+await main();
+if (process.env.GITHUB_STEP_SUMMARY) {
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Bluesky check\n\n${lines.map((l) => `- ${l}`).join('\n')}\n`);
+}
+process.exit(ok ? 0 : 1);
