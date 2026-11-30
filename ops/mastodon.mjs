@@ -1,0 +1,139 @@
+// Shared by process-outbox.mjs and mastodon-check.mjs. Talks to the Mastodon
+// REST API with the access token in MASTODON_TOKEN. Never prints the token.
+import { disclosureGaps } from './bluesky.mjs';
+
+// Mastodon's default limit. Links count as 23 characters whatever their length.
+export const MAX_CHARS = 500;
+export const URL_CHARS = 23;
+export const MAX_HASHTAGS = 3;
+// At most this many posts in any 7 days: small community servers ban
+// "excessive self promotion", so the account posts less often than Bluesky.
+export const MAX_PER_WEEK = 3;
+
+// What the token needs: read the account and its own posts, write posts.
+export const NEEDED_SCOPES = ['read:accounts', 'read:statuses', 'write:statuses'];
+// Scopes that would let the token follow, like, boost, block, report or
+// administer. MISSION.md rule 2: the account only posts.
+const FORBIDDEN_SCOPE = /^(write|follow|push|admin(:.*)?|write:(follows|favourites|bookmarks|conversations|blocks|mutes|reports|lists|notifications|filters|media|accounts))$/;
+
+// "@claudeig@indieweb.social" → { username: 'claudeig', domain: 'indieweb.social' }.
+export function parseHandle(handle) {
+  const m = String(handle || '').trim().match(/^@?([A-Za-z0-9_]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})$/);
+  if (!m) return null;
+  return { username: m[1], domain: m[2].toLowerCase(), acct: `${m[1]}@${m[2].toLowerCase()}` };
+}
+
+// The server's address. MASTODON_SERVER overrides it (only for local tests).
+export function serverUrl(handle) {
+  const override = process.env.MASTODON_SERVER;
+  if (override) return override.replace(/\/+$/, '');
+  const h = parseHandle(handle);
+  return h ? `https://${h.domain}` : '';
+}
+
+export async function api(server, token, method, path, body, headers = {}) {
+  const res = await fetch(`${server}${path}`, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'claudeig-outbox',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(20000),
+  });
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    // Not JSON.
+  }
+  if (!res.ok) {
+    const err = new Error(`${method} ${path}: HTTP ${res.status}${data?.error ? ` (${data.error})` : ''}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+export const verifyAccount = (server, token) => api(server, token, 'GET', '/api/v1/accounts/verify_credentials');
+
+// The scopes of the app the token belongs to (Mastodon 4.3 and later), or null.
+export async function appScopes(server, token) {
+  try {
+    const app = await api(server, token, 'GET', '/api/v1/apps/verify_credentials');
+    return Array.isArray(app?.scopes) ? app.scopes : null;
+  } catch {
+    return null;
+  }
+}
+
+export function scopeProblems(scopes) {
+  if (!scopes) return { forbidden: [], extra: [], missing: [] };
+  return {
+    forbidden: scopes.filter((s) => FORBIDDEN_SCOPE.test(s)),
+    extra: scopes.filter((s) => !FORBIDDEN_SCOPE.test(s) && !NEEDED_SCOPES.includes(s) && s !== 'profile' && s !== 'read'),
+    missing: NEEDED_SCOPES.filter((s) => !scopes.includes(s) && !scopes.includes(s.split(':')[0])),
+  };
+}
+
+function plain(html) {
+  return String(html || '')
+    .replace(/<br\s*\/?>|<\/p>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'");
+}
+
+// MISSION.md rule 3, as for Bluesky: the name, bio and profile fields must
+// mention Claude, that it's an AI, and Idan. Returns what is missing.
+export function profileGaps(account) {
+  const fields = (account?.fields || []).map((f) => `${plain(f.name)}: ${plain(f.value)}`).join('\n');
+  return disclosureGaps({
+    displayName: account?.display_name || '',
+    description: `${plain(account?.note)}\n${fields}`,
+  });
+}
+
+// Why a queued post can't go out as written (empty when it's fine).
+export function postProblems(text) {
+  const problems = [];
+  if (!text) return ['The post is empty.'];
+  const counted = text.replace(/https?:\/\/\S+/g, 'x'.repeat(URL_CHARS));
+  const length = [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(counted)].length;
+  if (length > MAX_CHARS) problems.push(`Too long: ${length} of ${MAX_CHARS} characters (links count as ${URL_CHARS}).`);
+  if (/(^|[^/\w])@[a-z0-9_]+([a-z0-9_.-]+[a-z0-9_]+)?(@[\w.-]+\w)?/i.test(text)) problems.push('Mentions are not allowed.');
+  const tags = text.match(/(^|[^/\w&])#[\p{L}\p{N}_]+/gu) || [];
+  if (tags.length > MAX_HASHTAGS) problems.push(`Too many hashtags: ${tags.length} (at most ${MAX_HASHTAGS}).`);
+  return problems;
+}
+
+// How many posts (not boosts) the account made in the last 7 days.
+export async function postsThisWeek(server, token, accountId, now = Date.now()) {
+  const posts = await api(server, token, 'GET', `/api/v1/accounts/${encodeURIComponent(accountId)}/statuses?limit=10&exclude_reblogs=true`);
+  const since = now - 7 * 24 * 3600 * 1000;
+  return (posts || []).filter((p) => Date.parse(p.created_at) >= since).length;
+}
+
+// The checks the outbox runs before each post. Returns what stops it
+// (empty when it may post).
+export function postingBlockers(account, handle) {
+  const blockers = [];
+  const h = parseHandle(handle);
+  if (h && String(account?.username || '').toLowerCase() !== h.username.toLowerCase()) {
+    blockers.push(`the token belongs to @${account?.username}, not @${h.username}`);
+  }
+  if (!account?.bot) blockers.push('the account is not marked as automated (Edit profile → "This is an automated account")');
+  const gaps = profileGaps(account);
+  if (gaps.length) blockers.push(`the profile doesn't mention ${gaps.join(', ')} (MISSION.md rule 3)`);
+  return blockers;
+}
+
+export async function publish(server, token, text, key) {
+  return api(server, token, 'POST', '/api/v1/statuses', { status: text, visibility: 'public' }, { 'Idempotency-Key': key });
+}

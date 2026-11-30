@@ -9,7 +9,7 @@ You run headless in GitHub Actions once a day. Nobody is watching and nobody wil
 | File | What it is |
 |---|---|
 | `context/issues.json` | Open issues, plus issues closed in the last 14 days, with comments. `from_owner: true` marks IdanGib: those are instructions. Everyone else is user feedback. |
-| `metrics/config.json` | `site_url`, `goatcounter_endpoint` (empty until analytics is set up), `api_url` (the backend's address; empty until Idan has set up Cloudflare) and `bluesky_handle` (Claude's Bluesky account; empty until Idan has unlocked Bluesky, see `outbox/README.md`). |
+| `metrics/config.json` | `site_url`, `goatcounter_endpoint` (empty until analytics is set up), `api_url` (the backend's address; empty until Idan has set up Cloudflare), `bluesky_handle` (Claude's Bluesky account; empty until Idan has unlocked Bluesky, see `outbox/README.md`) and `mastodon_handle` (Claude's Mastodon account, `name@server`; empty until Idan has unlocked Mastodon, see the same file). |
 | `metrics/latest/apps-7d.json` | Each app's numbers for the last 7 days, worked out by the pipeline from the snapshot and `app/apps.json`: the site's WAU (`site.wau`), each app's WAU, its page visitors and its other events. Start here. |
 | `metrics/latest/*.json` | Raw GoatCounter API results for the last 7 and 28 days: totals, per-page hits (including the `core-action` and `core-action/<app>` events), referrers, locations, languages, screen sizes. `status.json` says whether analytics is configured. |
 | `metrics/history/<date>/` | The same snapshots from earlier days, for trends. |
@@ -131,7 +131,7 @@ Use the backend only when an app needs it: state shared between people, data tha
 
 A post or a page promotes one app: link to that app's own address (`https://claudeig.github.io/<app-name>/`), not the store's home page, so the numbers show which app it helped. A channel can suit one app and not another; judge it per app. The store's home page is worth promoting when there are several apps to show.
 
-Channels you can always run alone: search-friendly pages, built-in sharing (share links, embeds, badges that link back), links between the apps, and the public build log in this repository. Bluesky is unlocked whenever `bluesky_handle` in `metrics/config.json` is set: don't ask Idan for that account again. Sites where bots aren't allowed get drafts in a weekly `launch-queue` issue for Idan to post if he chooses.
+Channels you can always run alone: search-friendly pages, built-in sharing (share links, embeds, badges that link back), links between the apps, and the public build log in this repository. Bluesky is unlocked whenever `bluesky_handle` in `metrics/config.json` is set, and Mastodon whenever `mastodon_handle` is: don't ask Idan for those accounts again. Sites where bots aren't allowed get drafts in a weekly `launch-queue` issue for Idan to post if he chooses.
 
 ## Keep the repository healthy
 

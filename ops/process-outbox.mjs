@@ -8,12 +8,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { weekUsage } from './usage-week.mjs';
 import { disclosureGaps, login, SERVICE } from './bluesky.mjs';
+import * as masto from './mastodon.mjs';
 
 const OUT = path.resolve('outbox');
 const SENT = path.join(OUT, 'sent');
 const REJECTED = path.join(OUT, 'rejected');
 const DRY = process.env.OUTBOX_DRY_RUN === '1';
-const LIMITS = { issues: 3, comments: 5, bluesky: 1 };
+const LIMITS = { issues: 3, comments: 5, bluesky: 1, mastodon: 1 };
 const LABELS = {
   'from-claude': '7057ff',
   proposal: '0e8a16',
@@ -173,9 +174,56 @@ async function sendBluesky() {
   }
 }
 
+async function sendMastodon() {
+  const posts = queued('mastodon');
+  if (!posts.length) return;
+  const { MASTODON_HANDLE, MASTODON_TOKEN } = process.env;
+  if (!MASTODON_HANDLE || !MASTODON_TOKEN) {
+    console.log('Mastodon is not unlocked yet; leaving posts queued.');
+    return;
+  }
+  const file = posts[0]; // one post per run, oldest first
+  const text = fs.readFileSync(file, 'utf8').trim();
+  const problems = masto.postProblems(text);
+  if (problems.length) return move(file, REJECTED, problems.join(' '));
+  if (DRY) {
+    console.log('[dry run] would post to Mastodon:', text);
+    return;
+  }
+  const server = masto.serverUrl(MASTODON_HANDLE);
+  try {
+    const account = await masto.verifyAccount(server, MASTODON_TOKEN);
+    // MISSION.md rules 2 and 3: post only from an account marked as automated
+    // whose profile says it's Claude, an AI, run for Idan, and not too often.
+    const blockers = masto.postingBlockers(account, MASTODON_HANDLE);
+    if (blockers.length) {
+      console.error(`::warning::Not posting to Mastodon: ${blockers.join('; ')}. The post stays queued.`);
+      return;
+    }
+    const week = await masto.postsThisWeek(server, MASTODON_TOKEN, account.id);
+    if (week >= masto.MAX_PER_WEEK) {
+      console.log(`Mastodon: already ${week} posts in the last 7 days (at most ${masto.MAX_PER_WEEK}); the post waits.`);
+      return;
+    }
+    let res;
+    try {
+      res = await masto.publish(server, MASTODON_TOKEN, text, `claudeig-${path.basename(file)}`);
+    } catch (e) {
+      // 422: the server refused this text (for example too long for it). Retrying won't help.
+      if (e.status === 422) return move(file, REJECTED, `The server refused the post: ${e.message}`);
+      throw e;
+    }
+    console.log('Posted to Mastodon:', res.url || res.uri);
+    move(file, SENT);
+  } catch (e) {
+    console.error(`Could not post ${file} to Mastodon: ${e.message}`);
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   ensureLabels();
   sendIssues();
   sendComments();
   await sendBluesky();
+  await sendMastodon();
 }
