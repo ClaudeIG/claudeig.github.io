@@ -24,6 +24,11 @@ export interface StoreApp {
   status: AppStatus;
   /** First public launch, YYYY-MM-DD. Its day-30 review is due 30 days later. */
   launched: string;
+  /**
+   * Optional: true when Idan asked for this app with "New app". Such an app
+   * comes on top of Claude's one new app a week (the pipeline's guard checks).
+   */
+  requested_by_idan?: boolean;
   /** What counts as this app's core action (its `core-action/<slug>` event). */
   core_action: string;
   /**
@@ -69,6 +74,9 @@ export function validateApps(data: unknown): string[] {
     }
     if (a.events !== undefined && (!Array.isArray(a.events) || a.events.some((e) => typeof e !== 'string' || !e))) {
       problems.push(`${where}: events must be a list of event names`);
+    }
+    if (a.requested_by_idan !== undefined && typeof a.requested_by_idan !== 'boolean') {
+      problems.push(`${where}: requested_by_idan must be true or false`);
     }
     if (a.tint !== undefined && !TINTS.includes(a.tint as Tint)) problems.push(`${where}: tint must be one of ${TINTS.join(', ')}`);
     if (a.status !== 'active' && a.status !== 'maintained') problems.push(`${where}: status must be "active" or "maintained"`);

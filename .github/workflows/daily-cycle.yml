@@ -112,7 +112,9 @@ jobs:
           echo "Claude settings for this run: ${flags:-default model and effort}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - id: clock
-        run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+          echo "today=$(TZ=Asia/Jerusalem date '+%A %F')" >> "$GITHUB_OUTPUT"
 
       - name: Claude runs today's cycle
         id: claude
@@ -130,6 +132,7 @@ jobs:
           prompt: |
             You are running today's cycle for the apps you own and grow in this repository: a store of free web apps, each at its own address.
             Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
+            Today is ${{ steps.clock.outputs.today }} in Asia/Jerusalem (Mondays are new-app day, Sundays are report day).
             Nobody is watching and nobody will answer questions: decide, act, and write down what you decided in JOURNAL.md.
             Commit your work with git before you finish. Don't try to push: the pipeline checks your commits and ships them.
           claude_args: |
@@ -177,6 +180,7 @@ jobs:
           prompt: |
             You are running today's cycle for the apps you own and grow in this repository: a store of free web apps, each at its own address.
             Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
+            Today is ${{ steps.clock.outputs.today }} in Asia/Jerusalem (Mondays are new-app day, Sundays are report day).
             Nobody is watching and nobody will answer questions: decide, act, and write down what you decided in JOURNAL.md.
             Commit your work with git before you finish. Don't try to push: the pipeline checks your commits and ships them.
 

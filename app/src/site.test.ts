@@ -131,6 +131,8 @@ describe('the store', () => {
     expect(validateApps({ apps: [{ ...good, slug: 'Pass The Card' }] })[0]).toMatch(/slug/);
     expect(validateApps({ apps: [{ ...good, status: 'removed' }] })[0]).toMatch(/status/);
     expect(validateApps({ apps: [{ ...good, launched: 'soon' }] })[0]).toMatch(/launched/);
+    expect(validateApps({ apps: [{ ...good, requested_by_idan: 'yes' }] })[0]).toMatch(/requested_by_idan/);
+    expect(validateApps({ apps: [{ ...good, requested_by_idan: true }] })).toEqual([]);
   });
 
   it('shows a tile for each app on the home page', () => {

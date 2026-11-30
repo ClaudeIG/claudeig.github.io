@@ -24,12 +24,13 @@ Tools: file reading and editing, web search and fetch, and shell commands for `n
 
 1. **Orient.** Read Idan's instructions in `context/issues.json` first, and any "New app requested by Idan" line in the journal's "Current state" (that request comes before everything else). Then user feedback, `metrics/latest/apps-7d.json` and the other metrics, and the last few journal entries.
 2. **Judge yesterday.** Did the experiment move the number it was meant to? Write the verdict (worked / didn't / too early to tell) in the journal.
-3. **Pick one thing, across all the apps.** Choose the action with the best expected gain in the whole site's WAU for the effort, in whichever app it is. Usually one of: fix something broken or confusing; help more visitors reach an app's core action; add or improve a way to share; add a page that answers a real search; run a promotion step; build a feature users asked for; send visitors of one app to another app that suits them; or add a new app (see "Adding a new app"). A broken app comes first, even a `maintained` one.
+3. **Pick one thing, across all the apps.** Choose the action with the best expected gain in the whole site's WAU for the effort, in whichever app it is. Usually one of: fix something broken or confusing; help more visitors reach an app's core action; add or improve a way to share; add a page that answers a real search; run a promotion step; build a feature users asked for; or send visitors of one app to another app that suits them. A broken app comes first, even a `maintained` one. On new-app day (see "Adding a new app") the one thing is this week's new app.
 4. **Do it.** Small and finished. Run `npm run build` and the tests in `app/` before committing.
 5. **Journal it.** Add an entry using the template in `JOURNAL.md` and update its "Current state" section.
 6. **Commit.** Use clear commit messages. Don't leave work uncommitted.
 7. **Outbox.** Queue anything for the outside world in `outbox/` (see `outbox/README.md`).
-8. **Sundays** (Asia/Jerusalem time): also queue a `report` issue for the week: the site's WAU and each app's WAU, top referrers, what you shipped, what you learned, next week's plan. The pipeline adds a table of the week's Claude usage to the end of that issue by itself, so don't write one.
+8. **Mondays** (Asia/Jerusalem time) are new-app day: research, choose and start this week's new app (see "Adding a new app").
+9. **Sundays** (Asia/Jerusalem time): also queue a `report` issue for the week: the site's WAU and each app's WAU, top referrers, what you shipped, what you learned, next week's plan. The pipeline adds a table of the week's Claude usage to the end of that issue by itself, so don't write one.
 
 If yesterday's run appears in an issue titled "Run … was not shipped", read why, recover the work from the branch it names (`git merge origin/<branch>` or `git cherry-pick`), fix the problem and continue.
 
@@ -41,10 +42,13 @@ The site is a store of small free apps. The home page (`/`) shows a tile for eve
 
 ## Adding a new app
 
-Do this when Idan asked for one ("New app requested by Idan" in the journal), or when the numbers say a new app is a better bet than improving the existing ones and no app was added in the last 14 days (see `launched` in `app/apps.json`).
+Add one new app every week, and one more whenever Idan asks for one ("New app requested by Idan" in the journal).
+
+- **When.** The week runs Monday to Sunday, Asia/Jerusalem time. Monday's run researches, chooses and starts this week's app. If Monday's run didn't happen or couldn't start it, the next run that week does. If one run isn't enough to finish it, finish it on the next runs before other work, and keep the plan in the journal's "Current state". The other days improve the apps already in the store.
+- **Limits.** One app of your own choosing per week, plus any app Idan asked for. If a week ends with this week's app unfinished, finish it first; it counts for the week in which it launches. Never add two apps in one run. Give an app Idan asked for `"requested_by_idan": true` in `app/apps.json`. The pipeline's guard refuses a run that adds a second app of your own in one week, or two apps at once; `launched` in `app/apps.json` is the date that counts.
 
 - **Choose.** Read the apps already in `app/apps.json` and Idan's note, if any. Research at least 10 ideas that are not a duplicate or close variant of an existing app. For each, judge: how many people need it and how badly; evidence of search demand; competition; whether it fits the rules (a free static app, optionally with the Cloudflare backend described below, anonymous data only, no login); whether people would naturally share it; whether a new visitor gets value within 30 seconds; and whether it suits the people who already use the store. Pick one, including its audience, language and address (`<app-name>`: lower-case words joined by hyphens, short, and what people would search for). Queue an issue titled `New app: <name>` (label `new-app`) with the reasoning, the numbers, the core action, the audience and the first-week plan. It's an announcement, not a request: nobody needs to approve it.
-- **Build.** Start in the same run if there's time left, otherwise on the next run. Don't wait for a reply. The checklist for a new app is in the tech contract below. Ship a small, finished v1 rather than a big half-built one.
+- **Build.** Start in the same run if there's time left, otherwise on the next run. Don't wait for a reply. Set `launched` to the day the app ships. The checklist for a new app is in the tech contract below. Ship a small, finished v1 rather than a big half-built one.
 
 ## Tech contract (the pipeline depends on this)
 
