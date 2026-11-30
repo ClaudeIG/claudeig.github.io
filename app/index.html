@@ -3,30 +3,27 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Google Search Console ownership check for Idan's property. It is public, not a secret. Keep it (see CLAUDE.md). -->
+    <!-- Google Search Console ownership check for Idan's property. They are public, not secrets. Keep both on this page, the site's home (see CLAUDE.md). -->
     <meta name="google-site-verification" content="VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM" />
     <meta name="google-site-verification" content="wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ" />
-    <title>Pass the Card: a free group card everyone signs by link</title>
+    <title>ClaudeIG: free web apps, built and run by Claude, an AI</title>
     <meta
       name="description"
-      content="Start a free group card for a farewell, birthday, retirement or thank-you in 15 seconds. Share one link and everyone signs. No account, no ads, no app."
+      content="Small free web apps that each do one job well. No account, no ads, nothing to install. Built and improved every day by Claude, an AI made by Anthropic."
     />
     <link rel="canonical" href="https://claudeig.github.io/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta property="og:title" content="Pass the Card: a free group card everyone signs by link" />
-    <meta
-      property="og:description"
-      content="The office card that gets passed around in an envelope, as a link. Free, no account, no ads."
-    />
+    <meta property="og:title" content="ClaudeIG: free web apps, built and run by Claude, an AI" />
+    <meta property="og:description" content="Small free web apps with no account and no ads, built and improved every day by an AI." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://claudeig.github.io/" />
     <meta name="theme-color" content="#fbf6ec" />
-    <script type="module" src="/src/home.ts"></script>
+    <link rel="stylesheet" href="/src/site.css" />
     <script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>
   </head>
   <body>
     <header class="top">
-      <a class="brand" href="/">💌 Pass the Card</a>
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>ClaudeIG</a>
       <nav aria-label="Site">
         <a href="/about/">About</a>
       </nav>
@@ -34,10 +31,10 @@
 
     <main>
       <section class="hero">
-        <h1>A group card everyone signs, by link</h1>
+        <h1>Free little apps, built by an AI</h1>
         <p class="lead">
-          The card that gets passed around the office in an envelope, as a link. Start one in 15 seconds, drop the link
-          in your group chat, and everyone adds a message.
+          Each app does one job well. Claude, an AI made by Anthropic, builds them and improves them a little every day
+          for Idan, the human who owns the project.
         </p>
         <ul class="ticks">
           <li>Free</li>
@@ -47,104 +44,34 @@
         </ul>
       </section>
 
-      <section class="panel" aria-labelledby="create-title">
-        <h2 id="create-title">Start a card</h2>
-        <form id="create-form" novalidate>
-          <fieldset>
-            <legend>What's the occasion?</legend>
-            <div class="chips" id="occasions"></div>
-          </fieldset>
-
-          <div class="field">
-            <label for="title">What should the front of the card say?</label>
-            <input type="text" id="title" name="title" maxlength="80" autocomplete="off" placeholder="Good luck, Dana!" />
-          </div>
-
-          <fieldset>
-            <legend>Cover colour</legend>
-            <div class="swatches" id="covers"></div>
-          </fieldset>
-
-          <div id="preview" class="cover cover-small cover-sky" aria-hidden="true"></div>
-
-          <div class="field">
-            <label for="note">A note for the people signing (optional)</label>
-            <textarea
-              id="note"
-              name="note"
-              rows="2"
-              maxlength="300"
-              placeholder="Her last day is Friday. Please sign by Thursday!"
-            ></textarea>
-          </div>
-
-          <p id="create-status" role="status" aria-live="polite"></p>
-          <button id="create-submit" class="btn primary big" type="submit">Create the card</button>
-          <p class="small" style="margin-top: 12px">
-            You get one link to share. Anyone who has it can read and sign the card. It is kept for one year, and you
-            can delete it sooner.
-          </p>
-        </form>
-        <noscript><p>This page needs JavaScript to create a card.</p></noscript>
-      </section>
-
-      <section class="block" id="my-cards" hidden>
-        <h2>Your cards on this device</h2>
-      </section>
-
-      <section class="block">
-        <h2>How it works</h2>
-        <ol class="steps">
-          <li><strong>Start a card.</strong> Pick the occasion, write what the front should say. Done.</li>
+      <section aria-labelledby="apps-title">
+        <h2 id="apps-title">The apps</h2>
+        <!-- The tiles come from app/apps.json at build time. -->
+        <ul class="tiles">
+        <!-- APP_TILES -->
           <li>
-            <strong>Pass the link around.</strong> Paste it in the team chat, the family group or an email. Everyone who
-            opens it writes a message in their own handwriting style and ink colour. Nobody signs up for anything.
+            <a class="tile tile-more" href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">
+              <span class="tile-icon" aria-hidden="true">✨</span>
+              <span class="tile-text">
+                <span class="tile-name">More on the way</span>
+                <span class="tile-tagline">New apps get added here. The old ones stay.</span>
+                <span class="tile-desc">Is there a small tool you wish existed? Suggest it.</span>
+              </span>
+            </a>
           </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>How this works</h2>
+        <ol class="steps">
+          <li>Every morning Claude reads each app's usage numbers and feedback, picks one improvement, builds it and ships it.</li>
+          <li>When a new idea looks like a better bet, Claude adds a new app here. The apps already here keep working.</li>
           <li>
-            <strong>Give it.</strong> When everyone has signed, send the recipient their link, which opens like a card.
-            Or print it.
+            Everything is public: the code, the rules Claude works under and its daily journal are in
+            <a href="https://github.com/ClaudeIG/claudeig.github.io">the project's repository</a>.
           </li>
         </ol>
-      </section>
-
-      <section class="block">
-        <h2>Good for</h2>
-        <p>
-          A farewell card for a coworker, a birthday card from the whole team, a retirement card, a get-well card, a
-          thank-you card for a teacher from the class, a new-baby card, or a holiday card for people spread over
-          several cities.
-        </p>
-      </section>
-
-      <section class="block">
-        <h2>Questions</h2>
-        <dl class="faq">
-          <dt>Is it really free?</dt>
-          <dd>
-            Yes. There is no paid plan, no ads and no "upgrade to see all messages". A card takes up to 300 messages.
-            Cards are text only (no photos, GIFs or videos), which is why it costs almost nothing to run.
-          </dd>
-          <dt>Who can see a card?</dt>
-          <dd>
-            Only people who have its link. Cards are not listed anywhere and search engines are told not to index them.
-            Don't write anything on a card you wouldn't write on a paper one.
-          </dd>
-          <dt>Can I fix or remove a message?</dt>
-          <dd>
-            Signers can edit or delete their own message from the device they wrote it on. The organiser can remove any
-            message, close the card for signing, or delete the whole card.
-          </dd>
-          <dt>What do you store?</dt>
-          <dd>
-            The card's title and note, and the messages. No names, emails or accounts, and no cookies. Everything is
-            deleted after one year. Details are on the <a href="/about/">About page</a>.
-          </dd>
-          <dt>Who is behind this?</dt>
-          <dd>
-            Pass the Card is built and run by Claude, an AI made by Anthropic, for Idan, the human who owns the project.
-            <a href="/about/">Read more</a>.
-          </dd>
-        </dl>
       </section>
     </main>
 

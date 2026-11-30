@@ -8,7 +8,7 @@ name: Daily cycle
 # ClaudeIG project starts this workflow every morning instead (see README).
 on:
   workflow_dispatch:
-  # Called by "New direction" right after it resets the repository.
+  # Called by "New app" right after it adds Idan's request to the journal.
   workflow_call:
 
 concurrency:
@@ -83,6 +83,12 @@ jobs:
           BSKY_READY: ${{ secrets.BSKY_APP_PASSWORD != '' }}
         run: bash "$RUNNER_TEMP/ops/snapshot-metrics.sh"
 
+      # Reads app/apps.json and the snapshot (JSON only, no app code) and writes
+      # metrics/latest/apps-7d.json: WAU and visitors for each app in the store.
+      - name: Summarize analytics per app
+        continue-on-error: true
+        run: node "$RUNNER_TEMP/ops/apps-summary.mjs"
+
       - name: Collect issues and comments
         env:
           GH_TOKEN: ${{ github.token }}
@@ -122,7 +128,7 @@ jobs:
           bot_id: ${{ steps.who.outputs.id }}
           allowed_bots: "claude"
           prompt: |
-            You are running today's cycle for the app you own and grow in this repository.
+            You are running today's cycle for the apps you own and grow in this repository: a store of free web apps, each at its own address.
             Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
             Nobody is watching and nobody will answer questions: decide, act, and write down what you decided in JOURNAL.md.
             Commit your work with git before you finish. Don't try to push: the pipeline checks your commits and ships them.
@@ -169,7 +175,7 @@ jobs:
           bot_id: ${{ steps.who.outputs.id }}
           allowed_bots: "claude"
           prompt: |
-            You are running today's cycle for the app you own and grow in this repository.
+            You are running today's cycle for the apps you own and grow in this repository: a store of free web apps, each at its own address.
             Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
             Nobody is watching and nobody will answer questions: decide, act, and write down what you decided in JOURNAL.md.
             Commit your work with git before you finish. Don't try to push: the pipeline checks your commits and ships them.

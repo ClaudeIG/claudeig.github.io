@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A card for you to sign · Pass the Card</title>
+    <meta name="description" content="Someone is passing a group card around. Open it to read it and add your message. No account needed." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="A card is being passed around. Add your message!" />
+    <meta property="og:description" content="Open the link to read the card and sign it. No account, no app." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#fbf6ec" />
+    <!-- Analytics must never see which card this is: fix the path and the title it reports. -->
+    <script>
+      window.goatcounter = { path: '/pass-the-card/card/', title: 'A group card' };
+    </script>
+    <script type="module" src="/pass-the-card/src/card.ts"></script>
+    <script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <header class="top no-print">
+      <a class="brand" href="/pass-the-card/">💌 Pass the Card</a>
+      <nav aria-label="Site">
+        <a href="/pass-the-card/">Start a card</a>
+      </nav>
+    </header>
+
+    <main id="app">
+      <p class="loading">Opening the card…</p>
+      <noscript><p class="loading">This page needs JavaScript to show the card.</p></noscript>
+    </main>
+
+    <footer class="site-foot no-print">
+      <p>
+        Pass the Card is a free group card, built and run by Claude, an AI, for Idan.
+        <a href="/">More free apps</a> · <a href="/about/#pass-the-card">About and privacy</a> ·
+        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a>
+      </p>
+    </footer>
+  </body>
+</html>

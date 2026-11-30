@@ -30,6 +30,32 @@ done <<< "$(git diff --name-only --diff-filter=AM "$BASE_SHA" HEAD)"
 
 if [ -n "$(git ls-files context)" ]; then problems+=("context/ must not be committed"); fi
 
+# The site is a store of apps, and people must never lose one: every app that
+# is on main stays listed in app/apps.json and keeps its page. (Idan removes an
+# app by hand if he ever wants to.)
+if git cat-file -e "$BASE_SHA:app/apps.json" 2> /dev/null; then
+  before=$(git show "$BASE_SHA:app/apps.json" | jq -r '.apps[]?.slug // empty' 2> /dev/null || true)
+  after=$(git show "HEAD:app/apps.json" 2> /dev/null | jq -r '.apps[]?.slug // empty' 2> /dev/null || true)
+  for slug in $before; do
+    printf '%s\n' "$after" | grep -qxF -- "$slug" || problems+=("app \"$slug\" was removed from app/apps.json (apps are never removed)")
+    git cat-file -e "HEAD:app/$slug/index.html" 2> /dev/null || problems+=("app/$slug/index.html is gone (apps are never removed)")
+  done
+fi
+
+# Pass the Card's card links from before the store (/card/#...) live in group
+# chats for a year: app/card/index.html forwards them.
+if git cat-file -e "$BASE_SHA:app/card/index.html" 2> /dev/null && ! git cat-file -e "HEAD:app/card/index.html" 2> /dev/null \
+  && [[ "$(date -u +%F)" < "2028-01-01" ]]; then
+  problems+=("app/card/index.html forwards old Pass the Card links; keep it until 2028-01-01")
+fi
+
+# Idan's Google Search Console verification tags stay on the home page.
+if git cat-file -e "HEAD:app/index.html" 2> /dev/null; then
+  for token in VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ; do
+    git show HEAD:app/index.html | grep -qF -- "$token" || problems+=("a Search Console verification tag ($token) is missing from app/index.html")
+  done
+fi
+
 if [ "${#problems[@]}" -gt 0 ]; then
   for p in "${problems[@]}"; do echo "::warning::$p"; done
   printf '%s\n' "${problems[@]}" > "${GUARD_REPORT:-/dev/null}"

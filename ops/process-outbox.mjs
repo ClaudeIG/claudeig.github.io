@@ -17,7 +17,7 @@ const LIMITS = { issues: 3, comments: 5, bluesky: 1 };
 const LABELS = {
   'from-claude': '7057ff',
   proposal: '0e8a16',
-  pivot: 'b60205',
+  'new-app': 'b60205',
   'needs-idan': 'd93f0b',
   report: '1d76db',
   'launch-queue': 'fbca04',
