@@ -153,6 +153,7 @@ jobs:
     name: Daily cycle
     needs: [reset-repo, reset-backend, placeholder]
     permissions:
+      actions: read
       contents: read
       issues: write
       pages: write
