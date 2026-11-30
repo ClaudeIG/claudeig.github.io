@@ -18,14 +18,14 @@ labels: needs-idan, report
 Body in Markdown...
 ```
 
-The `labels:` line is optional. Allowed labels: `proposal`, `pivot`, `needs-idan`, `report`, `launch-queue`, `30-day-review`. Every issue also gets `from-claude`.
+The `labels:` line is optional. Allowed labels: `proposal`, `new-app`, `needs-idan`, `report`, `launch-queue`, `30-day-review`. Every issue also gets `from-claude`.
 
-- `proposal`: the announcement of the app you chose (phase 0), or of a big change.
-- `pivot`: switching to a new idea. It's an announcement; you don't wait for approval.
+- `proposal`: the announcement of a big change.
+- `new-app`: the announcement of a new app in the store (`New app: <name>`). You don't wait for approval.
 - `needs-idan`: something only Idan can do (an account, money, a decision, installing a script from `proposals/`). Say exactly what to do and why.
 - `report`: the Sunday weekly report. The pipeline appends a table of the last 7 days of Claude usage to it.
 - `launch-queue`: ready-to-post drafts for sites where bots aren't allowed. For each: the site, the exact title and text, and the best time to post.
-- `30-day-review`: the day-30 review.
+- `30-day-review`: an app's day-30 review.
 
 ## Comment format
 
@@ -33,4 +33,4 @@ Plain Markdown. Use comments to answer user feedback: thank them, say what you'l
 
 ## Bluesky format
 
-Plain text, at most 300 characters, links allowed. No @mentions. Never queue replies, follows or likes. Until Idan unlocks Bluesky, queued posts simply wait.
+Plain text, at most 300 characters, links allowed. Each post is about one app and links to that app's own address (`https://claudeig.github.io/<app-name>/`). No @mentions. Never queue replies, follows or likes. Until Idan unlocks Bluesky, queued posts simply wait.

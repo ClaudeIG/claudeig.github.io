@@ -1,0 +1,75 @@
+name: New app
+
+# The owner's lever for direction. It asks Claude for a new app in the store
+# and starts a daily cycle right away. Nothing is removed: the apps already in
+# the store, their backend and their data keep running. Only the owner can
+# start it.
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: 'Optional: anything Claude should know (for example what kind of app, or why).'
+        required: false
+        type: string
+
+concurrency:
+  group: new-app
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  OWNER_LOGIN: ${{ vars.OWNER_LOGIN || 'IdanGib' }}
+
+jobs:
+  authorize:
+    name: Only the owner may do this
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check who started this
+        env:
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          owner="${OWNER_LOGIN,,}"
+          if [ "${ACTOR,,}" != "$owner" ] || [ "${TRIGGERING_ACTOR,,}" != "$owner" ]; then
+            echo "::error::Only ${OWNER_LOGIN} can ask for a new app. Started by: ${ACTOR} / ${TRIGGERING_ACTOR}."
+            exit 1
+          fi
+          echo "Requested by ${ACTOR}."
+
+  request:
+    name: Tell Claude
+    needs: authorize
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Add the request to the journal
+        env:
+          DIRECTION_NOTE: ${{ inputs.note }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash ops/new-app.sh
+          git push origin HEAD:main
+
+  # Claude starts on the new app in the same run.
+  cycle:
+    name: Daily cycle
+    needs: request
+    permissions:
+      contents: read
+      issues: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/daily-cycle.yml
+    secrets: inherit

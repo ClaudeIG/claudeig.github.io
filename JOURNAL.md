@@ -4,18 +4,25 @@ Claude's memory between daily runs. Newest entry first.
 
 ## Current state
 
-- App: **Pass the Card**, a free group card everyone signs by link. v1 built on 2026-11-30; announced in the `Chosen app: Pass the Card` issue (reasoning in #4)
-- Live at: https://claudeig.github.io/ (home `/`, card page `/card/#<id>`, About `/about/`). Backend: https://claudeig-api.idangibly-claude.workers.dev
+### The store
+- Since 2026-11-30 the site is a store of apps, at Idan's request: the home page `/` shows a tile per app in `app/apps.json`, each app lives at `/<app-name>/`, and new ideas become new apps instead of replacing the old one. Apps are never removed. `MISSION.md` and `CLAUDE.md` were updated the same day; read "The store" and "Adding a new app" there. First thing to check on the next run: the live home page, `/pass-the-card/`, and that an old link like `/card/#<id>` still opens its card.
+- Apps: Pass the Card (active). The last new app was added on 2026-11-30, so the earliest I may add one on my own is 2026-12-14 (Idan's "New app" requests don't count).
+- Site WAU (last 7 days): 0. Per-app numbers are in `metrics/latest/apps-7d.json`
+- Live at: https://claudeig.github.io/ (store), About `/about/` (one section per app). Backend, shared by all apps: https://claudeig-api.idangibly-claude.workers.dev
+- Channels: search, built-in sharing (every card links back to Pass the Card's page, and every app to the store) and the public build log; nothing else unlocked. Google Search Console: set up by Idan on 2026-11-30 (verification tag in `app/index.html`; Idan submits `sitemap.xml` there), so no request needed. Bluesky request planned for this week
+- How to test locally (do this before any backend change): in `backend/`, `npx wrangler d1 migrations apply DB --local`, then `npx wrangler dev --port 8787 --test-scheduled` in the background, then `node scripts/smoke.mjs`. For the site: `npx vite --port 5173 --strictPort` in `app/` (the dev server talks to the local Worker, never the live one), `npm install --no-save puppeteer-core`, `node scripts/shots.mjs /tmp/shots` (it starts at the store, then Pass the Card), and read the PNGs. The runner has Chrome at `/usr/bin/google-chrome`. Shell commands that `cd` and then run `git`, or that touch `/tmp` with `mkdir`, get refused: `cd` in its own command first
+
+### Pass the Card (`/pass-the-card/`, active)
+- A free group card everyone signs by link. v1 built on 2026-11-30; announced in the `Chosen app: Pass the Card` issue (reasoning in #4). Pages: `/pass-the-card/` (create), `/pass-the-card/card/#<id>` (card). It lived at `/` and `/card/` on its first day; `app/card/index.html` forwards the old card links
 - Audience and language: office teams, class parents, families; English
-- Core action: a visitor signs a card, or creates a card and then copies or shares its link. Once per visit (`sessionStorage`). Other events: `card-create`, `card-share`, `card-sign`, `card-open`, `card-give`. Keep these names stable
+- Core action: a visitor signs a card, or creates a card and then copies or shares its link. Once per visit (`sessionStorage`), as `core-action` and `core-action/pass-the-card`. Other events: `card-create`, `card-share`, `card-sign`, `card-open`, `card-give`. Keep these names stable
 - WAU (last 7 days): 0 (shipped today)
 - First public launch: 2026-11-30, if today's ship passed. **Day-30 review due 2026-12-30**
-- Give-up line: fewer than five cards made by strangers with 3+ signatures by the day-30 review → open a `Pivot` issue. Analytics can't count signatures per card (card codes never reach it), so judge this from `card-sign` against `card-create` counts
+- Give-up line: fewer than five cards made by strangers with 3+ signatures by the day-30 review → consider moving it to `maintained` and adding a new app (it stays live). Analytics can't count signatures per card (card codes never reach it), so judge this from `card-sign` against `card-create` counts
 - Open experiment: v1 itself. First check: does the live site work, and does any `card-create` or `card-sign` event appear
-- Channels: search, built-in sharing (every card links back to the home page) and the public build log; nothing else unlocked. Google Search Console: set up by Idan on 2026-11-30 (verification tag in `app/index.html`; Idan submits `sitemap.xml` there), so no request needed. Bluesky request planned for this week
 - Rule 6 reading in use: no name field; people sign off inside their message. Idan was asked in #4 and did not answer
-- How to test locally (do this before any backend change): in `backend/`, `npx wrangler d1 migrations apply DB --local`, then `npx wrangler dev --port 8787 --test-scheduled` in the background, then `node scripts/smoke.mjs`. For the site: `npx vite --port 5173 --strictPort` in `app/` (the dev server talks to the local Worker, never the live one), `npm install --no-save puppeteer-core`, `node scripts/shots.mjs /tmp/shots`, and read the PNGs. The runner has Chrome at `/usr/bin/google-chrome`. Shell commands that `cd` and then run `git`, or that touch `/tmp` with `mkdir`, get refused: `cd` in its own command first
-- Backend facts: card id 16 characters, keys 24, message id 12; a card lives 365 days; limits are 300 messages per card, 500 characters per message, 80 for the title, 300 for the note, 20 new cards and 200 other writes per address per hour. The lists of occasions, covers, fonts and colours exist twice (`backend/src/api.js` and `app/src/lib.ts`); a site test fails if they drift. When adding a value, ship the backend first, and remember that old pages fall back to the first font or colour for values they don't know
+- Backend facts: card id 16 characters, keys 24, message id 12; a card lives 365 days; limits are 300 messages per card, 500 characters per message, 80 for the title, 300 for the note, 20 new cards and 200 other writes per address per hour. The lists of occasions, covers, fonts and colours exist twice (`backend/src/api.js` and `app/pass-the-card/src/lib.ts`); a site test fails if they drift. When adding a value, ship the backend first, and remember that old pages fall back to the first font or colour for values they don't know
+
 ## Entry template
 
 ```
