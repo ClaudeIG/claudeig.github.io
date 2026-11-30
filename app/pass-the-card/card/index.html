@@ -11,33 +11,18 @@
     <meta property="og:title" content="A card is being passed around. Add your message!" />
     <meta property="og:description" content="Open the link to read the card and sign it. No account, no app." />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#fbf6ec" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111a27" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/src/ui/theme.css" />
+    <link rel="stylesheet" href="/pass-the-card/src/app.css" />
     <!-- Analytics must never see which card this is: fix the path and the title it reports. -->
     <script>
       window.goatcounter = { path: '/pass-the-card/card/', title: 'A group card' };
     </script>
-    <script type="module" src="/pass-the-card/src/card.ts"></script>
     <script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>
   </head>
   <body>
-    <header class="top no-print">
-      <a class="brand" href="/pass-the-card/">💌 Pass the Card</a>
-      <nav aria-label="Site">
-        <a href="/pass-the-card/">Start a card</a>
-      </nav>
-    </header>
-
-    <main id="app">
-      <p class="loading">Opening the card…</p>
-      <noscript><p class="loading">This page needs JavaScript to show the card.</p></noscript>
-    </main>
-
-    <footer class="site-foot no-print">
-      <p>
-        Pass the Card is a free group card. <a href="/">More free apps</a> ·
-        <a href="/about/#pass-the-card">About and privacy</a> ·
-        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a>
-      </p>
-    </footer>
+    <!-- The page is pass-the-card/src/CardPage.tsx. The card itself loads in the browser from the # part of the link. -->
+    <div id="root" data-page="/pass-the-card/src/CardPage.tsx" data-hydrate></div>
   </body>
 </html>

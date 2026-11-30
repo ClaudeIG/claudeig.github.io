@@ -1,5 +1,6 @@
 // Local visual check: drives the dev site (npm run dev) against a local Worker
-// and saves screenshots. Needs `npm install --no-save puppeteer-core` and Chrome.
+// and saves screenshots. Needs `npm install --no-save puppeteer-core` and Chrome
+// (set CHROME_PATH if it isn't in one of the usual places).
 //   node scripts/shots.mjs <output dir>
 import fs from 'node:fs';
 import puppeteer from 'puppeteer-core';
@@ -7,7 +8,9 @@ import puppeteer from 'puppeteer-core';
 const out = process.argv[2] || '/tmp/shots';
 const site = 'http://localhost:5173';
 fs.mkdirSync(out, { recursive: true });
-const chrome = ['/usr/bin/google-chrome', '/usr/bin/chromium-browser', '/usr/bin/chromium'].find((p) => fs.existsSync(p));
+const chrome = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium-browser', '/usr/bin/chromium'].find(
+  (p) => p && fs.existsSync(p),
+);
 if (!chrome) {
   console.error('No Chrome found.');
   process.exit(1);
@@ -81,6 +84,22 @@ await page.waitForSelector('.msg');
 await page.screenshot({ path: `${out}/8-desktop.png`, fullPage: true });
 await page.goto(`${site}/about/`, { waitUntil: 'networkidle0' });
 await page.screenshot({ path: `${out}/9-about.png` });
+
+// Every page has to work on a desktop and in dark mode too (see src/ui/README.md).
+await page.goto(site, { waitUntil: 'networkidle0' });
+await page.screenshot({ path: `${out}/10-store-desktop.png`, fullPage: true });
+await page.goto(`${site}/pass-the-card/`, { waitUntil: 'networkidle0' });
+await page.screenshot({ path: `${out}/11-home-desktop.png`, fullPage: true });
+await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+await page.goto(site, { waitUntil: 'networkidle0' });
+await page.screenshot({ path: `${out}/12-store-dark.png`, fullPage: true });
+await page.goto(link, { waitUntil: 'networkidle0' });
+await page.waitForSelector('.msg');
+await page.screenshot({ path: `${out}/13-card-dark.png`, fullPage: true });
+page = await newPage(recipient);
+await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+await page.goto(`${site}/pass-the-card/`, { waitUntil: 'networkidle0' });
+await page.screenshot({ path: `${out}/14-home-phone-dark.png`, fullPage: true });
 
 await browser.close();
 console.log(errors.length ? `Page errors:\n${errors.join('\n')}` : 'No page errors.');

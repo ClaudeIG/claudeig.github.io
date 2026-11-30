@@ -4,6 +4,7 @@
       "slug": "pass-the-card",
       "name": "Pass the Card",
       "icon": "💌",
+      "tint": "rose",
       "tagline": "A group card everyone signs, by link",
       "description": "Start a card for a farewell, birthday or thank-you, paste one link in the group chat, and everyone adds a message.",
       "status": "active",

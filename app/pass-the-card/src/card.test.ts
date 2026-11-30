@@ -1,5 +1,8 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CardApp } from './CardPage';
 
 const ID = 'Ab3dEf6hIj9lMn2p';
 const KEY = 'k'.repeat(24);
@@ -25,6 +28,7 @@ interface Call {
 
 let calls: Call[] = [];
 let events: string[] = [];
+let posted = 0;
 
 function reply(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -46,32 +50,54 @@ function mockApi(overrides: { canManage?: boolean; locked?: boolean; getStatus?:
     }
     if (method === 'POST') {
       const body = JSON.parse(String(init.body));
-      return reply({ id: 'm00000000002', editKey: 'e'.repeat(24), createdAt: 2, ...body }, 201);
+      posted += 1;
+      return reply({ id: `m0000000000${posted + 1}`, editKey: 'e'.repeat(24), createdAt: 2, ...body }, 201);
     }
     return reply({ ok: true });
   });
 }
 
+let root: Root | undefined;
+
+/** Opens the card page at a link's # part and waits until the card (or a notice) shows. */
 async function open(hash: string): Promise<HTMLElement> {
+  root?.unmount();
   window.location.hash = hash;
-  vi.resetModules();
-  await import('./card');
+  document.body.innerHTML = '<main id="app"></main>';
+  const app = document.getElementById('app') as HTMLElement;
+  root = createRoot(app);
+  root.render(createElement(CardApp));
   await vi.waitFor(() => {
-    if (document.querySelector('.loading')) throw new Error('still loading');
+    if (!app.firstChild || app.querySelector('[data-loading]')) throw new Error('still loading');
   });
-  return document.getElementById('app') as HTMLElement;
+  return app;
+}
+
+// React listens for events at the root, so these act the way a person's typing and clicking does.
+function type(box: HTMLTextAreaElement, value: string): void {
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(box, value);
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function submit(app: HTMLElement): void {
+  (app.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 }
 
 beforeEach(() => {
   calls = [];
   events = [];
+  posted = 0;
   localStorage.clear();
   sessionStorage.clear();
-  document.body.innerHTML = '<main id="app"><p class="loading">Opening…</p></main>';
   (window as unknown as { goatcounter: unknown }).goatcounter = {
     count: (v: { path: string }) => events.push(v.path),
   };
   vi.stubGlobal('confirm', () => true);
+});
+
+afterEach(() => {
+  root?.unmount();
+  root = undefined;
 });
 
 describe('the card page', () => {
@@ -90,11 +116,10 @@ describe('the card page', () => {
   it('signs the card, remembers the edit key and counts the core action once', async () => {
     mockApi();
     const app = await open(`#${ID}`);
-    const box = app.querySelector('#body') as HTMLTextAreaElement;
-    box.value = 'All the best!';
-    box.dispatchEvent(new Event('input'));
-    (app.querySelector('input[name="color"][value="green"]') as HTMLInputElement).dispatchEvent(new Event('change'));
-    (app.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    type(app.querySelector('#body') as HTMLTextAreaElement, 'All the best!');
+    (app.querySelector('input[name="color"][value="green"]') as HTMLInputElement).click();
+    await vi.waitFor(() => expect(app.querySelector('#body')?.className).toContain('ink-green'));
+    submit(app);
     await vi.waitFor(() => expect(app.querySelector('#thanks')).not.toBeNull());
 
     const post = calls.find((c) => c.method === 'POST');
@@ -110,11 +135,11 @@ describe('the card page', () => {
     expect(app.querySelectorAll('.msg-actions')).toHaveLength(1);
 
     // A second message in the same visit is not a second core action.
-    (app.querySelector('.thanks .tools button:last-child') as HTMLButtonElement).click();
-    const again = app.querySelector('#body') as HTMLTextAreaElement;
-    again.value = 'PS: keep in touch';
-    again.dispatchEvent(new Event('input'));
-    (app.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    (app.querySelector('.thanks .write-another') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(app.querySelector('#body')).not.toBeNull());
+    type(app.querySelector('#body') as HTMLTextAreaElement, 'PS: keep in touch');
+    await vi.waitFor(() => expect((app.querySelector('#body') as HTMLTextAreaElement).value).toBe('PS: keep in touch'));
+    submit(app);
     await vi.waitFor(() => expect(app.querySelectorAll('.msg')).toHaveLength(3));
     expect(events.filter((e) => e.startsWith('core-action'))).toHaveLength(2);
   });
@@ -122,7 +147,7 @@ describe('the card page', () => {
   it('does not send an empty message', async () => {
     mockApi();
     const app = await open(`#${ID}`);
-    (app.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    submit(app);
     await vi.waitFor(() => expect(app.querySelector('.form-error')?.textContent).toMatch(/few words/));
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   });
@@ -148,7 +173,7 @@ describe('the card page', () => {
     expect(app.querySelector('.msg')).toBeNull();
     expect(app.querySelector('#body')).toBeNull();
     (app.querySelector('.cover button') as HTMLButtonElement).click();
-    expect(app.querySelectorAll('.msg')).toHaveLength(1);
+    await vi.waitFor(() => expect(app.querySelectorAll('.msg')).toHaveLength(1));
     expect(app.querySelector('#body')).toBeNull();
     expect(events).toEqual(['card-open']);
   });
@@ -164,7 +189,6 @@ describe('the card page', () => {
     mockApi({ getStatus: 404 });
     let app = await open(`#${ID}`);
     expect(app.textContent).toMatch(/deleted or has expired/);
-    document.body.innerHTML = '<main id="app"><p class="loading">Opening…</p></main>';
     app = await open('#nonsense');
     expect(app.textContent).toMatch(/missing its card code/);
   });

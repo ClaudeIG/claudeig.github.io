@@ -2,27 +2,89 @@ import { describe, expect, it } from 'vitest';
 import registry from '../apps.json';
 import sitemap from '../public/sitemap.xml?raw';
 import robots from '../public/robots.txt?raw';
-import { RESERVED_SLUGS, isNew, renderTiles, validateApps, type StoreApp } from './store/apps';
+import { RESERVED_SLUGS, isNew, validateApps, type StoreApp } from './store/apps';
+import { pageModule, prerender } from './ui/prerender';
 
 const SITE = 'https://claudeig.github.io/';
 const FEEDBACK = 'https://github.com/ClaudeIG/claudeig.github.io/issues/new';
 const REPO = 'https://github.com/ClaudeIG/claudeig.github.io';
 
 // Every page's source, keyed by its address: '/', '/about/', '/pass-the-card/card/' and so on.
-const sources = import.meta.glob(['../index.html', '../*/index.html', '../*/*/index.html', '!../node_modules/**', '!../dist/**'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
+const sources = import.meta.glob(
+  ['../index.html', '../404.html', '../*/index.html', '../*/*/index.html', '!../node_modules/**', '!../dist/**'],
+  { query: '?raw', import: 'default', eager: true },
+) as Record<string, string>;
+// The React components the pages name (data-page), so each page can be rendered the way the build does it.
+const modules = import.meta.glob(['/src/**/*.tsx', '/*/src/**/*.tsx', '!/node_modules/**']) as Record<
+  string,
+  () => Promise<Record<string, unknown>>
+>;
+const load = (src: string) => {
+  const module = modules[src];
+  if (!module) throw new Error(`${src} does not exist`);
+  return module();
+};
+
+// `sources` is what is in the repository; `pages` is what visitors get.
 const pages: Record<string, string> = {};
 for (const [file, html] of Object.entries(sources)) {
-  pages[file.replace(/^\.\.\//, '/').replace(/index\.html$/, '')] = html;
+  pages[file.replace(/^\.\.\//, '/').replace(/index\.html$/, '')] = await prerender(html, load);
 }
 
 const apps = (registry as { apps: StoreApp[] }).apps;
 const home = pages['/'];
 const about = pages['/about/'];
 const head = (html: string) => html.slice(0, html.indexOf('</head>'));
+const body = (html: string) => html.slice(html.indexOf('</head>'));
+/** A page's visible words, without tags and with characters such as ' decoded. */
+const text = (html: string) =>
+  body(html)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+
+describe('the pages', () => {
+  it('are React components rendered to HTML when the site is built', () => {
+    for (const [address, html] of Object.entries(pages)) {
+      if (address === '/card/') continue; // Only forwards old links.
+      expect(pageModule(sources[address === '/404.html' ? '../404.html' : `..${address}index.html`]), address).not.toBeNull();
+      expect(body(html), address).toContain('<main id="main"');
+      expect(html, address).not.toContain('data-page=');
+    }
+  });
+
+  it('use the design system: one stylesheet, the shared header and footer', () => {
+    for (const [address, html] of Object.entries(pages)) {
+      if (address === '/card/') continue;
+      expect(head(html), address).toContain('<link rel="stylesheet" href="/src/ui/theme.css" />');
+      expect(body(html), address).toContain('<header');
+      expect(body(html), address).toContain('<footer');
+      expect(body(html), address).toContain('href="/"');
+    }
+  });
+
+  it('send JavaScript only where a page asks for it', () => {
+    expect(home).not.toContain('<script type="module"');
+    expect(about).not.toContain('<script type="module"');
+    expect(pages['/pass-the-card/']).toContain('hydrate(Page)');
+  });
+
+  it('keep text that looks like a replacement pattern as it is', async () => {
+    const html = await prerender('<head></head><div id="root" data-page="/x.tsx"></div>', async () => ({
+      default: () => "$& costs $1, or $'",
+    }));
+    expect(html).toContain("$&amp; costs $1, or $&#x27;");
+  });
+
+  it('show a not-found page that leads back to the store', () => {
+    const page = pages['/404.html'];
+    expect(head(page)).toMatch(/name="robots" content="noindex/);
+    expect(page).toContain('Nothing at this address');
+  });
+});
 
 describe('search setup', () => {
   // Idan's Google Search Console property is verified by these tags. If one goes,
@@ -71,22 +133,25 @@ describe('the store', () => {
     expect(validateApps({ apps: [{ ...good, launched: 'soon' }] })[0]).toMatch(/launched/);
   });
 
-  it('shows a tile for each app, as escaped HTML', () => {
-    expect(home).toContain('<!-- APP_TILES -->');
-    const html = renderTiles(apps, new Date('2026-12-01T12:00:00Z'));
-    for (const app of apps) expect(html).toContain(`href="/${app.slug}/"`);
+  it('shows a tile for each app on the home page', () => {
+    for (const app of apps) {
+      expect(home).toContain(`href="/${app.slug}/"`);
+      expect(text(home)).toContain(app.name);
+      expect(text(home)).toContain(app.tagline);
+    }
     // Each app shows as a button.
-    expect(html.match(/class="tile-open"/g)).toHaveLength(apps.length);
-    const evil = renderTiles([{ ...apps[0], name: '<b>x</b>' }], new Date());
-    expect(evil).toContain('&lt;b&gt;x&lt;/b&gt;');
-    expect(evil).not.toContain('<b>');
+    expect(home.match(/class="app-open /g)).toHaveLength(apps.length);
   });
 
   it('marks an app as new for three weeks after its launch', () => {
     const app = { ...apps[0], launched: '2026-11-30' };
     expect(isNew(app, new Date('2026-12-10T00:00:00Z'))).toBe(true);
     expect(isNew(app, new Date('2026-12-21T00:00:00Z'))).toBe(false);
-    expect(renderTiles([app], new Date('2026-12-01T00:00:00Z'))).toContain('class="badge">New<');
+  });
+
+  it('accepts only a known tint for an icon', () => {
+    expect(validateApps({ apps: [{ ...apps[0], tint: 'mint' }] })).toEqual([]);
+    expect(validateApps({ apps: [{ ...apps[0], tint: 'neon' }] })[0]).toMatch(/tint/);
   });
 
   it('keeps the reserved paths out of the list of app folders', () => {
@@ -100,9 +165,12 @@ describe('every app', () => {
     describe(app.name, () => {
       const page = pages[`/${app.slug}/`];
 
-      it('has a home page at its own address', () => {
+      it('has a home page at its own address, in the site\'s frame', () => {
         expect(page).toBeDefined();
         expect(head(page)).toContain(`<link rel="canonical" href="${SITE}${app.slug}/" />`);
+        // <PageShell app="…"> puts the app's name in the header.
+        expect(body(page)).toContain(`href="/${app.slug}/"`);
+        expect(text(page)).toContain(app.name);
       });
 
       it('counts visits and links back to the store, its About section and feedback', () => {

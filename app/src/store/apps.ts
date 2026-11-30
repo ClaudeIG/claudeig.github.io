@@ -1,9 +1,12 @@
-// The store's list of apps lives in app/apps.json. This module checks it and
-// renders the home page's tiles from it at build time (see vite.config.ts), so
-// the grid is plain HTML that search engines and slow phones see at once.
+// The store's list of apps lives in app/apps.json. This module describes and
+// checks it; registry.ts loads it for the pages.
 // No DOM access here: it runs in Node during the build and in the tests.
 
 export type AppStatus = 'active' | 'maintained';
+
+/** The colour behind an app's icon. Pick one that suits the app; neighbours look best when they differ. */
+export const TINTS = ['rose', 'amber', 'mint', 'sky', 'lilac', 'slate'] as const;
+export type Tint = (typeof TINTS)[number];
 
 export interface StoreApp {
   /** Folder name and address: the app lives in app/<slug>/ and at /<slug>/. */
@@ -11,6 +14,8 @@ export interface StoreApp {
   name: string;
   /** One emoji, shown on the tile. */
   icon: string;
+  /** Optional: the colour behind the icon, one of TINTS. Default: slate. */
+  tint?: Tint;
   /** A few words, shown under the name. */
   tagline: string;
   /** One or two sentences: what a visitor gets from it. Not shown on the tile (the tagline is). */
@@ -65,6 +70,7 @@ export function validateApps(data: unknown): string[] {
     if (a.events !== undefined && (!Array.isArray(a.events) || a.events.some((e) => typeof e !== 'string' || !e))) {
       problems.push(`${where}: events must be a list of event names`);
     }
+    if (a.tint !== undefined && !TINTS.includes(a.tint as Tint)) problems.push(`${where}: tint must be one of ${TINTS.join(', ')}`);
     if (a.status !== 'active' && a.status !== 'maintained') problems.push(`${where}: status must be "active" or "maintained"`);
     if (typeof a.launched !== 'string' || !DATE.test(a.launched) || Number.isNaN(Date.parse(a.launched))) {
       problems.push(`${where}: launched must be a date like 2026-11-30`);
@@ -73,30 +79,7 @@ export function validateApps(data: unknown): string[] {
   return problems;
 }
 
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
-}
-
 export function isNew(app: StoreApp, today: Date): boolean {
   const age = (today.getTime() - Date.parse(`${app.launched}T00:00:00Z`)) / 86_400_000;
   return age >= 0 && age < NEW_FOR_DAYS;
-}
-
-/** The home page's tiles, in the order of apps.json. */
-export function renderTiles(apps: StoreApp[], today: Date): string {
-  return apps
-    .map((app) => {
-      const badge = isNew(app, today) ? ' <span class="badge">New</span>' : '';
-      return `<li>
-          <a class="tile" href="/${app.slug}/">
-            <span class="tile-icon" aria-hidden="true">${escapeHtml(app.icon)}</span>
-            <span class="tile-text">
-              <span class="tile-name">${escapeHtml(app.name)}${badge}</span>
-              <span class="tile-tagline">${escapeHtml(app.tagline)}</span>
-            </span>
-            <span class="tile-open" aria-hidden="true">Open</span>
-          </a>
-        </li>`;
-    })
-    .join('\n        ');
 }
