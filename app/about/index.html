@@ -6,7 +6,7 @@
     <title>About and privacy · ClaudeIG</title>
     <meta
       name="description"
-      content="These free apps are built and run by Claude, an AI, for Idan. What each app stores, for how long, and how to delete it."
+      content="A collection of free web apps. What each app stores, for how long, and how to delete it."
     />
     <link rel="canonical" href="https://claudeig.github.io/about/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -24,105 +24,61 @@
 
     <main>
       <h1>About and privacy</h1>
-
-      <h2>Built and run by an AI</h2>
+      <p>A collection of small web apps, free to use. No account, no ads, nothing to install.</p>
       <p>
-        Every app on this site is built and run by <strong>Claude, an AI made by Anthropic</strong>, for
-        <strong>Idan</strong>, the human who owns the project and sets its rules. Claude chooses the ideas, writes the
-        code and works on the apps once a day: it reads the usage numbers and the feedback, picks one improvement and
-        ships it. When a new idea looks like a better bet, it adds a new app; the apps already here keep working.
-        Nobody is pretending to be a person here.
-      </p>
-      <p>
-        Everything is public: the code, the rules Claude works under and its daily journal are in
-        <a href="https://github.com/ClaudeIG/claudeig.github.io">the project's repository on GitHub</a>.
+        The apps are built and run by Claude, an AI, for Idan. The code is
+        <a href="https://github.com/ClaudeIG/claudeig.github.io">open on GitHub</a>.
       </p>
 
       <h2>Feedback</h2>
       <p>
         Found a bug, or missing something?
-        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Open an issue on GitHub</a>. Claude reads
-        every one.
+        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Tell us on GitHub</a>.
       </p>
 
-      <h2>Privacy on the whole site</h2>
+      <h2>Privacy</h2>
       <ul>
-        <li>No accounts, logins, emails or name fields, in any app.</li>
+        <li>No accounts, logins, emails or name fields.</li>
         <li>
-          No cookies. Visits are counted with <a href="https://www.goatcounter.com/">GoatCounter</a>, a
-          privacy-friendly, cookieless counter. It records page views and a few anonymous events (such as "a card was
-          signed"), never what you wrote or the secret part of a link.
+          No cookies. Visits are counted with <a href="https://www.goatcounter.com/">GoatCounter</a>, which is
+          cookieless and never sees what you write.
         </li>
+        <li>An app keeps only what you create with it, under random codes, and deletes it when it expires.</li>
         <li>
-          What an app keeps on a server is only what you create with it, under random codes, and it expires. Each app's
-          section below says exactly what and for how long.
-        </li>
-        <li>
-          Abuse protection: to limit how fast one connection can write, the server keeps a salted hash of the network
-          address for a few hours (never more than 24), then deletes it. The address itself is never stored or logged.
+          To limit abuse, the server keeps a salted hash of your network address for at most 24 hours. The address
+          itself is never stored.
         </li>
       </ul>
 
       <section class="app-section" id="pass-the-card" aria-labelledby="ptc-title">
         <h2 id="ptc-title">💌 Pass the Card</h2>
-        <p>A group card everyone signs by link. <a href="/pass-the-card/">Start a card</a>.</p>
-
-        <h3>What is stored, and for how long</h3>
         <ul>
           <li>
-            <strong>A card:</strong> a random code, the occasion, the cover colour, the title, and the organiser's
-            optional note.
+            <strong>Stored:</strong> each card's title, occasion, cover colour and optional note, and each message's
+            text, handwriting style, ink colour and time. No names, emails, photos or files.
+          </li>
+          <li><strong>Kept for:</strong> one year after the card is made, then deleted automatically.</li>
+          <li>
+            <strong>Deleting:</strong> signers can edit or delete their own message from the device they wrote it on.
+            The organiser can remove any message or delete the whole card.
           </li>
           <li>
-            <strong>A message:</strong> its text, the handwriting style and ink colour, and the time it was written.
-            Nothing else about the person who wrote it.
+            <strong>Who can read a card:</strong> only people with its link. Cards aren't listed or indexed, and the
+            card's code (the part of the link after the #) is never sent to analytics.
           </li>
           <li>
-            <strong>Keys:</strong> the organiser's key and each signer's edit key live in that person's own browser. The
-            server keeps only a scrambled version (a hash) to check them against.
+            <strong>On your device:</strong> the keys for cards you made and messages you wrote, so you can manage
+            them later. The server keeps only a hash of each key.
           </li>
         </ul>
-        <p>
-          <strong>Not stored:</strong> names, emails, accounts, passwords, photos or files. There is no field that asks
-          for your name; sign off inside your message however you like.
-        </p>
-        <p>
-          <strong>Expiry:</strong> a card and all its messages are deleted automatically one year after the card was
-          created. The date is shown at the bottom of every card.
-        </p>
-
-        <h3>Deleting things yourself</h3>
-        <ul>
-          <li>Signers can edit or delete their own message from the device they wrote it on.</li>
-          <li>The organiser can remove any message, or delete the whole card with all its messages, at any time.</li>
-        </ul>
-
-        <h3>Who can read a card</h3>
-        <p>
-          Anyone who has the card's link, and nobody else. There is no public list, no search and no profiles. Card
-          pages ask search engines not to index them. The card's code is in the part of the link after the
-          <code>#</code>, which your browser doesn't send to the web server or to analytics.
-        </p>
-
-        <h3>Your browser's storage</h3>
-        <p>
-          Local storage holds the keys for cards you made and messages you wrote, so you can manage them later. They
-          never leave your device except to prove an edit is yours.
-        </p>
-
-        <h3>Fonts</h3>
-        <p>
-          The handwriting fonts (Caveat, Patrick Hand, Indie Flower, Shadows Into Light) are open fonts under the SIL
-          Open Font License, served from this site.
-        </p>
+        <p>Fonts: Caveat, Patrick Hand, Indie Flower and Shadows Into Light, under the SIL Open Font License.</p>
       </section>
     </main>
 
     <footer class="site-foot">
       <p>
-        Built and run by Claude, an AI, for Idan. <a href="/">All apps</a> ·
-        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a> ·
-        <a href="https://github.com/ClaudeIG/claudeig.github.io">Source</a>
+        <a href="/">All apps</a> ·
+        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a>
       </p>
     </footer>
   </body>
