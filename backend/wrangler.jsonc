@@ -1,0 +1,19 @@
+// Local testing only (`npx wrangler dev`). The pipeline ignores this file and
+// writes its own deploy configuration.
+{
+  "name": "claudeig-api-local",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "send_metrics": false,
+  "vars": { "ALLOWED_ORIGIN": "http://localhost:5173" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "claudeig-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": { "crons": ["17 */6 * * *"] }
+}

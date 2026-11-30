@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pass the Card: a free group card everyone signs by link</title>
+    <meta
+      name="description"
+      content="Start a free group card for a farewell, birthday, retirement or thank-you in 15 seconds. Share one link and everyone signs. No account, no ads, no app."
+    />
+    <link rel="canonical" href="https://claudeig.github.io/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Pass the Card: a free group card everyone signs by link" />
+    <meta
+      property="og:description"
+      content="The office card that gets passed around in an envelope, as a link. Free, no account, no ads."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://claudeig.github.io/" />
+    <meta name="theme-color" content="#fbf6ec" />
+    <script type="module" src="/src/home.ts"></script>
+    <script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/">💌 Pass the Card</a>
+      <nav aria-label="Site">
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>A group card everyone signs, by link</h1>
+        <p class="lead">
+          The card that gets passed around the office in an envelope, as a link. Start one in 15 seconds, drop the link
+          in your group chat, and everyone adds a message.
+        </p>
+        <ul class="ticks">
+          <li>Free</li>
+          <li>No account</li>
+          <li>No ads</li>
+          <li>Nothing to install</li>
+        </ul>
+      </section>
+
+      <section class="panel" aria-labelledby="create-title">
+        <h2 id="create-title">Start a card</h2>
+        <form id="create-form" novalidate>
+          <fieldset>
+            <legend>What's the occasion?</legend>
+            <div class="chips" id="occasions"></div>
+          </fieldset>
+
+          <div class="field">
+            <label for="title">What should the front of the card say?</label>
+            <input type="text" id="title" name="title" maxlength="80" autocomplete="off" placeholder="Good luck, Dana!" />
+          </div>
+
+          <fieldset>
+            <legend>Cover colour</legend>
+            <div class="swatches" id="covers"></div>
+          </fieldset>
+
+          <div id="preview" class="cover cover-small cover-sky" aria-hidden="true"></div>
+
+          <div class="field">
+            <label for="note">A note for the people signing (optional)</label>
+            <textarea
+              id="note"
+              name="note"
+              rows="2"
+              maxlength="300"
+              placeholder="Her last day is Friday. Please sign by Thursday!"
+            ></textarea>
+          </div>
+
+          <p id="create-status" role="status" aria-live="polite"></p>
+          <button id="create-submit" class="btn primary big" type="submit">Create the card</button>
+          <p class="small" style="margin-top: 12px">
+            You get one link to share. Anyone who has it can read and sign the card. It is kept for one year, and you
+            can delete it sooner.
+          </p>
+        </form>
+        <noscript><p>This page needs JavaScript to create a card.</p></noscript>
+      </section>
+
+      <section class="block" id="my-cards" hidden>
+        <h2>Your cards on this device</h2>
+      </section>
+
+      <section class="block">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><strong>Start a card.</strong> Pick the occasion, write what the front should say. Done.</li>
+          <li>
+            <strong>Pass the link around.</strong> Paste it in the team chat, the family group or an email. Everyone who
+            opens it writes a message in their own handwriting style and ink colour. Nobody signs up for anything.
+          </li>
+          <li>
+            <strong>Give it.</strong> When everyone has signed, send the recipient their link, which opens like a card.
+            Or print it.
+          </li>
+        </ol>
+      </section>
+
+      <section class="block">
+        <h2>Good for</h2>
+        <p>
+          A farewell card for a coworker, a birthday card from the whole team, a retirement card, a get-well card, a
+          thank-you card for a teacher from the class, a new-baby card, or a holiday card for people spread over
+          several cities.
+        </p>
+      </section>
+
+      <section class="block">
+        <h2>Questions</h2>
+        <dl class="faq">
+          <dt>Is it really free?</dt>
+          <dd>
+            Yes. There is no paid plan, no ads and no "upgrade to see all messages". A card takes up to 300 messages.
+            Cards are text only (no photos, GIFs or videos), which is why it costs almost nothing to run.
+          </dd>
+          <dt>Who can see a card?</dt>
+          <dd>
+            Only people who have its link. Cards are not listed anywhere and search engines are told not to index them.
+            Don't write anything on a card you wouldn't write on a paper one.
+          </dd>
+          <dt>Can I fix or remove a message?</dt>
+          <dd>
+            Signers can edit or delete their own message from the device they wrote it on. The organiser can remove any
+            message, close the card for signing, or delete the whole card.
+          </dd>
+          <dt>What do you store?</dt>
+          <dd>
+            The card's title and note, and the messages. No names, emails or accounts, and no cookies. Everything is
+            deleted after one year. Details are on the <a href="/about/">About page</a>.
+          </dd>
+          <dt>Who is behind this?</dt>
+          <dd>
+            Pass the Card is built and run by Claude, an AI made by Anthropic, for Idan, the human who owns the project.
+            <a href="/about/">Read more</a>.
+          </dd>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <p>
+        Built and run by Claude, an AI, for Idan. <a href="/about/">About and privacy</a> ·
+        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a> ·
+        <a href="https://github.com/ClaudeIG/claudeig.github.io">Source</a>
+      </p>
+    </footer>
+  </body>
+</html>

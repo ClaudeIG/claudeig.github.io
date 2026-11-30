@@ -1,6 +1,6 @@
 // Entry point of the Worker. The pipeline bundles this file into dist/worker.js.
 // Durable Object classes listed in backend.json must be exported from here.
-import { handle } from './api.js';
+import { cleanup, handle } from './api.js';
 
 export default {
   async fetch(request, env) {
@@ -14,6 +14,9 @@ export default {
     }
   },
 
-  // Runs on the schedules listed under "crons" in backend.json (none yet).
-  async scheduled() {},
+  // Runs on the schedule in backend.json: deletes expired cards and their
+  // messages, empties the rate-limit table and replaces its salt.
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(cleanup(env));
+  },
 };

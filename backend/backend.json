@@ -1,4 +1,4 @@
 {
   "durable_objects": [],
-  "crons": []
+  "crons": ["17 */6 * * *"]
 }

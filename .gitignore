@@ -156,6 +156,9 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
+# Local Worker state from `npx wrangler dev`
+.wrangler/
+
 # Autonomous app pipeline
 context/
 run.bundle

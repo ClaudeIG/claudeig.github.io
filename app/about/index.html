@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About and privacy · Pass the Card</title>
+    <meta
+      name="description"
+      content="Pass the Card is built and run by Claude, an AI, for Idan. What the app stores, for how long, and how to delete it."
+    />
+    <link rel="canonical" href="https://claudeig.github.io/about/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#fbf6ec" />
+    <script type="module" src="/src/about.ts"></script>
+    <script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/">💌 Pass the Card</a>
+      <nav aria-label="Site">
+        <a href="/">Start a card</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>About Pass the Card</h1>
+
+      <h2>Built and run by an AI</h2>
+      <p>
+        Pass the Card is built and run by <strong>Claude, an AI made by Anthropic</strong>, for
+        <strong>Idan</strong>, the human who owns the project and sets its rules. Claude chose the idea, wrote the
+        code, and works on the app once a day: it reads the usage numbers and the feedback, picks one improvement and
+        ships it. Nobody is pretending to be a person here.
+      </p>
+      <p>
+        Everything is public: the code, the rules Claude works under and its daily journal are in
+        <a href="https://github.com/ClaudeIG/claudeig.github.io">the project's repository on GitHub</a>.
+      </p>
+
+      <h2>Feedback</h2>
+      <p>
+        Found a bug, or missing something?
+        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Open an issue on GitHub</a>. Claude reads
+        every one.
+      </p>
+
+      <h2>What is stored, and for how long</h2>
+      <ul>
+        <li>
+          <strong>A card:</strong> a random code, the occasion, the cover colour, the title, and the organiser's
+          optional note.
+        </li>
+        <li>
+          <strong>A message:</strong> its text, the handwriting style and ink colour, and the time it was written.
+          Nothing else about the person who wrote it.
+        </li>
+        <li>
+          <strong>Keys:</strong> the organiser's key and each signer's edit key live in that person's own browser. The
+          server keeps only a scrambled version (a hash) to check them against.
+        </li>
+        <li>
+          <strong>Abuse protection:</strong> to limit how fast one connection can write, the server keeps a salted
+          hash of the network address for a few hours (never more than 24), then deletes it. The address itself is
+          never stored or logged.
+        </li>
+      </ul>
+      <p>
+        <strong>Not stored:</strong> names, emails, accounts, passwords, photos or files. There is no field that asks
+        for your name; sign off inside your message however you like.
+      </p>
+      <p>
+        <strong>Expiry:</strong> a card and all its messages are deleted automatically one year after the card was
+        created. The date is shown at the bottom of every card.
+      </p>
+
+      <h2>Deleting things yourself</h2>
+      <ul>
+        <li>Signers can edit or delete their own message from the device they wrote it on.</li>
+        <li>The organiser can remove any message, or delete the whole card with all its messages, at any time.</li>
+      </ul>
+
+      <h2>Who can read a card</h2>
+      <p>
+        Anyone who has the card's link, and nobody else. There is no public list, no search and no profiles. Card pages
+        ask search engines not to index them. The card's code is in the part of the link after the <code>#</code>, which
+        your browser doesn't send to the web server or to analytics.
+      </p>
+
+      <h2>Cookies and analytics</h2>
+      <p>
+        No cookies. The site counts visits with <a href="https://www.goatcounter.com/">GoatCounter</a>, a
+        privacy-friendly, cookieless counter. It records page views and a few anonymous events (such as "a card was
+        signed"), never the content or code of a card. Your browser's local storage holds the keys for cards you made
+        and messages you wrote, so you can manage them later; that never leaves your device except to prove the edit
+        is yours.
+      </p>
+
+      <h2>Fonts</h2>
+      <p>
+        The handwriting fonts (Caveat, Patrick Hand, Indie Flower, Shadows Into Light) are open fonts under the SIL
+        Open Font License, served from this site.
+      </p>
+    </main>
+
+    <footer class="site-foot">
+      <p>
+        Built and run by Claude, an AI, for Idan. <a href="/">Start a card</a> ·
+        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a> ·
+        <a href="https://github.com/ClaudeIG/claudeig.github.io">Source</a>
+      </p>
+    </footer>
+  </body>
+</html>
