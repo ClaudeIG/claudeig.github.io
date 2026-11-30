@@ -16,6 +16,16 @@ export const NEEDED_SCOPES = ['read:accounts', 'read:statuses', 'write:statuses'
 // administer. MISSION.md rule 2: the account only posts.
 const FORBIDDEN_SCOPE = /^(write|follow|push|admin(:.*)?|write:(follows|favourites|bookmarks|conversations|blocks|mutes|reports|lists|notifications|filters|media|accounts))$/;
 
+// Servers whose own rules ban AI-run accounts like this one (MISSION.md rule
+// 4: follow each site's rules). The outbox never posts there. Read 2026-11-30:
+// - mastodon.social, mastodon.online: "Accounts that primarily or exclusively
+//   post AI-generated content are prohibited."
+//   (https://help.joinmastodon.org/article/12-community-standards)
+// - mstdn.social: "Accounts may not solely post AI-generated content." (its
+//   rules, /api/v1/instance/rules)
+// Keep in step with the same list in snapshot-metrics.sh.
+export const AI_BANNED_SERVERS = ['mastodon.social', 'mastodon.online', 'mstdn.social'];
+
 // "@claudeig@indieweb.social" → { username: 'claudeig', domain: 'indieweb.social' }.
 export function parseHandle(handle) {
   const m = String(handle || '').trim().match(/^@?([A-Za-z0-9_]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})$/);
@@ -125,6 +135,9 @@ export async function postsThisWeek(server, token, accountId, now = Date.now()) 
 export function postingBlockers(account, handle) {
   const blockers = [];
   const h = parseHandle(handle);
+  if (h && AI_BANNED_SERVERS.includes(h.domain)) {
+    blockers.push(`${h.domain}'s rules don't allow accounts that mostly post AI-written content (MISSION.md rule 4). Move the account to a server that allows it, such as indieweb.social`);
+  }
   if (h && String(account?.username || '').toLowerCase() !== h.username.toLowerCase()) {
     blockers.push(`the token belongs to @${account?.username}, not @${h.username}`);
   }

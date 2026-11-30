@@ -29,6 +29,11 @@ fi
 masto_handle=""
 if [ -n "${MASTODON_HANDLE:-}" ] && [ "${MASTODON_READY:-}" = "true" ]; then
   masto_handle="${MASTODON_HANDLE#@}"
+  # Servers whose rules ban AI-run accounts (the list in ops/mastodon.mjs):
+  # the outbox won't post there, so the channel isn't open.
+  case "${masto_handle,,}" in
+    *@mastodon.social | *@mastodon.online | *@mstdn.social) masto_handle="" ;;
+  esac
 fi
 
 mkdir -p metrics/latest
