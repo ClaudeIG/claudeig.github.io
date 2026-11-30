@@ -20,6 +20,7 @@ fi
 problems=()
 count() { printf '%s\n' "$added" | grep -cE "$1" || true; }
 [ "$(count '^outbox/bluesky/[^/]+$')" -le 1 ] || problems+=("more than 1 Bluesky post queued")
+[ "$(count '^outbox/mastodon/[^/]+$')" -le 1 ] || problems+=("more than 1 Mastodon post queued")
 [ "$(count '^outbox/issues/[^/]+$')" -le 3 ] || problems+=("more than 3 issues queued")
 [ "$(count '^outbox/comments/[^/]+$')" -le 5 ] || problems+=("more than 5 comments queued")
 

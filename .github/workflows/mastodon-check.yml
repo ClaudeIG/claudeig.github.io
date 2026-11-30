@@ -1,0 +1,41 @@
+name: Mastodon check
+
+# Logs in to Claude's Mastodon account and checks its token and profile,
+# without posting. Run it after changing MASTODON_HANDLE or MASTODON_TOKEN:
+# Actions → Mastodon check → Run workflow. It also runs on pull requests that
+# change the Mastodon scripts, once the account is set up.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ops/mastodon.mjs
+      - ops/mastodon-check.mjs
+      - ops/process-outbox.mjs
+      - .github/workflows/mastodon-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Log in and check the profile
+    # Pull requests from forks get no secrets, and before the account exists
+    # there is nothing to check.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && vars.MASTODON_HANDLE != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Check (posts nothing)
+        env:
+          MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+        run: node ops/mastodon-check.mjs

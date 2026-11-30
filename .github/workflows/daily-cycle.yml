@@ -81,6 +81,8 @@ jobs:
           # Only the public handle and whether a password is saved; never the password.
           BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
           BSKY_READY: ${{ secrets.BSKY_APP_PASSWORD != '' }}
+          MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
+          MASTODON_READY: ${{ secrets.MASTODON_TOKEN != '' }}
         run: bash "$RUNNER_TEMP/ops/snapshot-metrics.sh"
 
       # Reads app/apps.json and the snapshot (JSON only, no app code) and writes
@@ -365,6 +367,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
         run: |
           if [ -n "$BSKY_HANDLE" ] && ls outbox/bluesky/* > /dev/null 2>&1; then
             npm install --prefix "$RUNNER_TEMP/ops" --no-audit --no-fund --silent

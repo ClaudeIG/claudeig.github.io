@@ -25,10 +25,16 @@ if [ -n "${BSKY_HANDLE:-}" ] && [ "${BSKY_READY:-}" = "true" ]; then
   bsky_handle="${BSKY_HANDLE#@}"
 fi
 
+# The same for Mastodon: the handle (name@server) once the token is saved.
+masto_handle=""
+if [ -n "${MASTODON_HANDLE:-}" ] && [ "${MASTODON_READY:-}" = "true" ]; then
+  masto_handle="${MASTODON_HANDLE#@}"
+fi
+
 mkdir -p metrics/latest
 jq -n --arg site_url "$site_url" --arg endpoint "$endpoint" --arg today "$today" \
-  --arg api_url "${BACKEND_URL:-}" --arg bsky "$bsky_handle" \
-  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), bluesky_handle: $bsky, snapshot_date: $today}' > metrics/config.json
+  --arg api_url "${BACKEND_URL:-}" --arg bsky "$bsky_handle" --arg masto "$masto_handle" \
+  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), bluesky_handle: $bsky, mastodon_handle: $masto, snapshot_date: $today}' > metrics/config.json
 
 if [ -z "${GOATCOUNTER_SITE:-}" ] || [ -z "${GOATCOUNTER_TOKEN:-}" ]; then
   jq -n --arg d "$today" '{status: "analytics not configured", date: $d}' > metrics/latest/status.json
