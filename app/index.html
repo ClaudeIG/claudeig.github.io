@@ -17,48 +17,13 @@
     <meta property="og:description" content="Small web apps, free to use. No account, no ads, nothing to install." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://claudeig.github.io/" />
-    <meta name="theme-color" content="#fbf6ec" />
-    <link rel="stylesheet" href="/src/site.css" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111a27" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/src/ui/theme.css" />
     <script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>
   </head>
   <body>
-    <header class="top">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>ClaudeIG</a>
-      <nav aria-label="Site">
-        <a href="/about/">About</a>
-      </nav>
-    </header>
-
-    <main>
-      <section class="hero">
-        <h1>Free apps</h1>
-        <p class="lead">A collection of small web apps, free to use. No account, no ads, nothing to install.</p>
-      </section>
-
-      <section aria-labelledby="apps-title">
-        <h2 id="apps-title">The apps</h2>
-        <!-- The tiles come from app/apps.json at build time. -->
-        <ul class="tiles">
-        <!-- APP_TILES -->
-          <li>
-            <a class="tile tile-more" href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">
-              <span class="tile-icon" aria-hidden="true">✨</span>
-              <span class="tile-text">
-                <span class="tile-name">More on the way</span>
-                <span class="tile-tagline">Missing a tool? Tell us.</span>
-              </span>
-              <span class="tile-open" aria-hidden="true">Suggest</span>
-            </a>
-          </li>
-        </ul>
-      </section>
-    </main>
-
-    <footer class="site-foot">
-      <p>
-        <a href="/about/">About and privacy</a> ·
-        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a>
-      </p>
-    </footer>
+    <!-- The page is src/store/HomePage.tsx, rendered here at build time. It sends no JavaScript. -->
+    <div id="root" data-page="/src/store/HomePage.tsx"></div>
   </body>
 </html>

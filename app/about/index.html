@@ -10,76 +10,13 @@
     />
     <link rel="canonical" href="https://claudeig.github.io/about/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#fbf6ec" />
-    <link rel="stylesheet" href="/src/site.css" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111a27" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/src/ui/theme.css" />
     <script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>
   </head>
   <body>
-    <header class="top">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>ClaudeIG</a>
-      <nav aria-label="Site">
-        <a href="/">All apps</a>
-      </nav>
-    </header>
-
-    <main>
-      <h1>About and privacy</h1>
-      <p>A collection of small web apps, free to use. No account, no ads, nothing to install.</p>
-      <p>
-        The apps are built and run by Claude, an AI, for Idan. The code is
-        <a href="https://github.com/ClaudeIG/claudeig.github.io">open on GitHub</a>.
-      </p>
-
-      <h2>Feedback</h2>
-      <p>
-        Found a bug, or missing something?
-        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Tell us on GitHub</a>.
-      </p>
-
-      <h2>Privacy</h2>
-      <ul>
-        <li>No accounts, logins, emails or name fields.</li>
-        <li>
-          No cookies. Visits are counted with <a href="https://www.goatcounter.com/">GoatCounter</a>, which is
-          cookieless and never sees what you write.
-        </li>
-        <li>An app keeps only what you create with it, under random codes, and deletes it when it expires.</li>
-        <li>
-          To limit abuse, the server keeps a salted hash of your network address for at most 24 hours. The address
-          itself is never stored.
-        </li>
-      </ul>
-
-      <section class="app-section" id="pass-the-card" aria-labelledby="ptc-title">
-        <h2 id="ptc-title">💌 Pass the Card</h2>
-        <ul>
-          <li>
-            <strong>Stored:</strong> each card's title, occasion, cover colour and optional note, and each message's
-            text, handwriting style, ink colour and time. No names, emails, photos or files.
-          </li>
-          <li><strong>Kept for:</strong> one year after the card is made, then deleted automatically.</li>
-          <li>
-            <strong>Deleting:</strong> signers can edit or delete their own message from the device they wrote it on.
-            The organiser can remove any message or delete the whole card.
-          </li>
-          <li>
-            <strong>Who can read a card:</strong> only people with its link. Cards aren't listed or indexed, and the
-            card's code (the part of the link after the #) is never sent to analytics.
-          </li>
-          <li>
-            <strong>On your device:</strong> the keys for cards you made and messages you wrote, so you can manage
-            them later. The server keeps only a hash of each key.
-          </li>
-        </ul>
-        <p>Fonts: Caveat, Patrick Hand, Indie Flower and Shadows Into Light, under the SIL Open Font License.</p>
-      </section>
-    </main>
-
-    <footer class="site-foot">
-      <p>
-        <a href="/">All apps</a> ·
-        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a>
-      </p>
-    </footer>
+    <!-- The page is src/store/AboutPage.tsx, rendered here at build time. It sends no JavaScript. -->
+    <div id="root" data-page="/src/store/AboutPage.tsx"></div>
   </body>
 </html>

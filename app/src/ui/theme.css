@@ -1,0 +1,136 @@
+/* The site's design system: Tailwind CSS v4 + daisyUI v5, one theme for the
+   whole store and every app. Every page links this file in its <head>.
+   Use daisyUI's semantic colours (bg-base-100, text-base-content, btn-primary…),
+   never raw hex, so light and dark both keep working. See src/ui/README.md. */
+
+@import '@fontsource/bricolage-grotesque/latin-700.css';
+@import 'tailwindcss';
+
+/* Class names are read from the pages and components, not from the notes about them. */
+@source not '../../**/*.md';
+@source not '../../**/*.test.ts';
+
+@plugin 'daisyui' {
+  themes: false;
+  logs: false;
+}
+
+/* Light: white paper, ink-navy text, a deep green primary and a signal yellow. */
+@plugin 'daisyui/theme' {
+  name: 'claudeig';
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f4f6f8;
+  --color-base-300: #e2e7ee;
+  --color-base-content: #172033;
+  --color-primary: #0e7c66;
+  --color-primary-content: #ffffff;
+  --color-secondary: #ffc53d;
+  --color-secondary-content: #3a2a00;
+  --color-accent: #3355d1;
+  --color-accent-content: #ffffff;
+  --color-neutral: #172033;
+  --color-neutral-content: #f4f6f8;
+  --color-info: #2f6fed;
+  --color-info-content: #ffffff;
+  --color-success: #13804b;
+  --color-success-content: #ffffff;
+  --color-warning: #f0b429;
+  --color-warning-content: #3a2a00;
+  --color-error: #c8302d;
+  --color-error-content: #ffffff;
+  --radius-selector: 2rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+/* Dark: the same palette at night, used when the device asks for dark mode. */
+@plugin 'daisyui/theme' {
+  name: 'claudeig-dark';
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #111a27;
+  --color-base-200: #0b121c;
+  --color-base-300: #243246;
+  --color-base-content: #e7ecf3;
+  --color-primary: #3ccb9f;
+  --color-primary-content: #052118;
+  --color-secondary: #ffc53d;
+  --color-secondary-content: #2a1e00;
+  --color-accent: #8aa4ff;
+  --color-accent-content: #0b1433;
+  --color-neutral: #e7ecf3;
+  --color-neutral-content: #111a27;
+  --color-info: #7aa7ff;
+  --color-info-content: #0b1433;
+  --color-success: #4fd18b;
+  --color-success-content: #05210f;
+  --color-warning: #ffcf5c;
+  --color-warning-content: #2a1e00;
+  --color-error: #ff7b72;
+  --color-error-content: #2b0705;
+  --radius-selector: 2rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@theme {
+  /* Headings: Bricolage Grotesque 700, served from this site. Body: the device's own UI font. */
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    @apply bg-base-100 text-base-content font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-balance;
+    letter-spacing: -0.015em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* The page column. */
+  .container-page {
+    @apply mx-auto w-full max-w-5xl px-4 sm:px-6;
+  }
+
+  /* Text links in running copy. */
+  .link-text {
+    @apply text-primary font-medium underline decoration-primary/30 underline-offset-3 hover:decoration-primary;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

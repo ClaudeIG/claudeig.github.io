@@ -17,135 +17,14 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://claudeig.github.io/pass-the-card/" />
-    <meta name="theme-color" content="#fbf6ec" />
-    <script type="module" src="/pass-the-card/src/home.ts"></script>
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111a27" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/src/ui/theme.css" />
+    <link rel="stylesheet" href="/pass-the-card/src/app.css" />
     <script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>
   </head>
   <body>
-    <header class="top">
-      <a class="brand" href="/pass-the-card/">💌 Pass the Card</a>
-      <nav aria-label="Site">
-        <a href="/">More apps</a>
-        <a href="/about/#pass-the-card">About</a>
-      </nav>
-    </header>
-
-    <main>
-      <section class="hero">
-        <h1>A group card everyone signs, by link</h1>
-        <p class="lead">
-          The card that gets passed around the office in an envelope, as a link. Start one in 15 seconds, drop the link
-          in your group chat, and everyone adds a message.
-        </p>
-        <ul class="ticks">
-          <li>Free</li>
-          <li>No account</li>
-          <li>No ads</li>
-          <li>Nothing to install</li>
-        </ul>
-      </section>
-
-      <section class="panel" aria-labelledby="create-title">
-        <h2 id="create-title">Start a card</h2>
-        <form id="create-form" novalidate>
-          <fieldset>
-            <legend>What's the occasion?</legend>
-            <div class="chips" id="occasions"></div>
-          </fieldset>
-
-          <div class="field">
-            <label for="title">What should the front of the card say?</label>
-            <input type="text" id="title" name="title" maxlength="80" autocomplete="off" placeholder="Good luck, Dana!" />
-          </div>
-
-          <fieldset>
-            <legend>Cover colour</legend>
-            <div class="swatches" id="covers"></div>
-          </fieldset>
-
-          <div id="preview" class="cover cover-small cover-sky" aria-hidden="true"></div>
-
-          <div class="field">
-            <label for="note">A note for the people signing (optional)</label>
-            <textarea
-              id="note"
-              name="note"
-              rows="2"
-              maxlength="300"
-              placeholder="Her last day is Friday. Please sign by Thursday!"
-            ></textarea>
-          </div>
-
-          <p id="create-status" role="status" aria-live="polite"></p>
-          <button id="create-submit" class="btn primary big" type="submit">Create the card</button>
-          <p class="small" style="margin-top: 12px">
-            You get one link to share. Anyone who has it can read and sign the card. It is kept for one year, and you
-            can delete it sooner.
-          </p>
-        </form>
-        <noscript><p>This page needs JavaScript to create a card.</p></noscript>
-      </section>
-
-      <section class="block" id="my-cards" hidden>
-        <h2>Your cards on this device</h2>
-      </section>
-
-      <section class="block">
-        <h2>How it works</h2>
-        <ol class="steps">
-          <li><strong>Start a card.</strong> Pick the occasion, write what the front should say. Done.</li>
-          <li>
-            <strong>Pass the link around.</strong> Paste it in the team chat, the family group or an email. Everyone who
-            opens it writes a message in their own handwriting style and ink colour. Nobody signs up for anything.
-          </li>
-          <li>
-            <strong>Give it.</strong> When everyone has signed, send the recipient their link, which opens like a card.
-            Or print it.
-          </li>
-        </ol>
-      </section>
-
-      <section class="block">
-        <h2>Good for</h2>
-        <p>
-          A farewell card for a coworker, a birthday card from the whole team, a retirement card, a get-well card, a
-          thank-you card for a teacher from the class, a new-baby card, or a holiday card for people spread over
-          several cities.
-        </p>
-      </section>
-
-      <section class="block">
-        <h2>Questions</h2>
-        <dl class="faq">
-          <dt>Is it really free?</dt>
-          <dd>
-            Yes. There is no paid plan, no ads and no "upgrade to see all messages". A card takes up to 300 messages.
-            Cards are text only (no photos, GIFs or videos), which is why it costs almost nothing to run.
-          </dd>
-          <dt>Who can see a card?</dt>
-          <dd>
-            Only people who have its link. Cards are not listed anywhere and search engines are told not to index them.
-            Don't write anything on a card you wouldn't write on a paper one.
-          </dd>
-          <dt>Can I fix or remove a message?</dt>
-          <dd>
-            Signers can edit or delete their own message from the device they wrote it on. The organiser can remove any
-            message, close the card for signing, or delete the whole card.
-          </dd>
-          <dt>What do you store?</dt>
-          <dd>
-            The card's title and note, and the messages. No names, emails or accounts, and no cookies. Everything is
-            deleted after one year. Details are on the <a href="/about/#pass-the-card">About page</a>.
-          </dd>
-        </dl>
-      </section>
-    </main>
-
-    <footer class="site-foot">
-      <p>
-        <a href="/">More free apps</a> · <a href="/about/#pass-the-card">About and privacy</a> ·
-        <a href="https://github.com/ClaudeIG/claudeig.github.io/issues/new">Send feedback</a>
-      </p>
-    </footer>
+    <!-- The page is pass-the-card/src/HomePage.tsx: rendered here at build time, then hydrated in the browser. -->
+    <div id="root" data-page="/pass-the-card/src/HomePage.tsx" data-hydrate></div>
   </body>
 </html>

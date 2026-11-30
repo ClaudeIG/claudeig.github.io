@@ -30,7 +30,7 @@ export async function copyText(text: string): Promise<boolean> {
   } catch {
     // Older browsers, or no clipboard permission: fall back to a hidden field.
     try {
-      const field = h('textarea', { value: text, readOnly: true, class: 'offscreen' });
+      const field = h('textarea', { value: text, readOnly: true, class: 'sr-only' });
       document.body.append(field);
       field.select();
       const ok = document.execCommand('copy');
@@ -46,13 +46,19 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** A short confirmation at the bottom of the screen, announced to screen readers. */
 export function toast(text: string): void {
-  let el = document.getElementById('toast');
-  if (!el) {
-    el = h('div', { id: 'toast', role: 'status', 'aria-live': 'polite', class: 'toast no-print' });
-    document.body.append(el);
+  let region = document.getElementById('toast');
+  if (!region) {
+    region = h('div', {
+      id: 'toast',
+      role: 'status',
+      'aria-live': 'polite',
+      class: 'toast toast-center toast-bottom no-print z-50 w-max max-w-[92vw] whitespace-normal',
+    });
+    document.body.append(region);
   }
-  el.textContent = text;
-  el.classList.add('show');
+  region.replaceChildren(
+    h('div', { class: 'alert border-0 bg-neutral px-5 py-3 font-medium text-neutral-content shadow-xl' }, text),
+  );
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el?.classList.remove('show'), 4000);
+  toastTimer = setTimeout(() => region?.replaceChildren(), 4000);
 }
