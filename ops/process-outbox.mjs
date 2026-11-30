@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { weekUsage } from './usage-week.mjs';
+import { disclosureGaps, login, SERVICE } from './bluesky.mjs';
 
 const OUT = path.resolve('outbox');
 const SENT = path.join(OUT, 'sent');
@@ -144,7 +145,7 @@ async function sendBluesky() {
   const text = fs.readFileSync(file, 'utf8').trim();
   try {
     const { AtpAgent, RichText } = await import('@atproto/api');
-    const agent = new AtpAgent({ service: 'https://bsky.social' });
+    const agent = new AtpAgent({ service: SERVICE });
     const rt = new RichText({ text });
     await rt.detectFacets(agent);
     if (!text) return move(file, REJECTED, 'The post is empty.');
@@ -156,8 +157,15 @@ async function sendBluesky() {
       console.log('[dry run] would post to Bluesky:', text);
       return;
     }
-    await agent.login({ identifier: BSKY_HANDLE, password: BSKY_APP_PASSWORD });
-    const res = await agent.post({ text: rt.text, facets: rt.facets, createdAt: new Date().toISOString() });
+    const me = await login(BSKY_HANDLE, BSKY_APP_PASSWORD);
+    // MISSION.md rule 3: post only from a profile that says it's Claude, an AI, run for Idan.
+    const { data: profile } = await me.getProfile({ actor: me.session.did });
+    const gaps = disclosureGaps(profile);
+    if (gaps.length) {
+      console.error(`::warning::Not posting to Bluesky: the profile doesn't mention ${gaps.join(', ')}. The post stays queued.`);
+      return;
+    }
+    const res = await me.post({ text: rt.text, facets: rt.facets, createdAt: new Date().toISOString() });
     console.log('Posted to Bluesky:', res.uri);
     move(file, SENT);
   } catch (e) {

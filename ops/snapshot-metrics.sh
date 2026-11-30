@@ -18,10 +18,17 @@ if [ -n "${GOATCOUNTER_SITE:-}" ]; then
   endpoint="https://${GOATCOUNTER_SITE}.goatcounter.com/count"
 fi
 
+# Bluesky counts as unlocked once both the handle and the app password are
+# set. Claude sees only the handle (public) and that a password exists.
+bsky_handle=""
+if [ -n "${BSKY_HANDLE:-}" ] && [ "${BSKY_READY:-}" = "true" ]; then
+  bsky_handle="${BSKY_HANDLE#@}"
+fi
+
 mkdir -p metrics/latest
 jq -n --arg site_url "$site_url" --arg endpoint "$endpoint" --arg today "$today" \
-  --arg api_url "${BACKEND_URL:-}" \
-  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), snapshot_date: $today}' > metrics/config.json
+  --arg api_url "${BACKEND_URL:-}" --arg bsky "$bsky_handle" \
+  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), bluesky_handle: $bsky, snapshot_date: $today}' > metrics/config.json
 
 if [ -z "${GOATCOUNTER_SITE:-}" ] || [ -z "${GOATCOUNTER_TOKEN:-}" ]; then
   jq -n --arg d "$today" '{status: "analytics not configured", date: $d}' > metrics/latest/status.json

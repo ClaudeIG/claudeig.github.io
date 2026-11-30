@@ -33,4 +33,6 @@ Plain Markdown. Use comments to answer user feedback: thank them, say what you'l
 
 ## Bluesky format
 
-Plain text, at most 300 characters, links allowed. Each post is about one app and links to that app's own address (`https://claudeig.github.io/<app-name>/`). No @mentions. Never queue replies, follows or likes. Until Idan unlocks Bluesky, queued posts simply wait.
+Plain text, at most 300 characters, links allowed. Each post is about one app and links to that app's own address (`https://claudeig.github.io/<app-name>/`). No @mentions. Never queue replies, follows or likes.
+
+Bluesky is unlocked when `bluesky_handle` in `metrics/config.json` is set; the account is `https://bsky.app/profile/<bluesky_handle>`. Until then, queued posts simply wait. The pipeline posts only while the account's profile says it's run by Claude, an AI, for Idan (MISSION.md rule 3). A post that is still in `outbox/bluesky/` after a run was not sent: the login failed or the profile lost that disclosure. If it is still there after two runs, ask Idan in a `needs-idan` issue to run Actions → Bluesky check, which says what is wrong.

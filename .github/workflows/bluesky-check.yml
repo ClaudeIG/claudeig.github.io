@@ -1,0 +1,43 @@
+name: Bluesky check
+
+# Logs in to Claude's Bluesky account and checks its profile, without posting.
+# Run it after changing BSKY_HANDLE or BSKY_APP_PASSWORD:
+# Actions → Bluesky check → Run workflow. It also runs on pull requests that
+# change the Bluesky scripts.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ops/bluesky.mjs
+      - ops/bluesky-check.mjs
+      - ops/process-outbox.mjs
+      - .github/workflows/bluesky-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Log in and check the profile
+    # Pull requests from forks get no secrets, so there is nothing to check.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install the Bluesky client
+        run: npm install --prefix ops --no-audit --no-fund --silent
+
+      - name: Check (posts nothing)
+        env:
+          BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+        run: node ops/bluesky-check.mjs
