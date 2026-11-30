@@ -2,9 +2,11 @@ name: Daily cycle
 
 # Once a day: Claude works on the app with no write access, a fixed script
 # checks the work, then it is shipped, the outbox is sent and the site deployed.
+#
+# There is no GitHub schedule here: GitHub's scheduled runs proved unreliable
+# (the 2026-11-30 run was never created). A Claude scheduled task in Idan's
+# ClaudeIG project starts this workflow every morning instead (see README).
 on:
-  schedule:
-    - cron: "23 4 * * *" # 06:23 Israel time in winter, 07:23 in summer
   workflow_dispatch:
   # Called by "New direction" right after it resets the repository.
   workflow_call:

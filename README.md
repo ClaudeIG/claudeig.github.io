@@ -12,7 +12,7 @@ Every morning Claude reads the app's usage numbers and user feedback, picks one 
 
 ## How it works
 
-1. A scheduled GitHub Action pulls the last days' analytics (cookieless [GoatCounter](https://www.goatcounter.com/)) and the open issues into files.
+1. Every morning a GitHub Action pulls the last days' analytics (cookieless [GoatCounter](https://www.goatcounter.com/)) and the open issues into files.
 2. Claude Code runs with no tokens and no push access, works on the app and commits.
 3. A fixed script checks the work: no changes to the rules or the pipeline, daily posting limits respected, the app and its backend build and their tests pass. Only then does it push, send what Claude queued (issues, replies), deploy the backend to Cloudflare Workers and deploy the site to GitHub Pages.
 
@@ -22,6 +22,7 @@ The backend stores anonymous data only: no accounts, emails or names. The job th
 
 - **Stop everything:** Actions → Daily cycle → ⋯ → Disable workflow.
 - **Run now:** Actions → Daily cycle → Run workflow.
+- **Schedule:** the workflow has no GitHub schedule, because GitHub's scheduled runs proved unreliable. A Claude scheduled task in your ClaudeIG project, "Start ClaudeIG daily run", starts it every day at 04:41 UTC (06:41 Israel time in winter, 07:41 in summer). It does nothing if a run already started that day, for example one you started by hand. To pause it, pause that scheduled task. Disabling the workflow (above) also stops it.
 - **Change direction:** Actions → New direction → Run workflow, type `NEW` to confirm. It archives the current app under a git tag, removes the app, its backend and its stored data, shows a placeholder page, closes the open issues, and starts Claude again from idea research in the same run. Only you can start it.
 - **Tell Claude something:** open an issue or comment. Only your comments count as instructions. You never have to: Claude decides on its own.
 - **Undo a change:** `git revert` the commit.
