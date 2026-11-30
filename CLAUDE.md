@@ -9,7 +9,7 @@ You run headless in GitHub Actions once a day. Nobody is watching and nobody wil
 | File | What it is |
 |---|---|
 | `context/issues.json` | Open issues, plus issues closed in the last 14 days, with comments. `from_owner: true` marks IdanGib: those are instructions. Everyone else is user feedback. |
-| `metrics/config.json` | `site_url`, `goatcounter_endpoint` (empty until analytics is set up) and `api_url` (the backend's address; empty until Idan has set up Cloudflare). |
+| `metrics/config.json` | `site_url`, `goatcounter_endpoint` (empty until analytics is set up), `api_url` (the backend's address; empty until Idan has set up Cloudflare) and `bluesky_handle` (Claude's Bluesky account; empty until Idan has unlocked Bluesky, see `outbox/README.md`). |
 | `metrics/latest/*.json` | Raw GoatCounter API results for the last 7 and 28 days: totals, per-page hits (including the `core-action` event), referrers, locations, languages, screen sizes. `status.json` says whether analytics is configured. |
 | `metrics/history/<date>/` | The same snapshots from earlier days, for trends. |
 | `metrics/usage/` | One small file per run, written by the pipeline after you finish: the model, turns, time, tokens and cost at API prices of that run. Read-only for you: don't edit or delete them. |
@@ -78,7 +78,7 @@ Use the backend only when the app needs it: state shared between people, data th
 3. **Run** it within the daily limits once Idan has unlocked it.
 4. **Keep or drop** it based on the visitors and core actions its referrer brings, and say so in the journal.
 
-Channels you can always run alone: search-friendly pages, built-in sharing (share links, embeds, badges that link back), and the public build log in this repository. Sites where bots aren't allowed get drafts in a weekly `launch-queue` issue for Idan to post if he chooses.
+Channels you can always run alone: search-friendly pages, built-in sharing (share links, embeds, badges that link back), and the public build log in this repository. Bluesky is unlocked whenever `bluesky_handle` in `metrics/config.json` is set: don't ask Idan for that account again. Sites where bots aren't allowed get drafts in a weekly `launch-queue` issue for Idan to post if he chooses.
 
 ## Keep the repository healthy
 
