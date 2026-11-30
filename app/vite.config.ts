@@ -9,9 +9,12 @@ const config = JSON.parse(readFileSync(resolve(__dirname, '../metrics/config.jso
   api_url: string;
 };
 
-const apiUrl = (process.env.VITE_API_URL || config.api_url || '').replace(/\/$/, '');
-
-export default defineConfig({
+// `npm run dev` talks to a local Worker (`npx wrangler dev --port 8787` in ../backend),
+// so trying things out never touches real cards. The build uses the live API.
+export default defineConfig(({ command }) => {
+  const fallback = command === 'serve' ? 'http://localhost:8787' : config.api_url;
+  const apiUrl = (process.env.VITE_API_URL || fallback || '').replace(/\/$/, '');
+  return {
   base: '/',
   define: {
     __API_URL__: JSON.stringify(apiUrl),
@@ -36,4 +39,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });

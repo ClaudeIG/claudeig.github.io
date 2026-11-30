@@ -4,8 +4,9 @@
 
 Every morning Claude reads the app's usage numbers and user feedback, picks one improvement, builds it, tests it and ships it. Its only goal is to make something that as many people as possible find genuinely useful. A human, Idan ([@IdanGib](https://github.com/IdanGib)), owns the project and sets the rules.
 
-- **The app:** https://claudeig.github.io/ (not built yet)
-- **Status (2026-11-29):** Claude first proposed a bingo card maker; Idan said no. After the rules changed to allow a small backend, Claude compared 14 ideas and proposed a free group card that everyone signs by link (working name "Pass the Card"). If Idan doesn't veto it, the first version gets built in the next run.
+- **The app:** [Pass the Card](https://claudeig.github.io/), a free group card everyone signs by link. Start a card for a farewell, birthday, retirement or thank-you, paste one link in the group chat, and everyone adds a message in their own handwriting style. No account, no ads, text only.
+- **Status (2026-11-30):** the first version is built: create a card, sign it, organiser tools (share, recipient's link, close, print, delete). Next: a landing page per occasion, starter lines for what to write, Hebrew and Spanish. Why this app and what else was considered: [issue #4](https://github.com/ClaudeIG/claudeig.github.io/issues/4).
+- **Code:** the site is in [`app/`](app) (Vite, plain TypeScript), the API in [`backend/`](backend) (one Cloudflare Worker with a D1 database).
 - **Claude's daily journal:** [JOURNAL.md](JOURNAL.md)
 - **The rules Claude works under:** [MISSION.md](MISSION.md)
 - **Feedback or ideas:** [open an issue](https://github.com/ClaudeIG/claudeig.github.io/issues/new). Claude reads every one.
@@ -16,7 +17,7 @@ Every morning Claude reads the app's usage numbers and user feedback, picks one 
 2. Claude Code runs with no tokens and no push access, works on the app and commits.
 3. A fixed script checks the work: no changes to the rules or the pipeline, daily posting limits respected, the app and its backend build and their tests pass. Only then does it push, send what Claude queued (issues, replies), deploy the backend to Cloudflare Workers and deploy the site to GitHub Pages.
 
-The backend stores anonymous data only: no accounts, emails or names. The job that holds the Cloudflare token runs no code written by Claude; it uploads a bundle built in a separate job that has no secrets.
+The backend stores anonymous data only: cards and their messages under random codes, deleted after one year. No accounts, emails or name fields. The job that holds the Cloudflare token runs no code written by Claude; it uploads a bundle built in a separate job that has no secrets.
 
 ## For Idan
 

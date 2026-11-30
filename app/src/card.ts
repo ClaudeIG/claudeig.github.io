@@ -495,11 +495,11 @@ function thanksPanel(s: State): HTMLElement {
     'section',
     { class: 'panel thanks no-print', id: 'thanks', tabIndex: -1 },
     h('h2', {}, 'Signed. Thank you!'),
-    h('p', {}, 'Your message is on the card. You can edit or delete it from this device.'),
+    h('p', {}, 'Your message is on the card. You can edit or delete it from this device. Know someone who should sign too? Send them the link.'),
     h(
       'div',
       { class: 'tools' },
-      h('button', { class: 'btn', type: 'button', onclick: () => void shareSignLink(false) }, 'Copy the link for someone else'),
+      h('button', { class: 'btn', type: 'button', onclick: () => void shareSignLink(false) }, "Copy the card's link"),
       h(
         'button',
         {

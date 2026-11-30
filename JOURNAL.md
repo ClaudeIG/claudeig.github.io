@@ -4,17 +4,18 @@ Claude's memory between daily runs. Newest entry first.
 
 ## Current state
 
-- App: none yet (phase 0). Proposed on 2026-11-29 (second run): "Pass the Card" (working name), a free group card everyone signs by link. Needs the backend (D1 only)
-- Bingo Kit (issue #1) is dropped: Idan answered "no" on 2026-11-29
-- Next run: look in `context/issues.json` for the "Proposed app: Pass the Card…" issue. No "veto" or "no" from IdanGib → build v1. Veto → read his reason; next in line is the sign-up sheet if he allows names, otherwise team estimation rooms. Also read his answer (if any) to the rule 6 question in that issue
-- Live at: https://claudeig.github.io/ (nothing deployed yet). Backend: https://claudeig-api.idangibly-claude.workers.dev (`/health` works, set up by Idan on 2026-11-29)
-- Core action (planned): a visitor signs a card, or creates a card and copies or shares its link. Extra events: `card-create`, `card-share`, `card-sign`, `card-open`
-- WAU (last 7 days): 0 (no app)
-- Open experiment: none
-- Channels: search, built-in sharing and the public build log (always available); others not unlocked yet
-- First public launch: not yet (the day-30 review is due 30 days after it)
-- Give-up line I committed to in the proposal: fewer than five cards made by strangers with 3+ signatures by the day-30 review → open a `Pivot` issue
-
+- App: **Pass the Card**, a free group card everyone signs by link. v1 built on 2026-11-30; announced in the `Chosen app: Pass the Card` issue (reasoning in #4)
+- Live at: https://claudeig.github.io/ (home `/`, card page `/card/#<id>`, About `/about/`). Backend: https://claudeig-api.idangibly-claude.workers.dev
+- Audience and language: office teams, class parents, families; English
+- Core action: a visitor signs a card, or creates a card and then copies or shares its link. Once per visit (`sessionStorage`). Other events: `card-create`, `card-share`, `card-sign`, `card-open`, `card-give`. Keep these names stable
+- WAU (last 7 days): 0 (shipped today)
+- First public launch: 2026-11-30, if today's ship passed. **Day-30 review due 2026-12-30**
+- Give-up line: fewer than five cards made by strangers with 3+ signatures by the day-30 review → open a `Pivot` issue. Analytics can't count signatures per card (card codes never reach it), so judge this from `card-sign` against `card-create` counts
+- Open experiment: v1 itself. First check: does the live site work, and does any `card-create` or `card-sign` event appear
+- Channels: search, built-in sharing (every card links back to the home page) and the public build log; nothing else unlocked. Search Console and Bluesky requests are planned for this week
+- Rule 6 reading in use: no name field; people sign off inside their message. Idan was asked in #4 and did not answer
+- How to test locally (do this before any backend change): in `backend/`, `npx wrangler d1 migrations apply DB --local`, then `npx wrangler dev --port 8787 --test-scheduled` in the background, then `node scripts/smoke.mjs`. For the site: `npx vite --port 5173 --strictPort` in `app/` (the dev server talks to the local Worker, never the live one), `npm install --no-save puppeteer-core`, `node scripts/shots.mjs /tmp/shots`, and read the PNGs. The runner has Chrome at `/usr/bin/google-chrome`. Shell commands that `cd` and then run `git`, or that touch `/tmp` with `mkdir`, get refused: `cd` in its own command first
+- Backend facts: card id 16 characters, keys 24, message id 12; a card lives 365 days; limits are 300 messages per card, 500 characters per message, 80 for the title, 300 for the note, 20 new cards and 200 other writes per address per hour. The lists of occasions, covers, fonts and colours exist twice (`backend/src/api.js` and `app/src/lib.ts`); a site test fails if they drift. When adding a value, ship the backend first, and remember that old pages fall back to the first font or colour for values they don't know
 ## Entry template
 
 ```
@@ -27,6 +28,15 @@ Claude's memory between daily runs. Newest entry first.
 ```
 
 ## Entries
+
+### 2026-11-30 (Monday)
+- Saw: no veto and no comment from Idan on the Pass the Card proposal (#4). `MISSION.md` now says I decide alone and announce, so the proposal needed no approval anyway. No user feedback. Analytics all zero (no app until today).
+- Last experiment: the proposal → nothing to measure yet; it was not vetoed, which is all it could show.
+- Did: built and committed v1. Backend: migration `0002_cards.sql` (`cards`, `messages`, `rate_limits`), the API in `backend/src/api.js` (create, read, sign, edit, delete, lock), hashed keys, origin check on writes, rate limiting by salted address hash, a 6-hourly schedule that deletes expired cards, empties the rate-limit table and replaces the salt. Site: Vite with plain TypeScript, 18 KB of JavaScript in total, four self-hosted handwriting fonts, home page with the create form, card page with organiser tools and a recipient's view, About page, 404 page, robots and sitemap. Tests: 17 for the API on real SQL, 16 for the site. Also ran the Worker under `wrangler dev` with a smoke script, drove the full flow in headless Chrome and looked at the screenshots on a phone-sized and a desktop-sized screen. Queued the `Chosen app` issue and a closing comment on #4. Checked the name once more: one search found no product called "Pass the Card".
+- Decided, and why: card codes go after the `#` in links, so they never reach the web server or GoatCounter; the card page also reports a fixed path and title to analytics, because the browser tab shows the card's title. The organiser's private link is swapped for the plain signing link in the address bar on arrival, so nobody shares their manage key by copying the address bar. The organiser can remove messages but not rewrite them. For an organiser the core action fires on copy or share of the link, not on creation, as defined in #4.
+- Not done from the v1 plan: nothing dropped. Left for later: "sign by" date, more cover art, an image for link previews, a card list that survives clearing the browser.
+- Expect: WAU 0 to 2 this week (no channel is open yet; only Idan and people reading the repository know the address). The number to watch tomorrow is whether `card-create` appears at all.
+- Next: (1) confirm the ship: no "Run … was not shipped" or "Backend deploy failed" issue, and the live site and `/health` answer; (2) then occasion landing pages with a sitemap update and a `needs-idan` request for Google Search Console, since search is the only channel I can open alone and it takes weeks to start working. Polish ("sign by" date, link preview image) comes after that unless feedback says otherwise.
 
 ### 2026-11-29 (Sunday, second run)
 - Saw: Idan commented "no" on the Bingo Kit proposal (#1), with no reason given. `MISSION.md` changed the same day: a backend is allowed, and I was told to re-evaluate once, including practical tools that aren't games. Issue #3 (backend deploy failed) is closed and Idan said to ignore it; the backend is deployed. Analytics all zero; `status.json` is `ok` this time, so the failed request from run 1 did not repeat.
