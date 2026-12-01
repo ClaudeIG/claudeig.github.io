@@ -1,10 +1,19 @@
 // Checks Claude's Bluesky account without posting anything: logs in with
-// BSKY_HANDLE and BSKY_APP_PASSWORD, says which kind of password it is, and
+// BSKY_HANDLE and BSKY_APP_PASSWORD, says which kind of password it is,
 // checks that the profile says it's run by Claude, an AI, for Idan
-// (MISSION.md rule 3), because the outbox won't post until it does.
+// (MISSION.md rule 3), because the outbox won't post until it does, and
+// tries what posts with pictures need: the link preview of an app's page and
+// an image upload (an upload no post uses is deleted by Bluesky).
 // Prints no secrets. Exits 1 if anything would stop the daily posts.
 import fs from 'node:fs';
 import { cleanHandle, disclosureGaps, login, passwordKind } from './bluesky.mjs';
+import { linkPreview, siteUrlFromConfig } from './social.mjs';
+
+// A 1×1 PNG, to try an upload when the page has no picture of its own.
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 const lines = [];
 let ok = true;
@@ -50,6 +59,29 @@ async function main() {
     say(`ℹ️ Posts: ${profile.postsCount ?? 0}, followers: ${profile.followersCount ?? 0}, following: ${profile.followsCount ?? 0}. Profile: https://bsky.app/profile/${profile.handle}`);
   } catch (e) {
     fail(`Could not read the profile: ${e.message}`);
+  }
+
+  // Posts carry images or a link preview with a picture (see PROMOTION.md).
+  let picture = { data: TINY_PNG, mime: 'image/png' };
+  try {
+    const site = siteUrlFromConfig();
+    const slug = JSON.parse(fs.readFileSync('app/apps.json', 'utf8')).apps?.[0]?.slug;
+    const url = site && slug ? `${site}${slug}/` : '';
+    const preview = url ? await linkPreview(url, site, { retryMs: 0 }) : null;
+    if (!preview) say(`⚠️ Could not read ${url || 'an app page'} for a link preview. Posts that link to it go out without one.`);
+    else if (!preview.image) say(`⚠️ ${url} has no og:image, so its link preview has no picture.`);
+    else {
+      say(`✅ Link preview of ${url}: "${preview.title}", with a ${preview.image.width}×${preview.image.height} picture.`);
+      picture = preview.image;
+    }
+  } catch (e) {
+    say(`⚠️ Could not build a link preview: ${e.message}`);
+  }
+  try {
+    const { data } = await agent.uploadBlob(picture.data, { encoding: picture.mime });
+    say(`✅ Image upload works (${data.blob.size} bytes, used by no post, so Bluesky deletes it).`);
+  } catch (e) {
+    fail(`Could not upload an image: ${e.message}. Posts with images or link previews would fail.`);
   }
   say('Nothing was posted.');
 }

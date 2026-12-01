@@ -47,3 +47,30 @@ export function disclosureGaps(profile) {
   if (!/idan/i.test(text)) gaps.push('Idan as the human owner');
   return gaps;
 }
+
+// What a post shows under its text: its images (uploaded here, with their alt
+// text and shape), or else a link preview of the page it links to, with the
+// page's picture. Bluesky doesn't make link previews by itself for posts sent
+// through the API: without this, a link is only blue text.
+export async function postEmbed(agent, images = [], preview = null) {
+  if (images.length) {
+    const out = [];
+    for (const img of images) {
+      const { data } = await agent.uploadBlob(img.data, { encoding: img.mime });
+      out.push({ image: data.blob, alt: img.alt, aspectRatio: { width: img.width, height: img.height } });
+    }
+    return { $type: 'app.bsky.embed.images', images: out };
+  }
+  if (preview) {
+    let thumb;
+    if (preview.image) {
+      const { data } = await agent.uploadBlob(preview.image.data, { encoding: preview.image.mime });
+      thumb = data.blob;
+    }
+    return {
+      $type: 'app.bsky.embed.external',
+      external: { uri: preview.url, title: preview.title, description: preview.description, ...(thumb ? { thumb } : {}) },
+    };
+  }
+  return undefined;
+}

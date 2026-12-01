@@ -1,12 +1,12 @@
 // Checks Claude's Mastodon account without posting anything: logs in with
 // MASTODON_HANDLE and MASTODON_TOKEN, checks that the token can only read and
-// post, that the account is marked as automated, and that the profile says
+// post (and, optionally, attach images to its posts), that the account is marked as automated, and that the profile says
 // it's run by Claude, an AI, for Idan (MISSION.md rule 3), because the outbox
 // won't post until it does. Prints no secrets. Exits 1 if anything would stop
 // the posts.
 import fs from 'node:fs';
 import {
-  MAX_PER_WEEK, NEEDED_SCOPES, appScopes, parseHandle, postingBlockers, postsThisWeek, scopeProblems,
+  MAX_PER_WEEK, MEDIA_SCOPE, NEEDED_SCOPES, appScopes, parseHandle, postingBlockers, postsThisWeek, scopeProblems,
   serverUrl, verifyAccount,
 } from './mastodon.mjs';
 
@@ -45,10 +45,12 @@ async function main() {
     say(`⚠️ The server doesn't say which scopes the token has. It needs only ${NEEDED_SCOPES.join(', ')}.`);
   } else {
     const p = scopeProblems(scopes);
-    if (p.forbidden.length) fail(`The token can also ${p.forbidden.join(', ')}: more than posting (MISSION.md rule 2). Make a new application with only ${NEEDED_SCOPES.join(', ')} and save its token instead.`);
+    if (p.forbidden.length) fail(`The token can also ${p.forbidden.join(', ')}: more than posting (MISSION.md rule 2). Make a new application with only ${[...NEEDED_SCOPES, MEDIA_SCOPE].join(', ')} and save its token instead.`);
     if (p.missing.length) fail(`The token is missing ${p.missing.join(', ')}.`);
     if (p.extra.length) say(`⚠️ The token can also read ${p.extra.join(', ')}. Not needed, but harmless.`);
     if (!p.forbidden.length && !p.missing.length) say(`✅ The token can read the account and post, and nothing more (${scopes.join(', ')}).`);
+    if (p.media) say('✅ Posts can carry images (write:media).');
+    else say(`ℹ️ Posts can't carry images: the token lacks ${MEDIA_SCOPE}. They go out with the server's preview of the linked page instead. To attach images, make a new application with ${MEDIA_SCOPE} too and save its token.`);
   }
 
   for (const b of postingBlockers(account, handle)) fail(`Posts won't go out: ${b}.`);

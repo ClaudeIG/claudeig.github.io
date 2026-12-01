@@ -3,17 +3,25 @@
 // Claude never sees. Each item is sent at most once, then moved to
 // outbox/sent/ (or outbox/rejected/ with a note). Failures leave the item
 // queued for the next run.
+//
+//   node process-outbox.mjs github   issues and comments (right after the ship)
+//   node process-outbox.mjs social   Bluesky and Mastodon posts (after the site
+//                                    is deployed, so the page a post links to
+//                                    is live and its link preview is current)
+//   node process-outbox.mjs          both
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { weekUsage } from './usage-week.mjs';
-import { disclosureGaps, login, SERVICE } from './bluesky.mjs';
+import { disclosureGaps, login, postEmbed, SERVICE } from './bluesky.mjs';
 import * as masto from './mastodon.mjs';
+import { linkPreview, loadImages, parsePost, removeUnusedMedia, siteLink, siteUrlFromConfig } from './social.mjs';
 
 const OUT = path.resolve('outbox');
 const SENT = path.join(OUT, 'sent');
 const REJECTED = path.join(OUT, 'rejected');
 const DRY = process.env.OUTBOX_DRY_RUN === '1';
+const SITE_URL = siteUrlFromConfig();
 const LIMITS = { issues: 3, comments: 5, bluesky: 1, mastodon: 1 };
 const LABELS = {
   'from-claude': '7057ff',
@@ -143,19 +151,26 @@ async function sendBluesky() {
     return;
   }
   const file = posts[0]; // one post per run, oldest first
-  const text = fs.readFileSync(file, 'utf8').trim();
+  const post = parsePost(fs.readFileSync(file, 'utf8'));
+  if (post.problems.length) return move(file, REJECTED, post.problems.join(' '));
+  const media = loadImages(OUT, post.images);
+  if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
   try {
     const { AtpAgent, RichText } = await import('@atproto/api');
     const agent = new AtpAgent({ service: SERVICE });
-    const rt = new RichText({ text });
+    const rt = new RichText({ text: post.text });
     await rt.detectFacets(agent);
-    if (!text) return move(file, REJECTED, 'The post is empty.');
     if (rt.graphemeLength > 300) return move(file, REJECTED, `Too long: ${rt.graphemeLength} of 300 characters.`);
     const mentions = (rt.facets || []).some((f) =>
       f.features.some((x) => x.$type === 'app.bsky.richtext.facet#mention'));
     if (mentions) return move(file, REJECTED, 'Mentions are not allowed.');
+    // Images, or else a link preview of the site page the post links to.
+    const preview = media.images.length ? null
+      : await linkPreview(siteLink(post.text, SITE_URL), SITE_URL, { retryMs: DRY ? 0 : 30000 });
     if (DRY) {
-      console.log('[dry run] would post to Bluesky:', text);
+      console.log('[dry run] would post to Bluesky:', post.text);
+      for (const img of media.images) console.log(`[dry run]   image ${img.file} (${img.width}×${img.height}): ${img.alt}`);
+      if (preview) console.log(`[dry run]   link preview: ${preview.title}${preview.image ? ' (with picture)' : ''}`);
       return;
     }
     const me = await login(BSKY_HANDLE, BSKY_APP_PASSWORD);
@@ -166,8 +181,14 @@ async function sendBluesky() {
       console.error(`::warning::Not posting to Bluesky: the profile doesn't mention ${gaps.join(', ')}. The post stays queued.`);
       return;
     }
-    const res = await me.post({ text: rt.text, facets: rt.facets, createdAt: new Date().toISOString() });
-    console.log('Posted to Bluesky:', res.uri);
+    const embed = await postEmbed(me, media.images, preview);
+    const res = await me.post({
+      text: rt.text,
+      facets: rt.facets,
+      ...(embed ? { embed } : {}),
+      createdAt: new Date().toISOString(),
+    });
+    console.log('Posted to Bluesky:', res.uri, embed ? `(${embed.$type.split('.').pop()})` : '');
     move(file, SENT);
   } catch (e) {
     console.error(`Could not post ${file} to Bluesky: ${e.message}`);
@@ -183,11 +204,14 @@ async function sendMastodon() {
     return;
   }
   const file = posts[0]; // one post per run, oldest first
-  const text = fs.readFileSync(file, 'utf8').trim();
-  const problems = masto.postProblems(text);
+  const post = parsePost(fs.readFileSync(file, 'utf8'));
+  const problems = [...post.problems, ...(post.text ? masto.postProblems(post.text) : [])];
   if (problems.length) return move(file, REJECTED, problems.join(' '));
+  const media = loadImages(OUT, post.images);
+  if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
   if (DRY) {
-    console.log('[dry run] would post to Mastodon:', text);
+    console.log('[dry run] would post to Mastodon:', post.text);
+    for (const img of media.images) console.log(`[dry run]   image ${img.file} (${img.width}×${img.height}): ${img.alt}`);
     return;
   }
   const server = masto.serverUrl(MASTODON_HANDLE);
@@ -205,15 +229,25 @@ async function sendMastodon() {
       console.log(`Mastodon: already ${week} posts in the last 7 days (at most ${masto.MAX_PER_WEEK}); the post waits.`);
       return;
     }
+    // Images need the token's write:media scope. Without it the post goes out
+    // anyway, and the server shows its own preview of the linked page.
+    let mediaIds = [];
+    try {
+      for (const img of media.images) mediaIds.push(await masto.uploadImage(server, MASTODON_TOKEN, img));
+    } catch (e) {
+      if (e.status !== 401 && e.status !== 403) throw e;
+      console.error(`::warning::Mastodon: the token can't attach images (${e.message}); posting without them. Give the application the write:media scope to attach images.`);
+      mediaIds = [];
+    }
     let res;
     try {
-      res = await masto.publish(server, MASTODON_TOKEN, text, `claudeig-${path.basename(file)}`);
+      res = await masto.publish(server, MASTODON_TOKEN, post.text, `claudeig-${path.basename(file)}`, mediaIds);
     } catch (e) {
       // 422: the server refused this text (for example too long for it). Retrying won't help.
       if (e.status === 422) return move(file, REJECTED, `The server refused the post: ${e.message}`);
       throw e;
     }
-    console.log('Posted to Mastodon:', res.url || res.uri);
+    console.log('Posted to Mastodon:', res.url || res.uri, mediaIds.length ? `(${mediaIds.length} image${mediaIds.length > 1 ? 's' : ''})` : '');
     move(file, SENT);
   } catch (e) {
     console.error(`Could not post ${file} to Mastodon: ${e.message}`);
@@ -221,9 +255,20 @@ async function sendMastodon() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  ensureLabels();
-  sendIssues();
-  sendComments();
-  await sendBluesky();
-  await sendMastodon();
+  const part = process.argv[2] || 'all';
+  if (!['github', 'social', 'all'].includes(part)) {
+    console.error(`Unknown part "${part}": use github, social or nothing for both.`);
+    process.exit(2);
+  }
+  if (part !== 'social') {
+    ensureLabels();
+    sendIssues();
+    sendComments();
+  }
+  if (part !== 'github') {
+    await sendBluesky();
+    await sendMastodon();
+    // Images no queued post names any more (git history keeps them).
+    if (!DRY) for (const f of removeUnusedMedia(OUT)) console.log(`Removed outbox/media/${f}: no queued post uses it.`);
+  }
 }

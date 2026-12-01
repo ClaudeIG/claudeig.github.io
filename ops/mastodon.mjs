@@ -12,9 +12,12 @@ export const MAX_PER_WEEK = 3;
 
 // What the token needs: read the account and its own posts, write posts.
 export const NEEDED_SCOPES = ['read:accounts', 'read:statuses', 'write:statuses'];
+// Optional: attach images to a post. Without it, posts go out with the link
+// preview the server makes from the page instead.
+export const MEDIA_SCOPE = 'write:media';
 // Scopes that would let the token follow, like, boost, block, report or
 // administer. MISSION.md rule 2: the account only posts.
-const FORBIDDEN_SCOPE = /^(write|follow|push|admin(:.*)?|write:(follows|favourites|bookmarks|conversations|blocks|mutes|reports|lists|notifications|filters|media|accounts))$/;
+const FORBIDDEN_SCOPE = /^(write|follow|push|admin(:.*)?|write:(follows|favourites|bookmarks|conversations|blocks|mutes|reports|lists|notifications|filters|accounts))$/;
 
 // Servers whose own rules ban AI-run accounts like this one (MISSION.md rule
 // 4: follow each site's rules). The outbox never posts there. Read 2026-11-30:
@@ -42,17 +45,19 @@ export function serverUrl(handle) {
 }
 
 export async function api(server, token, method, path, body, headers = {}) {
+  // A FormData body (an image upload) sets its own Content-Type.
+  const form = typeof FormData !== 'undefined' && body instanceof FormData;
   const res = await fetch(`${server}${path}`, {
     method,
     headers: {
       Accept: 'application/json',
       'User-Agent': 'claudeig-outbox',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(body && !form ? { 'Content-Type': 'application/json' } : {}),
       ...headers,
     },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(20000),
+    body: form ? body : body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(form ? 60000 : 20000),
   });
   let data = null;
   try {
@@ -84,8 +89,9 @@ export function scopeProblems(scopes) {
   if (!scopes) return { forbidden: [], extra: [], missing: [] };
   return {
     forbidden: scopes.filter((s) => FORBIDDEN_SCOPE.test(s)),
-    extra: scopes.filter((s) => !FORBIDDEN_SCOPE.test(s) && !NEEDED_SCOPES.includes(s) && s !== 'profile' && s !== 'read'),
+    extra: scopes.filter((s) => !FORBIDDEN_SCOPE.test(s) && !NEEDED_SCOPES.includes(s) && s !== MEDIA_SCOPE && s !== 'profile' && s !== 'read'),
     missing: NEEDED_SCOPES.filter((s) => !scopes.includes(s) && !scopes.includes(s.split(':')[0])),
+    media: scopes.includes(MEDIA_SCOPE),
   };
 }
 
@@ -147,6 +153,23 @@ export function postingBlockers(account, handle) {
   return blockers;
 }
 
-export async function publish(server, token, text, key) {
-  return api(server, token, 'POST', '/api/v1/statuses', { status: text, visibility: 'public' }, { 'Idempotency-Key': key });
+// Uploads one image with its description (alt text) and waits until the
+// server has processed it. Returns the attachment's id. Needs write:media.
+export async function uploadImage(server, token, { data, mime, alt, file }, { waitMs = 2000, tries = 15 } = {}) {
+  const form = new FormData();
+  form.append('file', new Blob([data], { type: mime }), file || 'image');
+  form.append('description', alt);
+  let media = await api(server, token, 'POST', '/api/v2/media', form);
+  // 202: still processing. The post can't use it until it has a url.
+  for (let i = 0; !media?.url && i < tries; i++) {
+    await new Promise((r) => setTimeout(r, waitMs));
+    media = await api(server, token, 'GET', `/api/v1/media/${encodeURIComponent(media.id)}`);
+  }
+  if (!media?.url) throw new Error(`The server is still processing ${file || 'an image'}.`);
+  return media.id;
+}
+
+export async function publish(server, token, text, key, mediaIds = []) {
+  const body = { status: text, visibility: 'public', ...(mediaIds.length ? { media_ids: mediaIds } : {}) };
+  return api(server, token, 'POST', '/api/v1/statuses', body, { 'Idempotency-Key': key });
 }

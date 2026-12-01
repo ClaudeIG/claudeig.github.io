@@ -1,3 +1,5 @@
+import { existsSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import registry from '../apps.json';
 import sitemap from '../public/sitemap.xml?raw';
@@ -185,6 +187,18 @@ describe('every app', () => {
 
       it('has a section on the About page that says what it stores', () => {
         expect(about).toContain(`id="${app.slug}"`);
+      });
+
+      // A shared link shows a picture: in chats, in search and in every post (PROMOTION.md).
+      it('shows a picture of itself when its link is shared', () => {
+        const image = head(page).match(/<meta property="og:image" content="([^"]+)" \/>/)?.[1] ?? '';
+        expect(image, 'add <meta property="og:image" content="https://claudeig.github.io/og/<app>.jpg" />').toMatch(/^https:\/\/claudeig\.github\.io\/og\/.+\.(jpg|png)$/);
+        const file = fileURLToPath(new URL(`../public/${image.slice(SITE.length)}`, import.meta.url));
+        expect(existsSync(file), `${image} must be a file in app/public/`).toBe(true);
+        // Bluesky shows a link preview's picture only up to 1 MB.
+        expect(statSync(file).size).toBeLessThanOrEqual(1_000_000);
+        expect(head(page)).toMatch(/<meta property="og:image:alt" content="[^"]{10,}" \/>/);
+        expect(head(page)).toContain('<meta name="twitter:card" content="summary_large_image" />');
       });
     });
   }

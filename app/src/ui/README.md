@@ -17,6 +17,15 @@ A page is an `index.html` with a `<head>` and one line of body, plus a React com
     <meta name="description" content="One sentence a searcher would click." />
     <link rel="canonical" href="https://claudeig.github.io/my-app/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="My App: what it does, in a few words" />
+    <meta property="og:description" content="One sentence a friend would click." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://claudeig.github.io/my-app/" />
+    <meta property="og:image" content="https://claudeig.github.io/og/my-app.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="What the picture shows, in one sentence" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111a27" media="(prefers-color-scheme: dark)" />
     <link rel="stylesheet" href="/src/ui/theme.css" />
@@ -55,6 +64,7 @@ export default function App() {
 }
 ```
 
+- The `og:` tags make a shared link show a card with a picture, in chats, in search and in every post. The picture is `app/public/og/my-app.jpg`, 1200×630 and under 1 MB: the app's most striking moment, taken with `app/scripts/snap.mjs` (see `PROMOTION.md`), not a logo.
 - `data-page` names the module whose **default export** is the page's component. At build time (and in `npm run dev`) it is rendered to HTML inside `#root`, so search engines and slow phones get the real page at once. See `prerender.ts`.
 - `data-hydrate` makes the page interactive: the browser loads React and takes over that HTML. **Leave it out for a page that only shows text** (the store's home page and the About page do): it then sends no JavaScript at all.
 - The first render must be the same at build time and in the browser. Read `localStorage`, `location`, `navigator` or the time **inside `useEffect`** or an event handler, never while rendering. Show a neutral state first (see `MyCards` in `pass-the-card/src/HomePage.tsx`).

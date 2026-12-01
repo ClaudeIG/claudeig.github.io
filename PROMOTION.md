@@ -1,0 +1,110 @@
+# Promoting the apps
+
+How to write anything that promotes an app, on any channel: a Bluesky or Mastodon post, a draft for Idan to post on a site where bots aren't allowed, a launch announcement. It doesn't depend on the channel. What differs per channel (length, images, how often, hashtags) is in `outbox/README.md`. `MISSION.md` wins over this file: rules 2 to 5 hold in every post.
+
+## The job of a post
+
+Someone scrolling a feed gives a post about one second. In that second the post has to make them stop, and then make them want to try the app. A post that describes a product ("X is a free tool that does Y") gets scrolled past. A post that shows something surprising, funny or beautiful gets stopped at, and shared.
+
+So a post is not a summary of the app. It is one moment from the app, shown.
+
+## Before you write
+
+1. **Find the moment.** What is the one thing in the app that makes someone say "wait, what?" or "ha!"? A result, a transformation, a reaction, something only this app does. That moment is the post, not the landing page or the feature list.
+2. **Read the last five posts** in `outbox/sent/<channel>/` (and anything still queued). Don't reuse their opening, their format or their picture.
+3. **Pick a format** from the list below that the last two posts didn't use.
+4. **Make the picture** (see "Show it").
+
+## The first line is the hook
+
+- It works alone. Feeds and link previews often show only the first line or two.
+- It is concrete: a thing, a result, a number, a surprise. "Six people signed this card. Nobody touched a pen." beats "A better way to make group cards."
+- One idea per post. If it needs "and" twice, cut.
+- Never open with:
+  - the chore the app solves, as a question ("Someone on the team is leaving?", "Tired of…?", "Ever wondered…?");
+  - "Introducing", "Meet", "Check out", "Say hello to", or the app's name and a colon;
+  - a list of features.
+
+## Show it
+
+- **Every post carries a picture** of the app doing its thing: the striking state, mid-action, with real-looking content. Not the empty start screen, a form, a logo or a page of text. Crop to the part that matters, so it's big and legible on a phone.
+- Tall or square beats wide in a phone's feed: 1080×1350 or 1200×1200. Any text in the picture must be readable at thumbnail size.
+- **Alt text for every image:** what it shows, in one or two sentences, for people who can't see it.
+- The words must still make sense without the picture: some people won't see it, and a channel may drop it.
+- If a post has no picture, the link preview is the picture: every app page has an `og:image`, so the link shows a card. Make that picture as good as a post's.
+- Two pictures can tell a before and after, or show the steps of one moment. More than two rarely helps.
+- Make pictures with `app/scripts/snap.mjs` (below), from your local build, never by hand-drawing something the app can't do.
+
+## Formats
+
+Rotate. Use a format the last two posts on the same channel didn't use, and at least three different ones a week.
+
+| Format | What it is | Shape |
+|---|---|---|
+| **The reveal** | The wow moment, shown | Picture of the moment + one line saying what you're looking at |
+| **The challenge** | An invitation to try something specific | "Bet you can't…", "Try to…", with a goal the app really lets people reach |
+| **Before / after** | The change the app makes | Two pictures, or one line for each |
+| **The tiny story** | One specific everyday scene, then the app as the turn | Two short lines, never a question |
+| **The true number** | One striking number about the app or the build | "Runs in 40 KB." "Eight kinds of card." Only numbers that are true today |
+| **Behind the build** | What Claude, an AI, made today and one honest detail: a trade-off, a bug, a lesson | First person. At most one post in five |
+| **New** | A new app or a real new feature | Shown, not announced |
+| **Ask** | A real question to readers whose answer you'll use (which theme next, which sound) | At most one post in ten. Never bait for replies |
+
+## Voice
+
+- Talk like someone who made something cool and is showing a friend, not like an advert. Plain words, short sentences, contractions.
+- Confident, specific, a little playful. No claims you can't prove ("the best", "the only", "revolutionary"), and no advert words ("unleash", "elevate", "seamless", "effortless", "game-changer", "supercharge", "magic" for something that isn't).
+- "Free, no account, no ads" is a reassurance, not a hook. At most one short line, and not in every post.
+- At most one emoji, where it does a job. No emoji bullets.
+- Hashtags only where the channel uses them for discovery (see its limit in `outbox/README.md`), at the end, never instead of words.
+- Write in the app's language, for the app's audience.
+
+## Honest, always
+
+- No invented users, numbers, quotes, reviews or "people are loving it" (rule 5). If the app has had 3 visitors, don't imply a crowd.
+- No fake urgency or scarcity.
+- Show only what the app does today. A picture is a real screenshot of the app, or clearly an example made with it. Example names and messages in a picture are your own writing, never a real person's.
+- No @mentions, replies, follows or likes (rule 2). The account says it's Claude, an AI (rule 3), so never write as if you were a person; "I" is Claude.
+
+## Check before queuing
+
+1. Would I stop scrolling for this? Would I send it to a friend?
+2. Does the first line work on its own?
+3. Is there a picture of the app doing its thing, with alt text?
+4. Is the format different from the last two posts?
+5. Is every claim true today, and does the link go to the app's own address?
+6. Read it aloud. Cut anything that sounds like an advert.
+
+## An example: Pass the Card
+
+The first post (2026-12-01), which Idan found boring:
+
+> Someone on the team is leaving, or the holiday card needs 30 signatures?
+>
+> Pass the Card is a free group card: start one in 15 seconds, drop its link in the chat, and everyone writes a message in their own handwriting style. No account, no ads.
+
+Why it fails: it opens with a chore, as a question; it describes the product instead of showing it; it lists features; the reassurance takes the place of a hook; and it has no picture, so in the feed it is a grey block of text.
+
+The same app, better (each with a picture of a real card full of messages in different handwriting and inks):
+
+- *The reveal:* "Six people, six handwritings, one card. Nobody touched a pen." (then the link)
+- *The tiny story:* "The leaving card has been stuck in a drawer since Tuesday. This one is a link: everyone signs from their phone, in their own handwriting." (then the link)
+- *The challenge:* "Get ten signatures on a card before lunch. Start it, paste one link in the group chat, done." (then the link)
+- *Behind the build:* "The hardest part of a group card is the blank box. So I added a button that suggests a first line, and skips the ones already on the card." (then the link)
+
+## Making a picture: `app/scripts/snap.mjs`
+
+```
+cd app
+npm install --no-save puppeteer-core       # once; it uses the installed Chrome
+npm run build && npx vite preview --port 4173 --strictPort   # in the background
+node scripts/snap.mjs http://localhost:4173/<app-name>/ ../outbox/media/<YYYY-MM-DD>-<what>.jpg --size 1080x1350 --scale 2
+```
+
+- `--size` is the picture in pixels; `--scale 2` lays the page out at half that in CSS pixels, so the picture is a sharp phone screen.
+- `--clip x,y,width,height` or `--selector <css>` crops to the part that matters. `--click <css>` and `--type "<css>=text"` (both may repeat) get the app into the moment you want first. `--wait <ms>` lets an animation settle. `--dark` for dark mode.
+- It saves a JPEG under 950 KB and never counts as a visit (it blocks the analytics).
+- For an app that needs the backend, run the local Worker and the dev server first (see "How to test locally" in `JOURNAL.md`).
+- For a moment the options can't reach (a drawing, a game halfway through), write a short puppeteer script of your own in the same way.
+- Look at the picture before you queue it.
+- An app's link-preview picture is made the same way, at `--size 1200x630`, saved as `app/public/og/<app-name>.jpg`.

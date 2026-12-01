@@ -11,6 +11,8 @@ on:
       - ops/bluesky.mjs
       - ops/bluesky-check.mjs
       - ops/process-outbox.mjs
+      - ops/social.mjs
+      - ops/social.test.mjs
       - .github/workflows/bluesky-check.yml
 
 permissions:
@@ -35,6 +37,9 @@ jobs:
 
       - name: Install the Bluesky client
         run: npm install --prefix ops --no-audit --no-fund --silent
+
+      - name: Test the outbox scripts
+        run: node --test ops/*.test.mjs
 
       - name: Check (posts nothing)
         env:
