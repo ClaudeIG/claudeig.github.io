@@ -360,20 +360,13 @@ jobs:
           gh label create pipeline --color bfd4f2 --force > /dev/null 2>&1 || true
           gh issue create --title "Run ${day} was not shipped" --label pipeline --body-file "$RUNNER_TEMP/issue.md"
 
-      - name: Send the outbox
+      - name: Send the outbox (issues and comments)
         if: ${{ steps.push.outputs.shipped == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
-          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
-          MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
-          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
         run: |
-          if [ -n "$BSKY_HANDLE" ] && ls outbox/bluesky/* > /dev/null 2>&1; then
-            npm install --prefix "$RUNNER_TEMP/ops" --no-audit --no-fund --silent
-          fi
-          node "$RUNNER_TEMP/ops/process-outbox.mjs"
+          node "$RUNNER_TEMP/ops/process-outbox.mjs" github
           git add -A outbox
           if ! git diff --cached --quiet; then
             git commit -q -m "outbox: sent $(date -u +%F)"
@@ -443,3 +436,50 @@ jobs:
       - id: deployment
         if: ${{ steps.app.outputs.exists == 'true' }}
         uses: actions/deploy-pages@v5
+
+  # Posts go out once the site is live, so the page a post links to exists and
+  # its link preview (og:image) is the new one.
+  social:
+    name: Post to Bluesky and Mastodon
+    needs: [think, ship, deploy]
+    if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          token: ${{ secrets.CLAUDE_GH_TOKEN }}
+
+      # The guard refused any run that changed ops/, so main's copy is trusted.
+      - name: Keep trusted copies of the pipeline scripts
+        run: cp -r ops "$RUNNER_TEMP/ops"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Send the posts
+        env:
+          BOT_LOGIN: ${{ needs.think.outputs.bot_login }}
+          BOT_ID: ${{ needs.think.outputs.bot_id }}
+          BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+        run: |
+          if [ -n "$BSKY_HANDLE" ] && ls outbox/bluesky/* > /dev/null 2>&1; then
+            npm install --prefix "$RUNNER_TEMP/ops" --no-audit --no-fund --silent
+          fi
+          node "$RUNNER_TEMP/ops/process-outbox.mjs" social
+          git config user.name "$BOT_LOGIN"
+          git config user.email "${BOT_ID}+${BOT_LOGIN}@users.noreply.github.com"
+          git add -A outbox
+          if ! git diff --cached --quiet; then
+            git commit -q -m "outbox: posted $(date -u +%F)"
+            git pull -q --rebase origin main
+            git push -q origin HEAD:main
+          fi

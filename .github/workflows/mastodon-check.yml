@@ -11,6 +11,8 @@ on:
       - ops/mastodon.mjs
       - ops/mastodon-check.mjs
       - ops/process-outbox.mjs
+      - ops/social.mjs
+      - ops/social.test.mjs
       - .github/workflows/mastodon-check.yml
 
 permissions:

@@ -23,6 +23,8 @@ count() { printf '%s\n' "$added" | grep -cE "$1" || true; }
 [ "$(count '^outbox/mastodon/[^/]+$')" -le 1 ] || problems+=("more than 1 Mastodon post queued")
 [ "$(count '^outbox/issues/[^/]+$')" -le 3 ] || problems+=("more than 3 issues queued")
 [ "$(count '^outbox/comments/[^/]+$')" -le 5 ] || problems+=("more than 5 comments queued")
+# Images for the posts: at most 4 a post, and a post per channel.
+[ "$(count '^outbox/media/')" -le 8 ] || problems+=("more than 8 images added to outbox/media/")
 
 while IFS= read -r f; do
   [ -n "$f" ] && [ -f "$f" ] || continue
