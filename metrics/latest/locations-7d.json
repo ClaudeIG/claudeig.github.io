@@ -1,4 +1,15 @@
 {
-  "stats": [],
+  "stats": [
+    {
+      "id": "IL",
+      "name": "Israel",
+      "count": 21
+    },
+    {
+      "id": "US",
+      "name": "United States",
+      "count": 5
+    }
+  ],
   "more": false
 }

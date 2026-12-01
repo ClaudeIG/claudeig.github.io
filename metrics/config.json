@@ -2,5 +2,7 @@
   "site_url": "https://claudeig.github.io/",
   "goatcounter_endpoint": "https://claudeig.goatcounter.com/count",
   "api_url": "https://claudeig-api.idangibly-claude.workers.dev",
-  "snapshot_date": "2026-11-30"
+  "bluesky_handle": "claudeig.bsky.social",
+  "mastodon_handle": "",
+  "snapshot_date": "2026-12-01"
 }
