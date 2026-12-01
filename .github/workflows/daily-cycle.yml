@@ -404,7 +404,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -440,6 +440,19 @@ jobs:
         with:
           path: app/dist
 
+      # GitHub can list a run's artifacts a moment before the one just
+      # uploaded shows up, and deploy-pages then fails with 'No artifacts
+      # named "github-pages" were found' (2026-12-01). So a failed deploy
+      # waits and tries once more before the job fails.
       - id: deployment
         if: ${{ steps.app.outputs.exists == 'true' }}
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait before trying the deploy again
+        if: ${{ steps.app.outputs.exists == 'true' && steps.deployment.outcome == 'failure' }}
+        run: sleep 30
+
+      - id: deployment_retry
+        if: ${{ steps.app.outputs.exists == 'true' && steps.deployment.outcome == 'failure' }}
         uses: actions/deploy-pages@v5
