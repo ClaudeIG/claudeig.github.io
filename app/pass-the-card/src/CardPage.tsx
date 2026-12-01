@@ -30,6 +30,7 @@ import {
   signUrl,
   signedCount,
 } from './lib';
+import { ideasFor } from './occasions';
 import { APP, ApiError, BASE, api, copyText, coreAction, store, toast, track } from './shared';
 
 interface Card {
@@ -300,6 +301,20 @@ function CardView({ initial, onDeleted }: { initial: Loaded; onDeleted: () => vo
     setFocus('body');
   }
 
+  // "Need an idea?": puts a ready message for this occasion in the writing box.
+  // It skips messages already on the card, and never replaces what someone typed.
+  const ideas = ideasFor(card.occasion).filter((idea) => !messages.some((m) => m.body.trim() === idea));
+  const canSuggest = !editing && ideas.length > 0 && (draft.body.trim() === '' || ideasFor(card.occasion).includes(draft.body));
+
+  function suggest(): void {
+    // Start anywhere in the list, so two signers don't get the same first idea.
+    const at = ideas.indexOf(draft.body);
+    const next = at < 0 ? Math.floor(Math.random() * ideas.length) : (at + 1) % ideas.length;
+    setDraft((d) => ({ ...d, body: ideas[next] }));
+    setFormError('');
+    if (at < 0) track('pass-the-card/idea-use');
+  }
+
   async function submitMessage(event: FormEvent): Promise<void> {
     event.preventDefault();
     if (busy) return;
@@ -506,6 +521,16 @@ function CardView({ initial, onDeleted }: { initial: Loaded; onDeleted: () => vo
             setDraft((d) => ({ ...d, body }));
           }}
         />
+        {canSuggest && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button id="idea" type="button" className="btn btn-sm rounded-full" onClick={suggest}>
+              {draft.body.trim() ? 'Another idea' : 'Need an idea?'}
+            </button>
+            {draft.body.trim() !== '' && (
+              <span className="text-sm text-base-content/70">Make it yours, and sign off however you like.</span>
+            )}
+          </div>
+        )}
         <div className="mt-1.5 flex justify-between gap-3 text-sm text-base-content/70">
           <span>Everyone with the link can read it.</span>
           <span className="whitespace-nowrap tabular-nums">

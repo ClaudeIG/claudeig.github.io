@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CardApp } from './CardPage';
+import { ideasFor } from './occasions';
 
 const ID = 'Ab3dEf6hIj9lMn2p';
 const KEY = 'k'.repeat(24);
@@ -111,6 +112,29 @@ describe('the card page', () => {
     expect(app.querySelector('.organiser')).toBeNull();
     expect(app.querySelector('#body')).not.toBeNull();
     expect(calls[0]).toMatchObject({ method: 'GET', path: `/cards/${ID}`, auth: null });
+  });
+
+  it('offers a signer ideas for the occasion, and never replaces what they typed', async () => {
+    mockApi();
+    const app = await open(`#${ID}`);
+    const box = app.querySelector('#body') as HTMLTextAreaElement;
+    const idea = () => app.querySelector('#idea') as HTMLButtonElement | null;
+    expect(idea()?.textContent).toBe('Need an idea?');
+    idea()?.click();
+    await vi.waitFor(() => expect(box.value).not.toBe(''));
+    const firstIdea = box.value;
+    expect(ideasFor('farewell')).toContain(firstIdea);
+    expect(idea()?.textContent).toBe('Another idea');
+    idea()?.click();
+    await vi.waitFor(() => expect(box.value).not.toBe(firstIdea));
+    expect(ideasFor('farewell')).toContain(box.value);
+    // Counted once per card view, however many ideas were tried.
+    expect(events.filter((e) => e === 'pass-the-card/idea-use')).toHaveLength(1);
+    // Once the signer writes their own words, the button goes away.
+    type(box, 'My own words');
+    await vi.waitFor(() => expect(idea()).toBeNull());
+    type(box, '');
+    await vi.waitFor(() => expect(idea()).not.toBeNull());
   });
 
   it('signs the card, remembers the edit key and counts the core action once', async () => {

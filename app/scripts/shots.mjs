@@ -101,6 +101,26 @@ await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }
 await page.goto(`${site}/pass-the-card/`, { waitUntil: 'networkidle0' });
 await page.screenshot({ path: `${out}/14-home-phone-dark.png`, fullPage: true });
 
+// An occasion page (pass-the-card/src/OccasionPage.tsx) on a phone, in dark mode and on a desktop.
+page = await newPage(recipient);
+await page.goto(`${site}/pass-the-card/retirement-card/`, { waitUntil: 'networkidle0' });
+await page.screenshot({ path: `${out}/15-occasion-phone.png`, fullPage: true });
+await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+await page.goto(`${site}/pass-the-card/holiday-card/`, { waitUntil: 'networkidle0' });
+await page.screenshot({ path: `${out}/16-occasion-phone-dark.png`, fullPage: true });
+page = await newPage(recipient, 1200, 800);
+await page.goto(`${site}/pass-the-card/farewell-card/`, { waitUntil: 'networkidle0' });
+await page.screenshot({ path: `${out}/17-occasion-desktop.png`, fullPage: true });
+
+// A signer who asks for an idea: the writing box fills with a message for the card's occasion.
+const stuck = await browser.createBrowserContext();
+page = await newPage(stuck);
+await page.goto(link, { waitUntil: 'networkidle0' });
+await page.waitForSelector('#idea');
+await page.click('#idea');
+await page.waitForFunction(() => document.querySelector('#body').value !== '');
+await (await page.$('.sign')).screenshot({ path: `${out}/18-signer-idea.png` });
+
 await browser.close();
 console.log(errors.length ? `Page errors:\n${errors.join('\n')}` : 'No page errors.');
 console.log(`Card link: ${link}`);

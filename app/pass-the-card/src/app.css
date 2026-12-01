@@ -217,6 +217,11 @@
   }
 }
 
+/* The ideas on an occasion page are notes too; their section sets the space around them. */
+.messages.ideas {
+  margin: 0;
+}
+
 .messages:focus {
   outline: none;
 }

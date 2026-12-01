@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLORS, COVERS, FONTS, OCCASIONS, countChars, errorText, known, manageUrl, occasionOf, openUrl, parseHash, signUrl, signedCount } from './lib';
+import { OCCASION_PAGES, ideasFor, occasionPage } from './occasions';
 // The site and the Worker must agree on the allowed values.
 // @ts-expect-error plain JavaScript module without types
 import * as server from '../../../backend/src/api.js';
@@ -67,5 +68,33 @@ describe('text helpers', () => {
   it('has a friendly sentence for every error, known or not', () => {
     expect(errorText('locked')).toMatch(/closed/);
     expect(errorText('something-new')).toBe(errorText('unavailable'));
+  });
+});
+
+describe('the occasion pages', () => {
+  it('each start a known occasion, at an address of their own', () => {
+    const ids = OCCASIONS.map((o) => o.id) as string[];
+    for (const page of OCCASION_PAGES) {
+      expect(ids, page.slug).toContain(page.id);
+      expect(page.slug).toMatch(/^[a-z]+(-[a-z]+)*-card$/);
+      expect(occasionPage(page.slug)).toBe(page);
+    }
+    expect(new Set(OCCASION_PAGES.map((p) => p.slug)).size).toBe(OCCASION_PAGES.length);
+    expect(new Set(OCCASION_PAGES.map((p) => p.id)).size).toBe(OCCASION_PAGES.length);
+    expect(() => occasionPage('nope')).toThrow();
+  });
+
+  it('offer ideas that fit a message, with no repeats', () => {
+    const all = OCCASION_PAGES.flatMap((p) => p.ideas);
+    expect(new Set(all).size).toBe(all.length);
+    for (const page of OCCASION_PAGES) {
+      expect(page.ideas.length, page.slug).toBeGreaterThanOrEqual(6);
+      for (const idea of page.ideas) {
+        expect(idea).toBe(idea.trim());
+        expect(countChars(idea)).toBeLessThanOrEqual(120);
+      }
+      expect(ideasFor(page.id)).toBe(page.ideas);
+    }
+    expect(ideasFor('other')).toEqual([]);
   });
 });

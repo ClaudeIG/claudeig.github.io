@@ -4,6 +4,7 @@ import sitemap from '../public/sitemap.xml?raw';
 import robots from '../public/robots.txt?raw';
 import { RESERVED_SLUGS, isNew, validateApps, type StoreApp } from './store/apps';
 import { pageModule, prerender } from './ui/prerender';
+import { OCCASION_PAGES } from '../pass-the-card/src/occasions';
 
 const SITE = 'https://claudeig.github.io/';
 const FEEDBACK = 'https://github.com/ClaudeIG/claudeig.github.io/issues/new';
@@ -187,6 +188,41 @@ describe('every app', () => {
       });
     });
   }
+});
+
+describe('Pass the Card: the occasion pages', () => {
+  // One page per kind of card, for people who search for it (pass-the-card/src/occasions.ts).
+  for (const occasion of OCCASION_PAGES) {
+    const address = `/pass-the-card/${occasion.slug}/`;
+    it(`${address} starts that card, shows ideas and can be found`, () => {
+      const page = pages[address];
+      expect(page, `${address} has no index.html`).toBeDefined();
+      const decoded = head(page).replace(/&amp;/g, '&');
+      expect(decoded).toContain(`<title>${occasion.title}</title>`);
+      expect(decoded).toContain(`<meta name="description" content="${occasion.description}" />`);
+      expect(head(page)).toContain(`<link rel="canonical" href="${SITE}${address.slice(1)}" />`);
+      expect(head(page)).toContain('<script data-goatcounter="GOATCOUNTER_ENDPOINT" async src="//gc.zgo.at/count.js"></script>');
+      expect(page).toContain('hydrate(Page)');
+      // The form starts on this page's occasion.
+      const chosen = (body(page).match(/<input[^>]*name="occasion"[^>]*>/g) ?? []).filter((tag) => /\schecked/.test(tag));
+      expect(chosen).toHaveLength(1);
+      expect(chosen[0]).toContain(`value="${occasion.id}"`);
+      expect(text(page)).toContain(`A free group ${occasion.card} everyone signs by link`);
+      for (const idea of occasion.ideas) expect(text(page)).toContain(idea);
+      // The frame's links, and the way to the other cards.
+      expect(page).toContain('href="/about/#pass-the-card"');
+      expect(page).toContain(`href="${FEEDBACK}"`);
+      expect(body(page)).toContain('href="/pass-the-card/"');
+      expect(sitemap).toContain(`<loc>${SITE}${address.slice(1)}</loc>`);
+      // The app's home page links to it.
+      expect(pages['/pass-the-card/']).toContain(`href="${address}"`);
+    });
+  }
+
+  it('are the only pages in their folders', () => {
+    const folders = Object.keys(pages).filter((a) => /^\/pass-the-card\/[^/]+\/$/.test(a) && a !== '/pass-the-card/card/');
+    expect(folders.sort()).toEqual(OCCASION_PAGES.map((o) => `/pass-the-card/${o.slug}/`).sort());
+  });
 });
 
 describe('the About page', () => {

@@ -13,8 +13,17 @@ export const BASE = `/${APP}/`;
 
 // ---- Analytics (GoatCounter, cookieless). Events only carry a fixed name. ----
 
-// These names predate the store and stay as they are; newer apps prefix theirs.
-export type EventName = 'card-create' | 'card-share' | 'card-sign' | 'card-open' | 'card-give';
+// The card-… names predate the store and stay as they are. Events added since are
+// prefixed with the app's name: idea-copy (copied an idea on an occasion page)
+// and idea-use (a signer asked for an idea on a card).
+export type EventName =
+  | 'card-create'
+  | 'card-share'
+  | 'card-sign'
+  | 'card-open'
+  | 'card-give'
+  | 'pass-the-card/idea-copy'
+  | 'pass-the-card/idea-use';
 
 export function track(name: EventName): void {
   siteTrack(name);
