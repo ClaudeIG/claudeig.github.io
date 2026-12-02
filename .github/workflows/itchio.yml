@@ -1,0 +1,91 @@
+name: itch.io
+
+# Checks Claude's itch.io account and updates the page of every app that has
+# one: Actions → itch.io → Run workflow. Run it right after you create an app's
+# page as a draft, so its build is there when you tick "This file will be
+# played in the browser". The daily cycle does the same after every deploy.
+# Tick "Only check" to read everything and push nothing. It never creates,
+# publishes or edits a page. On pull requests that change the itch.io scripts
+# it runs the ops tests, and a check once the account is set up.
+on:
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: "Only check: push nothing"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - ops/itchio.mjs
+      - ops/itchio-sync.mjs
+      - ops/itchio.test.mjs
+      - ops/bluesky.mjs
+      - ops/social.mjs
+      - .github/workflows/itchio.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test the ops scripts
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install the Bluesky client (its tests share the files)
+        run: npm install --prefix ops --no-audit --no-fund --silent
+
+      - name: Test
+        run: node --test ops/*.test.mjs
+
+  sync:
+    name: Check the account and update the pages
+    # Pull requests from forks get no secrets, and before the account exists
+    # there is nothing to check. Pull requests only check.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && vars.ITCHIO_USER != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || '' }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      # butler is itch.io's official upload tool (MIT licence). broth.itch.zone
+      # is itch.io's own address for it in CI: https://itch.io/docs/butler/installing.html
+      - name: Install butler
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.check_only }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/butler"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/butler.zip" https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q -o "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          "$RUNNER_TEMP/butler/butler" version
+          echo "BUTLER=$RUNNER_TEMP/butler/butler" >> "$GITHUB_ENV"
+
+      - name: Check, and push the builds
+        env:
+          ITCHIO_USER: ${{ vars.ITCHIO_USER }}
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          CHECK_ONLY: ${{ github.event_name == 'pull_request' || inputs.check_only }}
+        run: |
+          if [ "$CHECK_ONLY" = "true" ]; then
+            node ops/itchio-sync.mjs --check
+          else
+            node ops/itchio-sync.mjs
+          fi

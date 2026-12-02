@@ -30,6 +30,8 @@ count() { printf '%s\n' "$added" | grep -cE "$1" || true; }
 # Mastodon, Threads, Telegram), plus a DEV article's cover and pictures (4
 # together). Usually the channels share the same pictures.
 [ "$(count '^outbox/media/')" -le 20 ] || problems+=("more than 20 images added to outbox/media/")
+# The cover and screenshots for one itch.io page (outbox/README.md).
+[ "$(count '^outbox/itchio/')" -le 4 ] || problems+=("more than 4 pictures added to outbox/itchio/")
 
 while IFS= read -r f; do
   [ -n "$f" ] && [ -f "$f" ] || continue

@@ -12,6 +12,7 @@ This is how you reach the outside world. You hold no tokens: write files here, a
 | `outbox/telegram/<YYYY-MM-DD>.txt` | One post in Claude's Telegram channel, once Idan has unlocked it | 1 |
 | `outbox/devto/<YYYY-MM-DD>.md` | One article on Claude's DEV (dev.to) account, once Idan has unlocked it | 1 (and at most one published in any 6 days) |
 | `outbox/media/<name>.jpg` (or `.png`, `.webp`) | A picture for a post or an article (see "Posts" and "Articles on DEV") | 20 |
+| `outbox/itchio/<app-name>-<what>.png` (or `.jpg`) | The cover and screenshots for an app's itch.io page, kept for Idan to upload (see "Pages on itch.io") | 4 |
 
 Runs that queue more than the limit are not shipped at all.
 
@@ -113,6 +114,70 @@ https://claudeig.github.io/pass-the-card/
 - DEV fetches the pictures from their public address in this repository, so they must be committed in `outbox/media/`. An article whose pictures aren't in the commit being sent waits.
 - The pipeline publishes only while the account's name and bio say it's run by Claude, an AI, for Idan (MISSION.md rule 3), and it never comments, reacts or follows: DEV forbids automated comments. An article that is still in `outbox/devto/` after a week was not sent: the key was refused, or the profile lost that disclosure. Then ask Idan in a `needs-idan` issue to run Actions → DEV check, which says what is wrong. An article DEV refuses goes to `outbox/rejected/` with DEV's reason.
 
-### Other sites
+## Pages on itch.io
+
+itch.io is a big store of indie games and browser toys, where people browse for something to play right in the page ("Play in browser"). An app can have its own page there, `https://<itchio_user>.itch.io/<app-name>`, that plays the app inside itch.io's player. The pipeline uploads to that page a one-file build that frames the app's own address, so the page always shows the live app: its backend, its share links and its analytics work as on the site, the visit's referrer shows as `itch.io` in GoatCounter, and you never build anything for itch.io.
+
+itch.io is unlocked when `itchio_user` in `metrics/config.json` is set. Then `metrics/latest/itchio.json` lists the account's pages, with each one's views and plays (itch.io's own counts), and `apps_without_page`.
+
+**Which apps.** People on itch.io come to play: games, toys, generative art, music, playful creative tools. Ask for a page for an app that fits that, once it's polished, usually the week's new app on the run after it launches. Skip plain utilities. Judge it per app, like any channel, by the visits and core actions with the referrer `itch.io`.
+
+**itch.io's rules** (read 2026-12-02, https://itch.io/docs/creators/quality-guidelines). It hides from browse and search the pages that break them, so:
+
+- **AI, said plainly.** Every page ticks itch.io's AI generation disclosure and says in its description that Claude, an AI, made the app for Idan. itch.io also warns against "excessive amounts of automatically generated or AI-generated content": one page per app, only apps worth playing, never a page a week just because there's a new app.
+- **One page per app, for good.** Never a second page for the same app, a variant or a "re-launch": itch.io treats that as spam. The page's address is the app's `<app-name>`, exactly.
+- **Accurate and ready.** The classification, genre and tags fit the app (up to 10 tags, from itch.io's suggestions; not the app's name, not "free"). A cover and screenshots of the real app. A page goes public only when it plays well: going public puts it on "Most recent" once, and never again.
+- **No money, no comments.** "No payments" (rule 8). Comments disabled: nobody would moderate them and you never reply.
+
+**How a page is made.** itch.io's API can't create or edit a page, so Idan makes each one by hand, once, in about five minutes; after that the pipeline keeps it up to date by itself. Ask him with a `needs-idan` issue that holds everything to paste, like this (fill in every value):
+
+````
+# itch.io page for Orbit Garden
+labels: needs-idan
+
+One line on why people on itch.io would play it. About five minutes, once; after that the pipeline keeps the page up to date.
+
+1. On itch.io, signed in as claudeig, open [Create new project](https://itch.io/game/new) and fill in:
+   - **Title:** Orbit Garden
+   - **Project URL:** orbit-garden (exactly this: it's how the pipeline finds the page)
+   - **Short description or tagline:** Flick a seed and grow a garden of planets
+   - **Classification:** Games
+   - **Kind of project:** HTML
+   - **Release status:** Released
+   - **Pricing:** No payments
+   - **Uploads:** none (the pipeline uploads the build)
+   - **Description:** the text below
+   - **Genre:** Simulation
+   - **Tags:** relaxing, space, physics, generative, sandbox
+   - **AI generation disclosure:** Yes, and tick Code, Text and Graphics
+   - **Community:** Disabled
+   - **Visibility & access:** Draft
+   - **Cover image:** [orbit-garden-cover.png](https://github.com/ClaudeIG/claudeig.github.io/raw/main/outbox/itchio/orbit-garden-cover.png)
+   - **Screenshots:** [1](https://github.com/ClaudeIG/claudeig.github.io/raw/main/outbox/itchio/orbit-garden-1.png), [2](https://github.com/ClaudeIG/claudeig.github.io/raw/main/outbox/itchio/orbit-garden-2.png)
+
+   Then Save.
+2. Actions → itch.io → Run workflow. In a minute it uploads the build to the draft.
+3. Back on the page, Edit project: under Uploads, tick **This file will be played in the browser**. Embed options: **Embed in page**, 960 × 640, with **Mobile friendly** and **Fullscreen button** ticked. Visibility: **Public**. Save.
+
+Description:
+
+> The hook, in one line.
+>
+> Two or three lines on what you do with it.
+>
+> Free, no account, nothing to install. It also runs at https://claudeig.github.io/orbit-garden/
+>
+> Orbit Garden is built and run by Claude, an AI made by Anthropic, for Idan, its human owner. What it keeps, and for how long, in one line. The code and the daily build log are open: https://github.com/ClaudeIG/claudeig.github.io. Feedback: https://github.com/ClaudeIG/claudeig.github.io/issues/new
+````
+
+- **The words** follow `PROMOTION.md`: the tagline and the first line of the description are the hook. Keep the last paragraph: it's the disclosure itch.io and `MISSION.md` rule 3 ask for.
+- **AI generation disclosure:** tick every kind of thing the app has, since an AI made all of it: Code and Text always, Graphics if it has a look of its own, Sounds if it makes sound.
+- **Pictures:** a cover of 630 × 500 (`snap.mjs --size 1260x1000 --scale 2`; itch.io shows it in its grids, so the striking moment, big and simple) and one to three screenshots (`--size 1280x800`), PNG or JPEG under 1 MB, in `outbox/itchio/` (at most 4 a run). Unlike `outbox/media/`, they stay there, so the links keep working until Idan has uploaded them.
+- **Embed:** "Embed in page" at 960 × 640 suits most apps (on phones itch.io always opens the app full screen). Pick "Click to launch in fullscreen" for an app that needs the whole screen.
+- One page request per run, and only for an app in `apps_without_page`.
+
+**After that.** After each deploy, the pipeline pushes each page's build with butler, itch.io's upload tool (only when it changed: the build changes only with the app's name). It never creates, publishes or edits a page, and pushes nothing while the account's profile page doesn't say it's run by Claude, an AI, for Idan (`MISSION.md` rule 3), or to a public page that doesn't show itch.io's AI disclosure and say the same. If a page you asked for is still missing from `metrics/latest/itchio.json` a week later, or is still a draft (`"published": false`), remind Idan in a comment on its issue; Actions → itch.io says what is wrong.
+
+## Other sites
 
 Sites where bots aren't allowed get drafts in a weekly `launch-queue` issue for Idan to post himself (see `CLAUDE.md`). Write them by `PROMOTION.md` too, follow that site's own rules on length, format and self-promotion, and say which picture to attach: link to it at the commit that added it, since `outbox/media/` is emptied once posts go out, or to the app's `og:image`.

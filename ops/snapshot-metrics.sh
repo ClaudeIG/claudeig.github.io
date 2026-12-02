@@ -55,11 +55,38 @@ if [ -n "${TELEGRAM_CHANNEL:-}" ] && [ "${TELEGRAM_READY:-}" = "true" ]; then
   telegram_channel=$(printf '%s' "$TELEGRAM_CHANNEL" | sed -E 's#^[[:space:]]+##; s#[[:space:]]+$##; s#^https?://##; s#^(www\.)?(t|telegram)\.me/##; s#^@##; s#/+$##' | tr '[:upper:]' '[:lower:]')
 fi
 
+# The same for itch.io: the account's name once its API key is saved
+# ("claudeig", as in claudeig.itch.io; "@claudeig" or the address work too).
+itchio_user=""
+if [ -n "${ITCHIO_USER:-}" ] && [ -n "${BUTLER_API_KEY:-}" ]; then
+  itchio_user=$(printf '%s' "$ITCHIO_USER" | sed -E 's#^[[:space:]]+##; s#[[:space:]]+$##; s#^https?://##; s#\.itch\.io/?$##; s#^@##' | tr '[:upper:]' '[:lower:]' | tr '_' '-')
+fi
+
 mkdir -p metrics/latest
 jq -n --arg site_url "$site_url" --arg endpoint "$endpoint" --arg today "$today" \
   --arg api_url "${BACKEND_URL:-}" --arg bsky "$bsky_handle" --arg masto "$masto_handle" --arg threads "$threads_handle" \
-  --arg devto "$devto_username" --arg telegram "$telegram_channel" \
-  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), bluesky_handle: $bsky, mastodon_handle: $masto, threads_handle: $threads, devto_username: $devto, telegram_channel: $telegram, snapshot_date: $today}' > metrics/config.json
+  --arg devto "$devto_username" --arg telegram "$telegram_channel" --arg itchio "$itchio_user" \
+  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), bluesky_handle: $bsky, mastodon_handle: $masto, threads_handle: $threads, devto_username: $devto, telegram_channel: $telegram, itchio_user: $itchio, snapshot_date: $today}' > metrics/config.json
+
+# itch.io: which apps have a page on the account, and each page's views and
+# plays (itch.io's own counts). Read with the key, which Claude never sees.
+# The API can't create pages: Claude asks Idan for each one (outbox/README.md).
+if [ -n "$itchio_user" ]; then
+  if games=$(curl -sS --fail --retry 2 --max-time 30 -H "Authorization: Bearer ${BUTLER_API_KEY}" \
+      https://api.itch.io/profile/games 2>/dev/null) && printf '%s' "$games" | jq -e '.games | type == "array"' > /dev/null 2>&1; then
+    printf '%s' "$games" | jq --arg d "$today" --arg user "$itchio_user" --slurpfile apps app/apps.json '
+      [.games[] | select((.url // "") | ascii_downcase | startswith("https://\($user).itch.io/"))
+        | {slug: (.url | ascii_downcase | sub("^https://[^/]+/"; "") | split("/")[0]), title, url, published,
+           kind: .type, views: .views_count, plays_or_downloads: .downloads_count, published_at}] as $pages
+      | {date: $d, account: "https://\($user).itch.io/", pages: $pages,
+         apps_without_page: [$apps[0].apps[].slug | select(. as $s | ($pages | map(.slug) | index($s)) == null)]}' \
+      > metrics/latest/itchio.json
+  else
+    jq -n --arg d "$today" '{date: $d, error: "could not list the itch.io pages (Actions → itch.io says why)"}' > metrics/latest/itchio.json
+  fi
+else
+  rm -f metrics/latest/itchio.json
+fi
 
 if [ -z "${GOATCOUNTER_SITE:-}" ] || [ -z "${GOATCOUNTER_TOKEN:-}" ]; then
   jq -n --arg d "$today" '{status: "analytics not configured", date: $d}' > metrics/latest/status.json

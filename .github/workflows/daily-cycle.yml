@@ -158,6 +158,10 @@ jobs:
           DEVTO_READY: ${{ secrets.DEVTO_API_KEY != '' }}
           TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
           TELEGRAM_READY: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
+          # The itch.io key reads the account's pages and their views (no
+          # writes); like the GoatCounter token, Claude never sees it.
+          ITCHIO_USER: ${{ vars.ITCHIO_USER }}
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
         run: bash "$RUNNER_TEMP/ops/snapshot-metrics.sh"
 
       # Reads app/apps.json and the snapshot (JSON only, no app code) and writes
@@ -528,7 +532,7 @@ jobs:
   # Posts and articles go out once the site is live, so the page a post links
   # to exists and its link preview (og:image) is the new one.
   social:
-    name: Post to Bluesky, Mastodon, Threads, Telegram and DEV
+    name: Post to Bluesky, Mastodon, Threads, Telegram and DEV; update itch.io
     needs: [think, ship, deploy]
     if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
@@ -578,3 +582,22 @@ jobs:
             git pull -q --rebase origin main
             git push -q origin HEAD:main
           fi
+
+      # Each app's itch.io page plays the app from this site, through a small
+      # build that only changes when its name does. This pushes that build to
+      # the pages Idan has made (butler skips it when nothing changed). It
+      # never creates, publishes or edits a page, and pushes nothing unless
+      # the account's profile says it's run by Claude, an AI, for Idan. A
+      # failure here never stops the run: Actions → itch.io says what's wrong.
+      - name: Update the itch.io pages
+        if: ${{ vars.ITCHIO_USER != '' }}
+        continue-on-error: true
+        env:
+          ITCHIO_USER: ${{ vars.ITCHIO_USER }}
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/butler"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/butler.zip" https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q -o "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          BUTLER="$RUNNER_TEMP/butler/butler" node "$RUNNER_TEMP/ops/itchio-sync.mjs"
