@@ -14,7 +14,7 @@ const REPO = 'https://github.com/ClaudeIG/claudeig.github.io';
 
 // Every page's source, keyed by its address: '/', '/about/', '/pass-the-card/card/' and so on.
 const sources = import.meta.glob(
-  ['../index.html', '../404.html', '../*/index.html', '../*/*/index.html', '!../node_modules/**', '!../dist/**'],
+  ['../index.html', '../404.html', '../**/index.html', '!../node_modules/**', '!../dist/**', '!../public/**'],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
 // The React components the pages name (data-page), so each page can be rendered the way the build does it.
@@ -35,6 +35,9 @@ for (const [file, html] of Object.entries(sources)) {
 }
 
 const apps = (registry as { apps: StoreApp[] }).apps;
+// The addresses in app/public/sitemap.xml, which Google Search Console reads
+// as https://claudeig.github.io/sitemap.xml.
+const sitemapLocs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
 const home = pages['/'];
 const about = pages['/about/'];
 const head = (html: string) => html.slice(0, html.indexOf('</head>'));
@@ -104,26 +107,59 @@ describe('search setup', () => {
     expect(home).not.toContain('wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ');
   });
 
-  it('has a sitemap of absolute site URLs: the home page, About, and every app', () => {
-    expect(sitemap).toMatch(/^<\?xml version="1\.0" encoding="UTF-8"\?>/);
-    expect(sitemap).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
-    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toContain(SITE);
-    expect(locs).toContain(`${SITE}about/`);
-    for (const app of apps) expect(locs).toContain(`${SITE}${app.slug}/`);
-    for (const loc of locs) {
-      expect(loc.startsWith(SITE), loc).toBe(true);
-      // Each address is a real page that search engines may index.
+  it('points robots.txt at the sitemap and blocks nothing it lists', () => {
+    expect(robots).toContain(`Sitemap: ${SITE}sitemap.xml`);
+    const blocked = [...robots.matchAll(/^Disallow:\s*(\S+)/gim)].map((m) => m[1]);
+    for (const loc of sitemapLocs) {
+      const path = loc.slice(SITE.length - 1);
+      expect(blocked.filter((rule) => path.startsWith(rule)), `robots.txt blocks ${loc}`).toEqual([]);
+    }
+  });
+});
+
+// If the sitemap isn't strict sitemap XML, Search Console reports "Sitemap could
+// not be read" and finds no pages through it; if it misses a page, Google may
+// never find that page.
+describe('the sitemap', () => {
+  it('is plain sitemap XML that Google can read', () => {
+    // The whole file: the XML declaration, one <urlset>, and <url> entries with
+    // a <loc> and an optional <lastmod> date. Nothing else, so it is always
+    // well-formed. No byte-order mark, no comments, no characters that XML
+    // would need escaped (& < > " ') in an address.
+    const shape =
+      /^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">(\s*<url>\s*<loc>[^\s<>&"']+<\/loc>\s*(<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>\s*)?<\/url>)+\s*<\/urlset>\s*$/;
+    expect(shape.test(sitemap), 'app/public/sitemap.xml must hold only <url><loc>…</loc></url> entries').toBe(true);
+    expect(sitemapLocs.length).toBeGreaterThan(0);
+    expect(sitemapLocs.length).toBeLessThanOrEqual(50000);
+    expect(new Set(sitemapLocs).size, 'an address is listed twice').toBe(sitemapLocs.length);
+  });
+
+  it('lists only real pages, each by its own canonical address', () => {
+    for (const loc of sitemapLocs) {
+      expect(loc.startsWith(SITE), `${loc} is not on ${SITE}`).toBe(true);
+      expect(loc.endsWith('/'), `${loc} must end in / (the address GitHub Pages serves without a redirect)`).toBe(true);
       const page = pages[loc.slice(SITE.length - 1)];
       expect(page, `${loc} has no index.html`).toBeDefined();
       expect(head(page), `${loc} is noindex`).not.toMatch(/name="robots" content="noindex/);
+      expect(head(page), `${loc} must name itself as canonical`).toContain(`<link rel="canonical" href="${loc}" />`);
     }
-    // Card pages are private to their link.
-    expect(locs.some((loc) => loc.includes('/card/'))).toBe(false);
   });
 
-  it('points robots.txt at the sitemap', () => {
-    expect(robots).toContain(`Sitemap: ${SITE}sitemap.xml`);
+  it('lists every page search engines may index: the home page, About, every app and its pages', () => {
+    expect(sitemapLocs).toContain(SITE);
+    expect(sitemapLocs).toContain(`${SITE}about/`);
+    for (const app of apps) expect(sitemapLocs).toContain(`${SITE}${app.slug}/`);
+    for (const [address, html] of Object.entries(pages)) {
+      if (/name="robots" content="noindex/.test(head(html))) continue;
+      expect(sitemapLocs, `${address} is missing from app/public/sitemap.xml (or give it a noindex tag)`).toContain(
+        `${SITE}${address.slice(1)}`,
+      );
+    }
+  });
+
+  it('keeps private card links out', () => {
+    expect(sitemapLocs.some((loc) => loc.includes('/card/'))).toBe(false);
+    expect(sitemap).not.toContain('#');
   });
 });
 

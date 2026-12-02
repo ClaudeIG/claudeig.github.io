@@ -13,6 +13,9 @@ build_app() {
   [ -f app/package-lock.json ] || { echo "app/package-lock.json is missing (npm ci needs it)"; return 1; }
   (cd app && npm ci --no-audit --no-fund && npm run build && npm run --if-present test) || return 1
   [ -f app/dist/index.html ] || { echo "The build did not produce app/dist/index.html"; return 1; }
+  # Google Search Console reads these two; without them it finds no pages.
+  [ -s app/dist/sitemap.xml ] || { echo "The build did not produce app/dist/sitemap.xml"; return 1; }
+  [ -s app/dist/robots.txt ] || { echo "The build did not produce app/dist/robots.txt"; return 1; }
 }
 
 build_backend() {
