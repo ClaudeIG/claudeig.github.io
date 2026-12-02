@@ -67,6 +67,8 @@ jobs:
     name: Daily cycle
     needs: request
     permissions:
+      # actions: read lets the cycle's first job look up today's runs.
+      actions: read
       contents: read
       issues: write
       pages: write
