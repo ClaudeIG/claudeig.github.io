@@ -8,6 +8,7 @@ import {
   CopyIcon,
   GiftIcon,
   LockIcon,
+  MailIcon,
   PageShell,
   PenIcon,
   PrinterIcon,
@@ -15,6 +16,7 @@ import {
   UnlockIcon,
 } from '../../src/ui';
 import { Cover } from './Cover';
+import { Envelope } from './Envelope';
 import {
   COLORS,
   FONTS,
@@ -203,7 +205,8 @@ function CardView({ initial, onDeleted }: { initial: Loaded; onDeleted: () => vo
   useEffect(() => {
     if (!focus) return;
     const el = document.getElementById(focus);
-    el?.focus();
+    // The opened card's cover stays in view; a screen reader still starts at the messages.
+    el?.focus({ preventScroll: focus === 'messages' });
     if (focus === 'body') el?.scrollIntoView?.({ block: 'center' });
     setFocus(null);
   }, [focus]);
@@ -406,6 +409,10 @@ function CardView({ initial, onDeleted }: { initial: Loaded; onDeleted: () => vo
           <GiftIcon className="size-4" />
           Copy the recipient's link
         </button>
+        <a className="btn btn-sm rounded-full" href={openUrl(location.origin, card.id)} target="_blank" rel="noopener">
+          <MailIcon className="size-4" />
+          See what they'll get
+        </a>
         <button className="btn btn-sm rounded-full" type="button" onClick={() => window.print()}>
           <PrinterIcon className="size-4" />
           Print
@@ -430,32 +437,39 @@ function CardView({ initial, onDeleted }: { initial: Loaded; onDeleted: () => vo
     </section>
   );
 
+  // The recipient's link starts with the card sealed in an envelope (Envelope.tsx).
+  if (waiting) {
+    return (
+      <div className="view-open">
+        <Envelope
+          cover={card.cover}
+          emoji={occasionOf(card.occasion).emoji}
+          title={card.title}
+          heading="A card for you"
+          sub={messages.length > 0 ? `${signedCount(messages.length)} inside.` : undefined}
+          button="Open your card"
+          onOpen={() => {
+            // An organiser previewing the recipient's link isn't the recipient.
+            if (!canManage) track('card-open');
+          }}
+          onDone={() => {
+            setOpened(true);
+            setFocus('messages');
+          }}
+        />
+      </div>
+    );
+  }
+
   const cover = (
     <section className="mt-8" aria-label="The card">
-      <Cover cover={card.cover} emoji={occasionOf(card.occasion).emoji} closed={waiting}>
+      <Cover cover={card.cover} emoji={occasionOf(card.occasion).emoji}>
         <h1 className="cover-title">{card.title}</h1>
         {card.note && view === 'sign' && <p className="cover-note">{card.note}</p>}
-        {waiting && (
-          <p className="mt-6">
-            <button
-              className="btn btn-neutral btn-lg rounded-full px-8"
-              type="button"
-              onClick={() => {
-                setOpened(true);
-                setFocus('messages');
-                track('card-open');
-              }}
-            >
-              Open your card
-            </button>
-          </p>
-        )}
         <p className="cover-count">
-          {waiting && messages.length > 0
-            ? `${signedCount(messages.length)} inside`
-            : card.locked && view === 'sign'
-              ? `${signedCount(messages.length)}, closed for signing`
-              : signedCount(messages.length)}
+          {card.locked && view === 'sign'
+            ? `${signedCount(messages.length)}, closed for signing`
+            : signedCount(messages.length)}
         </p>
       </Cover>
     </section>
@@ -642,8 +656,6 @@ function CardView({ initial, onDeleted }: { initial: Loaded; onDeleted: () => vo
     <div className={view === 'open' ? 'view-open' : 'view-sign'}>
       {organiser}
       {cover}
-      {!waiting && (
-        <>
           {list}
           {view === 'sign' &&
             (card.locked && !editing ? (
@@ -665,8 +677,6 @@ function CardView({ initial, onDeleted }: { initial: Loaded; onDeleted: () => vo
               .
             </span>
           </p>
-        </>
-      )}
     </div>
   );
 }

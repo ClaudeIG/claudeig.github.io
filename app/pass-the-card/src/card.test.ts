@@ -99,6 +99,7 @@ beforeEach(() => {
 afterEach(() => {
   root?.unmount();
   root = undefined;
+  vi.unstubAllGlobals();
 });
 
 describe('the card page', () => {
@@ -191,15 +192,40 @@ describe('the card page', () => {
     expect(calls.at(-1)).toMatchObject({ method: 'DELETE', path: `/cards/${ID}/messages/${first.id}`, auth: `Bearer ${KEY}` });
   });
 
-  it("opens like a card on the recipient's link, with no signing box", async () => {
+  it("arrives in an envelope on the recipient's link, and opens with no signing box", async () => {
     mockApi();
     const app = await open(`#${ID}/open`);
+    expect(app.querySelector('.envelope')).not.toBeNull();
+    expect(app.textContent).toContain('1 message inside');
+    // The title is on the card inside the envelope, as text.
+    expect(app.querySelector('.env-card .cover-title')?.textContent).toBe(card.title);
     expect(app.querySelector('.msg')).toBeNull();
     expect(app.querySelector('#body')).toBeNull();
-    (app.querySelector('.cover button') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(app.querySelectorAll('.msg')).toHaveLength(1));
+    (app.querySelector('.stage-action button') as HTMLButtonElement).click();
+    expect(events).toEqual(['card-open']);
+    await vi.waitFor(() => expect(app.querySelectorAll('.msg')).toHaveLength(1), { timeout: 4000 });
+    expect(app.querySelector('.envelope')).toBeNull();
+    expect(app.querySelector('h1')?.textContent).toBe(card.title);
     expect(app.querySelector('#body')).toBeNull();
     expect(events).toEqual(['card-open']);
+  });
+
+  it('opens at once when the device asks for less motion', async () => {
+    mockApi();
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }));
+    const app = await open(`#${ID}/open`);
+    (app.querySelector('.env-press') as HTMLElement).click();
+    await vi.waitFor(() => expect(app.querySelectorAll('.msg')).toHaveLength(1));
+    expect(events).toEqual(['card-open']);
+  });
+
+  it("doesn't count an organiser's preview of the recipient's link as an opening", async () => {
+    mockApi({ canManage: true });
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }));
+    const app = await open(`#${ID}/open`);
+    (app.querySelector('.stage-action button') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(app.querySelectorAll('.msg')).toHaveLength(1));
+    expect(events).toEqual([]);
   });
 
   it('hides the signing box on a closed card', async () => {

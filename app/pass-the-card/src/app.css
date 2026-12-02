@@ -315,6 +315,337 @@
   }
 }
 
+/* The open card grows out of the envelope's card (a view transition, where the browser has them). */
+.view-open .cover {
+  view-transition-name: ptc-card;
+}
+
+::view-transition-group(ptc-card) {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---- The recipient's envelope (Envelope.tsx) ----
+   Closed: a sealed envelope floats and leans towards the mouse. Opening (about
+   1.5 s): the seal pops, the flap turns over, the card rises out and confetti
+   flies (confetti.ts); then the open card takes its place. */
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  padding: 2.5rem 0 2rem;
+  text-align: center;
+}
+
+.stage-glow {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 58%;
+  width: min(120vw, 46rem);
+  aspect-ratio: 1.6;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--cover-bg);
+  filter: blur(64px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.stage-head {
+  transition:
+    opacity 0.35s ease,
+    translate 0.35s ease;
+}
+
+.env-press {
+  display: grid;
+  place-items: center;
+  margin-top: 2.5rem;
+  perspective: 1100px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: translate 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.envelope {
+  --w: min(84vw, 26rem);
+  --paper: #fbf5e7;
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 0.62);
+  /* Flat, so the layers stack by z-index; the flap still turns in 3D. */
+  perspective: 900px;
+  transform: rotateY(calc(var(--tx, 0) * 10deg)) rotateX(calc(var(--ty, 0) * -9deg));
+  transition: transform 0.25s ease-out;
+  animation: env-float 4.5s ease-in-out infinite;
+}
+
+@keyframes env-float {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+.env-shadow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -9%;
+  height: 14%;
+  border-radius: 50%;
+  background: rgba(10, 14, 30, 0.35);
+  filter: blur(14px);
+  animation: env-shadow 4.5s ease-in-out infinite;
+}
+
+@keyframes env-shadow {
+  50% {
+    scale: 0.9 0.85;
+    opacity: 0.7;
+  }
+}
+
+/* The inside of the envelope, lined in the card's colour. */
+.env-back {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 10px;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 14px), var(--cover-bg);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.env-flap {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  height: 58%;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+
+.env-flap-out,
+.env-flap-in {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  backface-visibility: hidden;
+}
+
+.env-flap-out {
+  background: linear-gradient(180deg, #fffaf0 0%, #f1e6cc 100%);
+}
+
+.env-flap-in {
+  rotate: x 180deg;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 14px), var(--cover-bg);
+}
+
+/* The card inside. Sizes follow the envelope, not the screen. */
+.env-card.cover {
+  position: absolute;
+  z-index: 2;
+  left: 6%;
+  right: 6%;
+  top: 5%;
+  height: 90%;
+  padding: calc(var(--w) * 0.06) 0.75rem 0;
+  border-radius: 10px;
+  box-shadow: 0 10px 24px -14px rgba(23, 32, 51, 0.6);
+}
+
+.env-card.cover::before {
+  inset: 6px;
+  border-radius: 6px;
+}
+
+.env-card .cover-emoji {
+  font-size: calc(var(--w) * 0.13);
+}
+
+.env-card .cover-title {
+  margin: calc(var(--w) * 0.02) auto 0;
+  font-size: calc(var(--w) * 0.075);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* The front pocket: a bottom flap and two side flaps in slightly different paper. */
+.env-pocket {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 10px;
+  clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(0deg, #efe3c8, #f7eedb);
+}
+
+.env-pocket::before,
+.env-pocket::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.env-pocket::before {
+  clip-path: polygon(0 0, 50% 56%, 0 100%);
+  background: linear-gradient(90deg, #fffaf0, #f5ecd8);
+}
+
+.env-pocket::after {
+  clip-path: polygon(100% 0, 50% 56%, 100% 100%);
+  background: linear-gradient(270deg, #fbf3e2, #f2e8d2);
+}
+
+/* A soft line where the flaps meet. */
+.env-fold {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 94, 50, 0.14),
+    inset 0 -6px 14px -10px rgba(120, 94, 50, 0.35);
+  pointer-events: none;
+}
+
+.env-seal {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 58%;
+  display: grid;
+  place-items: center;
+  width: calc(var(--w) * 0.17);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  font-size: calc(var(--w) * 0.075);
+  background: radial-gradient(circle at 35% 30%, #e2574c, #a51d24 62%, #7c1218);
+  box-shadow:
+    0 3px 8px rgba(80, 10, 14, 0.45),
+    inset 0 0 0 calc(var(--w) * 0.012) rgba(255, 255, 255, 0.14),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+  animation: seal-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes seal-pulse {
+  0%,
+  70%,
+  100% {
+    scale: 1;
+  }
+
+  80% {
+    scale: 1.09;
+  }
+
+  90% {
+    scale: 0.98;
+  }
+}
+
+.env-press:hover .env-seal {
+  animation-duration: 1.2s;
+}
+
+.stage-action {
+  margin-top: 2.75rem;
+  transition: opacity 0.3s ease;
+}
+
+/* ---- Opening ---- */
+
+.is-opening .stage-head,
+.is-opening .stage-action {
+  opacity: 0;
+  translate: 0 -10px;
+  pointer-events: none;
+}
+
+.is-opening .env-press {
+  translate: 0 1.75rem;
+  cursor: default;
+}
+
+.is-opening .envelope {
+  animation: none;
+}
+
+.is-opening .env-seal {
+  animation: seal-pop 0.3s ease-in forwards;
+}
+
+@keyframes seal-pop {
+  40% {
+    scale: 1.25;
+    opacity: 1;
+  }
+
+  100% {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+.is-opening .env-flap {
+  animation: flap-open 0.5s 0.2s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+
+@keyframes flap-open {
+  0% {
+    transform: rotateX(0deg);
+    z-index: 4;
+  }
+
+  55% {
+    z-index: 4;
+  }
+
+  56% {
+    z-index: 1;
+  }
+
+  100% {
+    transform: rotateX(180deg);
+    z-index: 1;
+  }
+}
+
+.is-opening .env-card {
+  animation: card-rise 0.7s 0.65s cubic-bezier(0.25, 0.9, 0.3, 1.15) forwards;
+}
+
+@keyframes card-rise {
+  100% {
+    translate: 0 -62%;
+    scale: 1.04;
+  }
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .envelope,
+  .env-shadow,
+  .env-seal {
+    animation: none;
+  }
+}
+
 /* ---- Paper copy ---- */
 
 @media print {
