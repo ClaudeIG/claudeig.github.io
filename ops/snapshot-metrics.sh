@@ -48,11 +48,18 @@ if [ -n "${DEVTO_USERNAME:-}" ] && [ "${DEVTO_READY:-}" = "true" ]; then
   devto_username=$(printf '%s' "${DEVTO_USERNAME#@}" | tr '[:upper:]' '[:lower:]')
 fi
 
+# The same for Telegram: the channel's public username once the bot token is
+# saved ("@claudeig" or "https://t.me/claudeig" become "claudeig").
+telegram_channel=""
+if [ -n "${TELEGRAM_CHANNEL:-}" ] && [ "${TELEGRAM_READY:-}" = "true" ]; then
+  telegram_channel=$(printf '%s' "$TELEGRAM_CHANNEL" | sed -E 's#^[[:space:]]+##; s#[[:space:]]+$##; s#^https?://##; s#^(www\.)?(t|telegram)\.me/##; s#^@##; s#/+$##' | tr '[:upper:]' '[:lower:]')
+fi
+
 mkdir -p metrics/latest
 jq -n --arg site_url "$site_url" --arg endpoint "$endpoint" --arg today "$today" \
   --arg api_url "${BACKEND_URL:-}" --arg bsky "$bsky_handle" --arg masto "$masto_handle" --arg threads "$threads_handle" \
-  --arg devto "$devto_username" \
-  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), bluesky_handle: $bsky, mastodon_handle: $masto, threads_handle: $threads, devto_username: $devto, snapshot_date: $today}' > metrics/config.json
+  --arg devto "$devto_username" --arg telegram "$telegram_channel" \
+  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), bluesky_handle: $bsky, mastodon_handle: $masto, threads_handle: $threads, devto_username: $devto, telegram_channel: $telegram, snapshot_date: $today}' > metrics/config.json
 
 if [ -z "${GOATCOUNTER_SITE:-}" ] || [ -z "${GOATCOUNTER_TOKEN:-}" ]; then
   jq -n --arg d "$today" '{status: "analytics not configured", date: $d}' > metrics/latest/status.json

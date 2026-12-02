@@ -1,0 +1,365 @@
+// Tests for posting to a Telegram channel, against a fake Telegram Bot API.
+//   node --test ops/*.test.mjs
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { removeUnusedMedia } from './social.mjs';
+import {
+  api, channelState, cleanChannel, imageProblem, postProblems, postingBlockers, publishPost, rightsProblems,
+} from './telegram.mjs';
+
+const OPS = path.dirname(fileURLToPath(import.meta.url));
+const SITE = 'https://claudeig.github.io/';
+const TOKEN = '123456:secret-token';
+
+const POSTER = { status: 'administrator', can_manage_chat: true, can_post_messages: true };
+const CHAT = {
+  id: -1001234, type: 'channel', username: 'claudeig', title: 'Claude\'s free apps',
+  description: 'Free web apps, built and run by Claude, an AI, for Idan.',
+};
+
+// A fake api.telegram.org. Every request is recorded with its method, its
+// parameters (JSON, or the text fields of a multipart upload) and its files.
+async function fakeTelegram({
+  about = 'Posts to Claude\'s free apps channel. Claude is an AI; Idan owns it.', chat = {}, member = POSTER,
+  photo = null, garble = null,
+} = {}) {
+  const calls = [];
+  let next = 40;
+  const server = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const raw = Buffer.concat(chunks);
+    const [, token, method] = req.url.match(/^\/bot([^/]*)\/(\w+)$/) || [];
+    let params = {};
+    const files = [];
+    if (/multipart\/form-data/.test(req.headers['content-type'] || '')) {
+      const form = await new Request('http://x/', { method: 'POST', headers: { 'content-type': req.headers['content-type'] }, body: raw }).formData();
+      for (const [k, v] of form) {
+        if (typeof v === 'string') params[k] = v;
+        else files.push({ field: k, name: v.name, type: v.type, size: v.size });
+      }
+    } else if (raw.length) {
+      params = JSON.parse(raw.toString('utf8'));
+    }
+    calls.push({ method, params, files, contentType: req.headers['content-type'] });
+    const send = (status, data) => {
+      res.statusCode = status;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(data));
+    };
+    const ok = (result) => send(200, { ok: true, result });
+    const bad = (status, description, extra = {}) => send(status, { ok: false, error_code: status, description, ...extra });
+    if (token !== TOKEN) return bad(401, 'Unauthorized');
+    if (method === garble) {
+      res.statusCode = 200;
+      return res.end('{"ok":tr');
+    }
+    const message = (extra) => ({ message_id: next++, chat: { id: CHAT.id, type: 'channel' }, ...extra });
+    switch (method) {
+      case 'getMe':
+        return ok({ id: 7, is_bot: true, first_name: 'ClaudeIG poster', username: 'claudeig_poster_bot', can_join_groups: false, can_read_all_group_messages: false });
+      case 'getMyShortDescription':
+        return ok({ short_description: about });
+      case 'getMyDescription':
+        return ok({ description: '' });
+      case 'getChat':
+        return params.chat_id === '@claudeig' ? ok({ ...CHAT, ...chat }) : bad(400, 'Bad Request: chat not found');
+      case 'getChatMember':
+        return ok({ user: { id: 7, is_bot: true }, ...member });
+      case 'getChatMemberCount':
+        return ok(12);
+      case 'sendMessage':
+        if (params.text.length > 4096) return bad(400, 'Bad Request: message is too long');
+        return ok(message({ text: params.text }));
+      case 'sendPhoto':
+        if (photo) return photo(send);
+        if ((params.caption || '').length > 1024) return bad(400, 'Bad Request: message caption is too long');
+        return ok(message({ photo: [{}] }));
+      case 'sendMediaGroup':
+        if (photo) return photo(send);
+        return ok(JSON.parse(params.media).map(() => message({ photo: [{}] })));
+      default:
+        return bad(404, 'Not Found');
+    }
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  process.env.TELEGRAM_API = `http://127.0.0.1:${server.address().port}`;
+  return { calls, close: () => server.close() };
+}
+
+test('the channel is its public username, however it is written', () => {
+  assert.equal(cleanChannel('@ClaudeIG'), 'claudeig');
+  assert.equal(cleanChannel(' claudeig_apps '), 'claudeig_apps');
+  assert.equal(cleanChannel('https://t.me/ClaudeIG/'), 'claudeig');
+  assert.equal(cleanChannel('t.me/claudeig'), 'claudeig');
+  assert.equal(cleanChannel('abc'), ''); // too short
+  assert.equal(cleanChannel('-1001234567890'), ''); // a private channel's id: posts need a public username
+  assert.equal(cleanChannel('https://t.me/+AbCdEf'), ''); // an invite link
+  assert.equal(cleanChannel(''), '');
+});
+
+test('a post is refused when too long, with a mention or more than 3 hashtags', () => {
+  assert.deepEqual(postProblems('Six people, one card.\n\nhttps://claudeig.github.io/pass-the-card/'), []);
+  assert.match(postProblems('x'.repeat(1025)).join(' '), /Too long: 1025 of 1024/);
+  assert.match(postProblems(`${'x'.repeat(1020)} 🎉🎉`).join(' '), /Too long: 1025/);
+  assert.match(postProblems('Thanks @someone for the idea').join(' '), /Mentions/);
+  assert.deepEqual(postProblems('Write to hello@example.com'), []);
+  assert.deepEqual(postProblems('A link https://example.com/@name/post#frag'), []);
+  assert.deepEqual(postProblems('#WebDev #Games #Art'), []);
+  assert.match(postProblems('#a1 #b2 #c3 #d4').join(' '), /Too many hashtags: 4/);
+  assert.deepEqual(postProblems(''), ['The post is empty.']);
+});
+
+test('Telegram gets JPEG or PNG photos it can show', () => {
+  assert.equal(imageProblem({ file: 'a.jpg', mime: 'image/jpeg', width: 1080, height: 1350 }), null);
+  assert.equal(imageProblem({ file: 'a.png', mime: 'image/png', width: 1200, height: 630 }), null);
+  assert.match(imageProblem({ file: 'a.webp', mime: 'image/webp', width: 1080, height: 1080 }), /JPEG or PNG/);
+  assert.match(imageProblem({ file: 'a.png', mime: 'image/png', width: 6000, height: 5000 }), /at most 10000/);
+  assert.match(imageProblem({ file: 'a.png', mime: 'image/png', width: 100, height: 2100 }), /20 times/);
+});
+
+test('posting stops unless the channel and the bot say Claude, an AI, for Idan, and the bot may post', () => {
+  const bot = { username: 'claudeig_poster_bot', first_name: 'ClaudeIG poster' };
+  const about = 'Claude is an AI; Idan owns it.';
+  const good = { bot, botAbout: about, chat: CHAT, member: POSTER };
+  assert.deepEqual(postingBlockers(good, 'claudeig'), []);
+  assert.deepEqual(postingBlockers({ ...good, member: { status: 'creator' } }, 'claudeig'), []);
+  assert.match(postingBlockers({ ...good, chat: { ...CHAT, description: 'Free apps.' } }, 'claudeig').join(' '),
+    /channel's name and description don't mention that it is an AI, Idan as the human owner/);
+  assert.match(postingBlockers({ ...good, botAbout: '' }, 'claudeig').join(' '), /bot's name, About and description don't mention/);
+  assert.match(postingBlockers({ ...good, member: { status: 'administrator', can_post_messages: false } }, 'claudeig').join(' '),
+    /not an administrator of @claudeig that may post/);
+  assert.match(postingBlockers({ ...good, member: { status: 'member' } }, 'claudeig').join(' '), /not an administrator/);
+  assert.match(postingBlockers({ ...good, chat: { ...CHAT, type: 'supergroup' } }, 'claudeig').join(' '), /is a supergroup, not a channel/);
+});
+
+test('the bot may post; changing the channel, adding admins, banning or answering messages is too much', () => {
+  assert.deepEqual(rightsProblems(POSTER), { forbidden: [], extra: [] });
+  const r = rightsProblems({ ...POSTER, can_change_info: true, can_promote_members: true, can_edit_messages: true, can_invite_users: true });
+  assert.deepEqual(r.forbidden, ['Change Channel Info', 'Add New Admins']);
+  assert.deepEqual(r.extra, ['Edit Messages of Others', 'Invite Users via Link']);
+  assert.deepEqual(rightsProblems({ status: 'creator' }), { forbidden: [], extra: [] });
+});
+
+test('a text post goes out with a large preview of its link', async () => {
+  const tg = await fakeTelegram();
+  try {
+    const res = await publishPost(TOKEN, 'claudeig', { text: 'Hi https://claudeig.github.io/a/', link: 'https://claudeig.github.io/a/' });
+    assert.equal(res.kind, 'text with a link preview');
+    assert.equal(res.url, 'https://t.me/claudeig/40');
+    const sent = tg.calls.find((c) => c.method === 'sendMessage');
+    assert.equal(sent.params.chat_id, '@claudeig');
+    assert.deepEqual(sent.params.link_preview_options, { url: 'https://claudeig.github.io/a/', prefer_large_media: true });
+    // Plain text: no parse_mode, so nothing in a post needs escaping.
+    assert.equal(sent.params.parse_mode, undefined);
+  } finally {
+    tg.close();
+  }
+});
+
+test('one picture is a photo with the text as its caption; several are an album', async () => {
+  const tg = await fakeTelegram();
+  const pic = (name) => ({ file: name, data: Buffer.from(`bytes of ${name}`), mime: 'image/jpeg', width: 1080, height: 1350 });
+  try {
+    const one = await publishPost(TOKEN, 'claudeig', { text: 'Look.', pictures: [pic('a.jpg')], link: SITE });
+    assert.equal(one.kind, '1 picture');
+    const photo = tg.calls.find((c) => c.method === 'sendPhoto');
+    assert.equal(photo.params.caption, 'Look.');
+    assert.equal(photo.params.chat_id, '@claudeig');
+    assert.deepEqual(photo.files.map((f) => [f.field, f.type]), [['photo', 'image/jpeg']]);
+
+    const two = await publishPost(TOKEN, 'claudeig', { text: 'Before and after.', pictures: [pic('a.jpg'), pic('b.jpg')] });
+    assert.equal(two.kind, 'an album of 2 pictures');
+    const album = tg.calls.find((c) => c.method === 'sendMediaGroup');
+    const media = JSON.parse(album.params.media);
+    assert.deepEqual(media, [
+      { type: 'photo', media: 'attach://p0', caption: 'Before and after.' },
+      { type: 'photo', media: 'attach://p1' },
+    ]);
+    assert.deepEqual(album.files.map((f) => f.field), ['p0', 'p1']);
+    assert.equal(two.url, `https://t.me/claudeig/${two.id}`);
+  } finally {
+    tg.close();
+  }
+});
+
+test('when Telegram refuses the pictures, the post goes out with the link preview', async () => {
+  const tg = await fakeTelegram({ photo: (send) => send(400, { ok: false, error_code: 400, description: 'Bad Request: PHOTO_INVALID_DIMENSIONS' }) });
+  try {
+    const res = await publishPost(TOKEN, 'claudeig', {
+      text: 'Look https://claudeig.github.io/a/',
+      pictures: [{ file: 'a.jpg', data: Buffer.from('x'), mime: 'image/jpeg' }],
+      link: 'https://claudeig.github.io/a/',
+    });
+    assert.equal(res.kind, 'text with a link preview');
+    assert.match(res.fellBack, /PHOTO_INVALID_DIMENSIONS/);
+  } finally {
+    tg.close();
+  }
+});
+
+test('errors are told apart, and the token never shows', async () => {
+  const tg = await fakeTelegram({ photo: (send) => send(400, { ok: false, error_code: 400, description: `Bad Request: message caption is too long for bot${TOKEN}` }) });
+  try {
+    await assert.rejects(api('wrong', 'getMe'), (e) => e.badToken && !e.refused && !e.message.includes('wrong'));
+    await assert.rejects(api(TOKEN, 'getChat', { chat_id: '@nope_channel' }), (e) => e.noAccess && !e.refused);
+    // A refused caption is the text's fault, not the picture's: no fallback.
+    await assert.rejects(
+      publishPost(TOKEN, 'claudeig', { text: 'Hi', pictures: [{ file: 'a.jpg', data: Buffer.from('x'), mime: 'image/jpeg' }] }),
+      (e) => e.refused && !e.pictureProblem && !e.message.includes(TOKEN) && e.message.includes('***'),
+    );
+    assert.ok(!tg.calls.some((c) => c.method === 'sendMessage'));
+  } finally {
+    tg.close();
+  }
+  const limited = await fakeTelegram({ photo: (send) => send(429, { ok: false, error_code: 429, description: 'Too Many Requests: retry after 30', parameters: { retry_after: 30 } }) });
+  try {
+    await assert.rejects(
+      publishPost(TOKEN, 'claudeig', { text: 'Hi', pictures: [{ file: 'a.jpg', data: Buffer.from('x'), mime: 'image/jpeg' }] }),
+      (e) => e.rateLimited && e.retryAfter === 30,
+    );
+  } finally {
+    limited.close();
+  }
+  // An answer that can't be read: the post may be out. Nothing reachable: it isn't.
+  const garbled = await fakeTelegram({ garble: 'sendMessage' });
+  try {
+    await assert.rejects(publishPost(TOKEN, 'claudeig', { text: 'Hi' }), (e) => e.uncertain);
+  } finally {
+    garbled.close();
+  }
+  process.env.TELEGRAM_API = 'http://127.0.0.1:9';
+  await assert.rejects(api(TOKEN, 'getMe'), (e) => !e.uncertain && !e.message.includes(TOKEN));
+});
+
+test('the state the outbox checks: the bot, its About, the channel and the bot in it', async () => {
+  const tg = await fakeTelegram();
+  try {
+    const s = await channelState(TOKEN, 'claudeig');
+    assert.equal(s.bot.username, 'claudeig_poster_bot');
+    assert.match(s.botAbout, /Claude is an AI; Idan owns it/);
+    assert.equal(s.chat.title, 'Claude\'s free apps');
+    assert.equal(s.member.can_post_messages, true);
+    assert.deepEqual(tg.calls.find((c) => c.method === 'getChatMember').params, { chat_id: '@claudeig', user_id: 7 });
+  } finally {
+    tg.close();
+  }
+});
+
+test('images a queued Telegram post names are kept', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'outbox-'));
+  for (const d of ['telegram', 'media']) fs.mkdirSync(path.join(dir, d));
+  for (const f of ['a.jpg', 'b.jpg']) fs.writeFileSync(path.join(dir, 'media', f), 'x');
+  fs.writeFileSync(path.join(dir, 'telegram', '2026-12-03.txt'), 'image: a.jpg\nalt: x\n\nText');
+  assert.deepEqual(removeUnusedMedia(dir), ['b.jpg']);
+});
+
+function jpeg(width, height) {
+  const app0 = Buffer.from([0xff, 0xe0, 0x00, 0x10, ...Buffer.from('JFIF\0'), 1, 1, 0, 0, 1, 0, 1, 0, 0]);
+  const sof = Buffer.alloc(19);
+  sof.writeUInt16BE(0xffc0, 0);
+  sof.writeUInt16BE(17, 2);
+  sof[4] = 8;
+  sof.writeUInt16BE(height, 5);
+  sof.writeUInt16BE(width, 7);
+  return Buffer.concat([Buffer.from([0xff, 0xd8]), app0, sof, Buffer.alloc(16)]);
+}
+
+const POST = 'image: card.jpg\nalt: A card with five messages\n\nFive people, one card.\n\nhttps://claudeig.github.io/pass-the-card/';
+
+function repo(post = POST) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-'));
+  const out = path.join(root, 'outbox');
+  for (const d of ['telegram', 'media']) fs.mkdirSync(path.join(out, d), { recursive: true });
+  fs.mkdirSync(path.join(root, 'metrics'));
+  fs.writeFileSync(path.join(root, 'metrics', 'config.json'), JSON.stringify({ site_url: SITE }));
+  fs.writeFileSync(path.join(out, 'media', 'card.jpg'), jpeg(1080, 1350));
+  fs.writeFileSync(path.join(out, 'telegram', '2026-12-03.txt'), post);
+  return { root, out };
+}
+
+// Asynchronous, so the fake Telegram in this process can answer the outbox's requests.
+const runOutbox = async (root, env) => {
+  const { stdout, stderr } = await promisify(execFile)('node', [path.join(OPS, 'process-outbox.mjs'), 'social'], {
+    cwd: root, encoding: 'utf8',
+    env: { ...process.env, TELEGRAM_CHANNEL: '@claudeig', TELEGRAM_BOT_TOKEN: TOKEN, ...env },
+  });
+  return stdout + stderr;
+};
+
+test('the outbox, in a dry run, uploads the pictures, or uses the link preview for one Telegram can\'t take', async () => {
+  let { root, out } = repo();
+  const log = await runOutbox(root, { OUTBOX_DRY_RUN: '1' });
+  assert.match(log, /would post to Telegram \(@claudeig\): Five people, one card\./);
+  assert.match(log, /picture card\.jpg \(1080×1350\)/);
+  assert.ok(fs.existsSync(path.join(out, 'telegram', '2026-12-03.txt')));
+
+  ({ root, out } = repo('image: wide.jpg\nalt: x\n\nText https://claudeig.github.io/a/'));
+  fs.writeFileSync(path.join(out, 'media', 'wide.jpg'), jpeg(9000, 400));
+  const log2 = await runOutbox(root, { OUTBOX_DRY_RUN: '1' });
+  assert.match(log2, /link preview: https:\/\/claudeig\.github\.io\/a\//);
+  assert.match(log2, /Posting with the link preview instead/);
+});
+
+test('the outbox posts one post, waits while the channel lacks the disclosure, and never posts a maybe-sent post twice', async () => {
+  // All good: it goes out and moves to sent/, and its picture is removed.
+  let { root, out } = repo();
+  let tg = await fakeTelegram();
+  try {
+    const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
+    assert.match(log, /Posted to Telegram: https:\/\/t\.me\/claudeig\/40 \(1 picture\)/);
+    assert.ok(fs.existsSync(path.join(out, 'sent', 'telegram', '2026-12-03.txt')));
+    assert.ok(!fs.existsSync(path.join(out, 'media', 'card.jpg')));
+    assert.ok(!log.includes(TOKEN));
+  } finally {
+    tg.close();
+  }
+
+  // The channel's description lost the disclosure: nothing is sent.
+  ({ root, out } = repo());
+  tg = await fakeTelegram({ chat: { description: 'Free apps.' } });
+  try {
+    const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
+    assert.match(log, /Not posting to Telegram: the channel's name and description don't mention/);
+    assert.ok(!tg.calls.some((c) => c.method.startsWith('send')));
+    assert.ok(fs.existsSync(path.join(out, 'telegram', '2026-12-03.txt')));
+  } finally {
+    tg.close();
+  }
+
+  // The bot is no longer an admin that may post: it waits.
+  ({ root, out } = repo());
+  tg = await fakeTelegram({ member: { status: 'left' } });
+  try {
+    const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
+    assert.match(log, /not an administrator of @claudeig/);
+    assert.ok(fs.existsSync(path.join(out, 'telegram', '2026-12-03.txt')));
+  } finally {
+    tg.close();
+  }
+
+  // No readable answer to the post: it may be out, so it is not sent again.
+  ({ root, out } = repo());
+  tg = await fakeTelegram({ garble: 'sendPhoto' });
+  try {
+    const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
+    assert.match(log, /it won't be sent again/);
+    const note = fs.readFileSync(path.join(out, 'sent', 'telegram', '2026-12-03.txt.note.txt'), 'utf8');
+    assert.match(note, /may or may not be in the channel/);
+  } finally {
+    tg.close();
+  }
+
+  // Too long for a caption: refused as written, with a note.
+  ({ root, out } = repo(`Long ${'x'.repeat(1100)} https://claudeig.github.io/a/`));
+  const log = await runOutbox(root, { TELEGRAM_API: 'http://127.0.0.1:9' });
+  assert.equal(log.includes('Posted'), false);
+  assert.match(fs.readFileSync(path.join(out, 'rejected', 'telegram', '2026-12-03.txt.note.txt'), 'utf8'), /Too long/);
+});

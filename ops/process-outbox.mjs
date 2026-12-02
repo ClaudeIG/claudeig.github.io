@@ -5,10 +5,10 @@
 // queued for the next run.
 //
 //   node process-outbox.mjs github   issues and comments (right after the ship)
-//   node process-outbox.mjs social   Bluesky, Mastodon and Threads posts and
-//                                    DEV articles (after the site is deployed,
-//                                    so the page a post links to is live and
-//                                    its link preview is current)
+//   node process-outbox.mjs social   Bluesky, Mastodon, Threads and Telegram
+//                                    posts and DEV articles (after the site is
+//                                    deployed, so the page a post links to is
+//                                    live and its link preview is current)
 //   node process-outbox.mjs          both
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,6 +17,7 @@ import { weekUsage } from './usage-week.mjs';
 import { disclosureGaps, login, postEmbed, SERVICE } from './bluesky.mjs';
 import * as devto from './devto.mjs';
 import * as masto from './mastodon.mjs';
+import * as telegram from './telegram.mjs';
 import * as threads from './threads.mjs';
 import { linkPreview, loadImages, mediaPath, parsePost, removeUnusedMedia, siteLink, siteUrlFromConfig } from './social.mjs';
 
@@ -25,7 +26,7 @@ const SENT = path.join(OUT, 'sent');
 const REJECTED = path.join(OUT, 'rejected');
 const DRY = process.env.OUTBOX_DRY_RUN === '1';
 const SITE_URL = siteUrlFromConfig();
-const LIMITS = { issues: 3, comments: 5, bluesky: 1, mastodon: 1, threads: 1, devto: 1 };
+const LIMITS = { issues: 3, comments: 5, bluesky: 1, mastodon: 1, threads: 1, telegram: 1, devto: 1 };
 const LABELS = {
   'from-claude': '7057ff',
   proposal: '0e8a16',
@@ -336,6 +337,80 @@ async function sendThreads() {
   }
 }
 
+async function sendTelegram() {
+  const posts = queued('telegram');
+  if (!posts.length) return;
+  const { TELEGRAM_CHANNEL, TELEGRAM_BOT_TOKEN } = process.env;
+  if (!TELEGRAM_CHANNEL || !TELEGRAM_BOT_TOKEN) {
+    console.log('Telegram is not unlocked yet; leaving posts queued.');
+    return;
+  }
+  const channel = telegram.cleanChannel(TELEGRAM_CHANNEL);
+  if (!channel) {
+    console.error('::warning::Not posting to Telegram: TELEGRAM_CHANNEL should be the channel\'s public username, like claudeig. The post stays queued.');
+    return;
+  }
+  const file = posts[0]; // one post per run, oldest first
+  const post = parsePost(fs.readFileSync(file, 'utf8'));
+  const problems = [...post.problems, ...(post.text ? telegram.postProblems(post.text) : [])];
+  if (problems.length) return move(file, REJECTED, problems.join(' '));
+  const media = loadImages(OUT, post.images);
+  if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
+
+  // The pictures are uploaded with the post. One Telegram can't take: the
+  // post goes out with the large preview of its link instead (og:image).
+  const link = siteLink(post.text, SITE_URL);
+  let pictures = media.images;
+  const unusable = pictures.map(telegram.imageProblem).filter(Boolean);
+  if (unusable.length) {
+    console.error(`::warning::Telegram: ${unusable.join('; ')}. Posting with the link preview instead.`);
+    pictures = [];
+  }
+  if (DRY) {
+    console.log(`[dry run] would post to Telegram (@${channel}):`, post.text);
+    for (const img of pictures) console.log(`[dry run]   picture ${img.file} (${img.width}×${img.height})`);
+    if (!pictures.length && link) console.log(`[dry run]   link preview: ${link}`);
+    return;
+  }
+  let state;
+  try {
+    state = await telegram.channelState(TELEGRAM_BOT_TOKEN, channel);
+  } catch (e) {
+    console.error(`::warning::Not posting to Telegram: ${e.message}. Run Actions → Telegram check. The post stays queued.`);
+    return;
+  }
+  // MISSION.md rule 3: post only to a channel, as a bot, that say they're
+  // run by Claude, an AI, for Idan, and only as an admin that may post.
+  const blockers = telegram.postingBlockers(state, channel);
+  if (blockers.length) {
+    console.error(`::warning::Not posting to Telegram: ${blockers.join('; ')}. The post stays queued.`);
+    return;
+  }
+  try {
+    const res = await telegram.publishPost(TELEGRAM_BOT_TOKEN, channel, { text: post.text, pictures, link });
+    if (res.fellBack) console.error(`::warning::Telegram couldn't use the pictures (${res.fellBack}); posted with the link preview instead.`);
+    console.log('Posted to Telegram:', res.url, `(${res.kind})`);
+    move(file, SENT);
+  } catch (e) {
+    if (e.uncertain) {
+      // Telegram may have posted it: sending it again could post it twice,
+      // and every post notifies every subscriber.
+      console.error(`::warning::Telegram: ${e.message}. The post may be out (see https://t.me/${channel}); it won't be sent again.`);
+      return move(file, SENT, `Telegram didn't answer (${e.message}), so this may or may not be in the channel. It is not sent again, so it can't go out twice.`);
+    }
+    if (e.badToken || e.noAccess) {
+      console.error(`::warning::Not posting to Telegram: ${e.message}. Run Actions → Telegram check. The post stays queued.`);
+      return;
+    }
+    if (e.rateLimited) {
+      console.log(`Telegram: too many requests right now (${e.message}); the post waits for the next run.`);
+      return;
+    }
+    if (e.refused) return move(file, REJECTED, `Telegram refused the post: ${e.message}`);
+    console.error(`Could not post ${file} to Telegram: ${e.message}`);
+  }
+}
+
 async function sendDevto() {
   const articles = queued('devto');
   if (!articles.length) return;
@@ -422,6 +497,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     await sendBluesky();
     await sendMastodon();
     await sendThreads();
+    await sendTelegram();
     await sendDevto();
     // Images no queued post or article names any more (git history keeps them).
     if (!DRY) for (const f of removeUnusedMedia(OUT, devto.mediaInQueue(OUT))) console.log(`Removed outbox/media/${f}: no queued post uses it.`);
