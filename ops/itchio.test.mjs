@@ -38,10 +38,18 @@ const GAMES = [
 ];
 
 // A fake itch.io: the API under /api, the public pages under /pages/<user>/.
-async function fakeItch({ user = { username: 'ClaudeIG', url: 'https://claudeig.itch.io' }, games = GAMES, pages = {}, profile = PROFILE } = {}) {
+async function fakeItch({ user = { username: 'ClaudeIG', url: 'https://claudeig.itch.io' }, games = GAMES, pages = {}, profile = PROFILE, busy = 0 } = {}) {
   const calls = [];
+  let busyLeft = busy;
   const server = http.createServer((req, res) => {
     calls.push({ path: req.url, auth: req.headers.authorization });
+    // itch.io's rate limit: the first `busy` page reads answer 429.
+    if (req.url.startsWith('/pages/') && busyLeft > 0) {
+      busyLeft--;
+      res.statusCode = 429;
+      res.setHeader('Retry-After', '0');
+      return res.end('slow down');
+    }
     const send = (status, body, type = 'application/json') => {
       res.statusCode = status;
       res.setHeader('Content-Type', type);
@@ -226,6 +234,20 @@ test('before any page is public there is no creator page: only drafts get a buil
     assert.match(text, /claudeig\.itch\.io has no creator page yet.*only drafts get a build.*Edit theme/);
     assert.match(text, /Pass the Card: page found \(public\), not pushed/);
     assert.match(text, /Orbit Garden is a draft/);
+    assert.ok(!itch.calls.some((c) => c.path.startsWith('/profile/')), 'the community profile itself is never read');
+  } finally {
+    itch.close();
+  }
+});
+
+test("itch.io's rate limit on its pages is waited out and tried again", async () => {
+  const itch = await fakeItch({ busy: 2, pages: { 'pass-the-card': GOOD_PAGE } });
+  const butler = fakeButler();
+  try {
+    const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 1), log: quiet });
+    assert.equal(r.ok, true, r.lines.join('\n'));
+    assert.equal(butler.calls().length, 1);
+    assert.equal(itch.calls.filter((c) => c.path === '/pages/claudeig/').length, 3);
   } finally {
     itch.close();
   }

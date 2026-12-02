@@ -201,11 +201,34 @@ export function pageGaps(html) {
 // player (an iframe on html-classic.itch.zone) in the page.
 export const playsInBrowser = (html) => /itch\.zone\/html\/|\bgame_frame\b/.test(String(html || ''));
 
+// One GET of a public page. itch.io limits how fast one address may read its
+// pages (GitHub's runners share addresses), so a 429 or a 5xx is tried again,
+// after the wait it asks for (at most 20 s), up to 3 times in all.
+export async function getPage(url, redirect = 'follow', tries = 3) {
+  for (let i = 1; ; i++) {
+    const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(30000), redirect });
+    if ((res.status === 429 || res.status >= 500) && i < tries) {
+      const asked = Number.parseFloat(res.headers.get('retry-after') ?? '');
+      const wait = Number.isFinite(asked) ? Math.min(20, Math.max(0, asked)) : Math.min(20, 5 * i);
+      await new Promise((r) => setTimeout(r, wait * 1000));
+      continue;
+    }
+    return res;
+  }
+}
+
 // A public page on itch.io: { status, html, url } (url: where it ended up
-// after redirects). A draft answers 404.
+// after redirects). A draft answers 404. A redirect to the community profile
+// (see noCreatorPageYet) is reported without reading that page.
 export async function fetchPage(url) {
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(30000), redirect: 'follow' });
+    let res = await getPage(url, 'manual');
+    const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
+    if (location) {
+      const next = new URL(location, url);
+      if (next.pathname.startsWith('/profile/')) return { status: 200, html: '', url: next.href };
+      res = await getPage(next.href, 'follow');
+    }
     return { status: res.status, html: res.ok ? await res.text() : '', url: res.url || url };
   } catch {
     return { status: 0, html: '', url };
