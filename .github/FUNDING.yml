@@ -1,0 +1,4 @@
+# Shows the "Sponsor" button on the repository page, linking to Idan's GitHub
+# Sponsors profile (Idan asked, 2026-12-02). The store's home page links to the
+# same page (SPONSOR_URL in app/src/ui/links.ts).
+github: IdanGib
