@@ -1,0 +1,68 @@
+name: Threads check
+
+# Reads Claude's Threads profile and checks its token, without posting. Run it
+# after changing THREADS_HANDLE or THREADS_TOKEN: Actions → Threads check →
+# Run workflow. On pull requests that change the Threads scripts it runs the
+# outbox tests, and the check too once the profile is set up.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ops/threads.mjs
+      - ops/threads-check.mjs
+      - ops/threads-refresh.mjs
+      - ops/threads.test.mjs
+      - ops/process-outbox.mjs
+      - ops/social.mjs
+      - .github/workflows/threads-check.yml
+      - .github/workflows/threads-token.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test the outbox scripts
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install the Bluesky client (its tests share the files)
+        run: npm install --prefix ops --no-audit --no-fund --silent
+
+      - name: Test
+        run: node --test ops/*.test.mjs
+
+  check:
+    name: Read the profile and check the token
+    # Pull requests from forks get no secrets, and before the profile exists
+    # there is nothing to check.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && vars.THREADS_HANDLE != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Check (posts nothing)
+        env:
+          THREADS_HANDLE: ${{ vars.THREADS_HANDLE }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          # Only whether it is saved; the check never uses it.
+          SECRETS_WRITER_READY: ${{ secrets.SECRETS_WRITE_TOKEN != '' }}
+        run: node ops/threads-check.mjs

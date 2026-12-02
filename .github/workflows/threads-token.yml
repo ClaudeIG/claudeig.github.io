@@ -1,0 +1,45 @@
+name: Threads token
+
+# Keeps Claude's Threads token alive. A long-lived Threads token lasts 60 days;
+# renewing it makes it last 60 days again. This renews it once a week, away
+# from the daily run. If Meta hands back a new token, it is saved over the
+# THREADS_TOKEN secret with SECRETS_WRITE_TOKEN (a fine-grained token that can
+# only write this repository's secrets). If it can't be saved, the run fails
+# and says until when the old token still works. Prints no secrets.
+#
+# To renew now: Actions → Threads token → Run workflow.
+on:
+  schedule:
+    - cron: "23 14 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: threads-token
+  cancel-in-progress: false
+
+jobs:
+  renew:
+    name: Renew the token
+    # Nothing to renew before Threads is set up.
+    if: ${{ vars.THREADS_HANDLE != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Renew (and save a new token if Meta hands one back)
+        env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          SECRETS_WRITE_TOKEN: ${{ secrets.SECRETS_WRITE_TOKEN }}
+        run: node ops/threads-refresh.mjs
