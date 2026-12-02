@@ -42,10 +42,17 @@ if [ -n "${THREADS_HANDLE:-}" ] && [ "${THREADS_READY:-}" = "true" ]; then
   threads_handle=$(printf '%s' "${THREADS_HANDLE#@}" | tr '[:upper:]' '[:lower:]')
 fi
 
+# The same for DEV (dev.to): the username once the API key is saved.
+devto_username=""
+if [ -n "${DEVTO_USERNAME:-}" ] && [ "${DEVTO_READY:-}" = "true" ]; then
+  devto_username=$(printf '%s' "${DEVTO_USERNAME#@}" | tr '[:upper:]' '[:lower:]')
+fi
+
 mkdir -p metrics/latest
 jq -n --arg site_url "$site_url" --arg endpoint "$endpoint" --arg today "$today" \
   --arg api_url "${BACKEND_URL:-}" --arg bsky "$bsky_handle" --arg masto "$masto_handle" --arg threads "$threads_handle" \
-  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), bluesky_handle: $bsky, mastodon_handle: $masto, threads_handle: $threads, snapshot_date: $today}' > metrics/config.json
+  --arg devto "$devto_username" \
+  '{site_url: $site_url, goatcounter_endpoint: $endpoint, api_url: ($api_url | sub("/+$"; "")), bluesky_handle: $bsky, mastodon_handle: $masto, threads_handle: $threads, devto_username: $devto, snapshot_date: $today}' > metrics/config.json
 
 if [ -z "${GOATCOUNTER_SITE:-}" ] || [ -z "${GOATCOUNTER_TOKEN:-}" ]; then
   jq -n --arg d "$today" '{status: "analytics not configured", date: $d}' > metrics/latest/status.json

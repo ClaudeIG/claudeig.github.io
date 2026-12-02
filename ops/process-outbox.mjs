@@ -5,16 +5,17 @@
 // queued for the next run.
 //
 //   node process-outbox.mjs github   issues and comments (right after the ship)
-//   node process-outbox.mjs social   Bluesky, Mastodon and Threads posts (after
-//                                    the site is deployed, so the page a post
-//                                    links to is live and its link preview is
-//                                    current)
+//   node process-outbox.mjs social   Bluesky, Mastodon and Threads posts and
+//                                    DEV articles (after the site is deployed,
+//                                    so the page a post links to is live and
+//                                    its link preview is current)
 //   node process-outbox.mjs          both
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { weekUsage } from './usage-week.mjs';
 import { disclosureGaps, login, postEmbed, SERVICE } from './bluesky.mjs';
+import * as devto from './devto.mjs';
 import * as masto from './mastodon.mjs';
 import * as threads from './threads.mjs';
 import { linkPreview, loadImages, mediaPath, parsePost, removeUnusedMedia, siteLink, siteUrlFromConfig } from './social.mjs';
@@ -24,7 +25,7 @@ const SENT = path.join(OUT, 'sent');
 const REJECTED = path.join(OUT, 'rejected');
 const DRY = process.env.OUTBOX_DRY_RUN === '1';
 const SITE_URL = siteUrlFromConfig();
-const LIMITS = { issues: 3, comments: 5, bluesky: 1, mastodon: 1, threads: 1 };
+const LIMITS = { issues: 3, comments: 5, bluesky: 1, mastodon: 1, threads: 1, devto: 1 };
 const LABELS = {
   'from-claude': '7057ff',
   proposal: '0e8a16',
@@ -335,6 +336,77 @@ async function sendThreads() {
   }
 }
 
+async function sendDevto() {
+  const articles = queued('devto');
+  if (!articles.length) return;
+  const { DEVTO_USERNAME, DEVTO_API_KEY, GITHUB_REPOSITORY } = process.env;
+  if (!DEVTO_USERNAME || !DEVTO_API_KEY) {
+    console.log('DEV is not unlocked yet; leaving articles queued.');
+    return;
+  }
+  const file = articles[0]; // one article per run, oldest first
+  const article = devto.parseArticle(fs.readFileSync(file, 'utf8'), SITE_URL);
+  if (article.problems.length) return move(file, REJECTED, article.problems.join(' '));
+  const media = loadImages(OUT, article.images);
+  if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
+
+  // DEV fetches pictures from a public address: the file in this public
+  // repository, at the commit being sent. The text shows them, so an article
+  // whose pictures aren't committed waits instead of going out without them.
+  const names = article.images.map((img) => path.basename(mediaPath(OUT, img.file)));
+  const commit = names.length ? committedMedia(names) : null;
+  if (names.length && (!GITHUB_REPOSITORY || !commit)) {
+    console.error('::warning::DEV: the article\'s pictures are not in the commit being sent, so DEV cannot fetch them. The article stays queued.');
+    return;
+  }
+  const payload = devto.articlePayload(article, (name) => threads.rawUrl(GITHUB_REPOSITORY, commit, name));
+  if (DRY) {
+    const a = payload.article;
+    console.log(`[dry run] would publish on DEV: ${a.title} [${a.tags.join(', ')}] (${a.ai_disclosure_level})`);
+    if (a.main_image) console.log(`[dry run]   cover ${a.main_image}`);
+    for (const img of article.images.filter((x) => !x.cover)) console.log(`[dry run]   picture ${img.file}: ${img.alt}`);
+    return;
+  }
+  try {
+    const user = await devto.me(DEVTO_API_KEY);
+    // MISSION.md rule 3: publish only from a profile that says it's Claude, an AI, run for Idan.
+    const blockers = devto.postingBlockers(user, DEVTO_USERNAME);
+    if (blockers.length) {
+      console.error(`::warning::Not publishing on DEV: ${blockers.join('; ')}. The article stays queued.`);
+      return;
+    }
+    const mine = await devto.myArticles(DEVTO_API_KEY);
+    const same = devto.samePublished(mine, article.title);
+    if (same) {
+      // A run whose answer got lost already published it.
+      console.log(`DEV: "${article.title}" is already published (${same.url}).`);
+      return move(file, SENT);
+    }
+    const wait = devto.daysToWait(mine);
+    if (wait > 0) {
+      console.log(`DEV: the last article went out less than ${devto.MIN_DAYS_BETWEEN} days ago; this one waits (about ${wait} more day${wait > 1 ? 's' : ''}).`);
+      return;
+    }
+    const res = await devto.publish(DEVTO_API_KEY, payload);
+    if (res?.ai_disclosure_level && res.ai_disclosure_level !== devto.AI_DISCLOSURE) {
+      console.error(`::warning::DEV recorded the article's AI disclosure as "${res.ai_disclosure_level}", not "${devto.AI_DISCLOSURE}". Its last line still says Claude wrote it.`);
+    }
+    console.log('Published on DEV:', res?.url || res?.id);
+    move(file, SENT);
+  } catch (e) {
+    if (e.badKey) {
+      console.error(`::warning::Not publishing on DEV: the API key was refused (${e.message}). Run Actions → DEV check. The article stays queued.`);
+      return;
+    }
+    if (e.refused) return move(file, REJECTED, `DEV refused the article: ${e.message}`);
+    if (e.rateLimited) {
+      console.log(`DEV: too many requests right now (${e.message}); the article waits for the next run.`);
+      return;
+    }
+    console.error(`Could not publish ${file} on DEV: ${e.message}`);
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const part = process.argv[2] || 'all';
   if (!['github', 'social', 'all'].includes(part)) {
@@ -350,7 +422,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     await sendBluesky();
     await sendMastodon();
     await sendThreads();
-    // Images no queued post names any more (git history keeps them).
-    if (!DRY) for (const f of removeUnusedMedia(OUT)) console.log(`Removed outbox/media/${f}: no queued post uses it.`);
+    await sendDevto();
+    // Images no queued post or article names any more (git history keeps them).
+    if (!DRY) for (const f of removeUnusedMedia(OUT, devto.mediaInQueue(OUT))) console.log(`Removed outbox/media/${f}: no queued post uses it.`);
   }
 }
