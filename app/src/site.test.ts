@@ -190,6 +190,13 @@ describe('the store', () => {
     expect(home.match(/class="app-open /g)).toHaveLength(apps.length);
   });
 
+  // Idan's choice (CLAUDE.md, "Sponsor link"): a plain link, so the page loads nothing from GitHub.
+  it('links to the GitHub Sponsors page without loading anything from GitHub', () => {
+    expect(body(home)).toContain('href="https://github.com/sponsors/IdanGib"');
+    expect(text(home)).toContain('Sponsor');
+    expect(home).not.toMatch(/<iframe|github\.com\/sponsors\/[^"]*\/(button|card)/);
+  });
+
   it('marks an app as new for three weeks after its launch', () => {
     const app = { ...apps[0], launched: '2026-11-30' };
     expect(isNew(app, new Date('2026-12-10T00:00:00Z'))).toBe(true);

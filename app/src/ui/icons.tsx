@@ -91,3 +91,9 @@ export const MailIcon = (p: P) => (
     <path d="m3 7 9 6 9-6" />
   </Icon>
 );
+
+export const HeartIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 20s-8-4.6-8-10.5A4.5 4.5 0 0 1 12 6.7a4.5 4.5 0 0 1 8 2.8C20 15.4 12 20 12 20Z" />
+  </Icon>
+);

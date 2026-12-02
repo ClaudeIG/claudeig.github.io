@@ -1,6 +1,6 @@
 // The store's home page (/): every app in apps.json, in its order. Static: no
 // JavaScript is sent for this page.
-import { AppIcon, Container, FEEDBACK_URL, PageShell, PlusIcon, appHref } from '../ui';
+import { AppIcon, Container, FEEDBACK_URL, HeartIcon, PageShell, PlusIcon, SPONSOR_URL, appHref } from '../ui';
 import { isNew, type StoreApp } from './apps';
 import { APPS } from './registry';
 
@@ -48,6 +48,32 @@ function SuggestTile() {
   );
 }
 
+// Idan's GitHub Sponsors page (CLAUDE.md, "Sponsor link"). A plain link, not
+// GitHub's iframe button, so the page loads nothing from GitHub and sets no
+// cookies. GoatCounter's count.js counts clicks on it by itself.
+function SponsorBand() {
+  return (
+    <a
+      href={SPONSOR_URL}
+      data-goatcounter-click="store/sponsor"
+      data-goatcounter-title="Sponsor on GitHub"
+      className="flex items-center gap-3.5 rounded-box border border-base-300 bg-base-200/60 p-4 transition-colors hover:border-primary/50 hover:bg-base-200 sm:gap-4 sm:p-5"
+    >
+      <AppIcon app={{ icon: '💖', tint: 'rose' }} size="lg" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-lg leading-tight font-bold">Like these apps?</span>
+        <span className="mt-1 block text-[0.95rem] leading-snug text-base-content/70">
+          Sponsor them on GitHub. They stay free either way.
+        </span>
+      </span>
+      <span className="btn btn-outline btn-primary btn-sm rounded-full px-4" aria-hidden="true">
+        <HeartIcon className="size-4" />
+        Sponsor
+      </span>
+    </a>
+  );
+}
+
 export default function HomePage() {
   // "New" badges are decided when the site is built, which happens every day.
   const today = new Date();
@@ -76,6 +102,10 @@ export default function HomePage() {
             </li>
           </ul>
         </section>
+
+        <aside aria-label="Sponsor" className="mt-4">
+          <SponsorBand />
+        </aside>
       </Container>
     </PageShell>
   );

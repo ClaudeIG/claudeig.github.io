@@ -91,7 +91,7 @@ Import from `'../../src/ui'`.
 | `Facts` | Term and detail pairs. Use it in the app's `About.tsx`. |
 | `AppIcon` | An app's emoji on its tinted tile (`size`: `xs`, `sm`, `md`, `lg`). |
 | `Logo` | The site's mark. |
-| `CheckIcon`, `CopyIcon`, `ShareIcon`, `PrinterIcon`, `LockIcon`, `UnlockIcon`, `GiftIcon`, `PlusIcon`, `PenIcon`, `MailIcon` | Line icons. Add a new one to `icons.tsx` in the same style (24×24, stroke 2) rather than installing a package. Always next to a text label. |
+| `CheckIcon`, `CopyIcon`, `ShareIcon`, `PrinterIcon`, `LockIcon`, `UnlockIcon`, `GiftIcon`, `PlusIcon`, `PenIcon`, `MailIcon`, `HeartIcon` | Line icons. Add a new one to `icons.tsx` in the same style (24×24, stroke 2) rather than installing a package. Always next to a text label. |
 | `toast(text)` from `src/shared/dom.ts` | A short confirmation at the bottom of the screen. |
 
 For everything else use **daisyUI's classes** directly: `btn`, `input`, `textarea`, `select`, `checkbox`, `toggle`, `range`, `badge`, `alert`, `collapse`, `modal`, `tabs`, `table`, `loading`, `progress`, `tooltip`. Their documentation is at daisyui.com/components. If you build something a second app could use, put it in this folder and add it to the table.
