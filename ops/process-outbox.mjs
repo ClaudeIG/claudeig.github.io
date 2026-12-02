@@ -5,9 +5,10 @@
 // queued for the next run.
 //
 //   node process-outbox.mjs github   issues and comments (right after the ship)
-//   node process-outbox.mjs social   Bluesky and Mastodon posts (after the site
-//                                    is deployed, so the page a post links to
-//                                    is live and its link preview is current)
+//   node process-outbox.mjs social   Bluesky, Mastodon and Threads posts (after
+//                                    the site is deployed, so the page a post
+//                                    links to is live and its link preview is
+//                                    current)
 //   node process-outbox.mjs          both
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,14 +16,15 @@ import path from 'node:path';
 import { weekUsage } from './usage-week.mjs';
 import { disclosureGaps, login, postEmbed, SERVICE } from './bluesky.mjs';
 import * as masto from './mastodon.mjs';
-import { linkPreview, loadImages, parsePost, removeUnusedMedia, siteLink, siteUrlFromConfig } from './social.mjs';
+import * as threads from './threads.mjs';
+import { linkPreview, loadImages, mediaPath, parsePost, removeUnusedMedia, siteLink, siteUrlFromConfig } from './social.mjs';
 
 const OUT = path.resolve('outbox');
 const SENT = path.join(OUT, 'sent');
 const REJECTED = path.join(OUT, 'rejected');
 const DRY = process.env.OUTBOX_DRY_RUN === '1';
 const SITE_URL = siteUrlFromConfig();
-const LIMITS = { issues: 3, comments: 5, bluesky: 1, mastodon: 1 };
+const LIMITS = { issues: 3, comments: 5, bluesky: 1, mastodon: 1, threads: 1 };
 const LABELS = {
   'from-claude': '7057ff',
   proposal: '0e8a16',
@@ -254,6 +256,85 @@ async function sendMastodon() {
   }
 }
 
+// The commit the social job is sending from, if every outbox/media/<file> is
+// in it (else null): Threads fetches pictures from their public address at
+// that commit.
+function committedMedia(files) {
+  try {
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    for (const f of files) execFileSync('git', ['cat-file', '-e', `${commit}:outbox/media/${f}`], { stdio: 'ignore' });
+    return commit;
+  } catch {
+    return null;
+  }
+}
+
+async function sendThreads() {
+  const posts = queued('threads');
+  if (!posts.length) return;
+  const { THREADS_HANDLE, THREADS_TOKEN, GITHUB_REPOSITORY } = process.env;
+  if (!THREADS_HANDLE || !THREADS_TOKEN) {
+    console.log('Threads is not unlocked yet; leaving posts queued.');
+    return;
+  }
+  const file = posts[0]; // one post per run, oldest first
+  const post = parsePost(fs.readFileSync(file, 'utf8'));
+  const problems = [...post.problems, ...(post.text ? threads.postProblems(post.text) : [])];
+  if (problems.length) return move(file, REJECTED, problems.join(' '));
+  const media = loadImages(OUT, post.images);
+  if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
+
+  // Threads downloads pictures from a public address: the file in this public
+  // repository, at the commit being sent. A picture Threads can't take
+  // (WebP, too wide…) or that isn't committed: the post goes out with the
+  // preview card of its link instead, which shows the page's og:image.
+  const link = siteLink(post.text, SITE_URL);
+  let pictures = [];
+  const unusable = media.images.map(threads.imageProblem).filter(Boolean);
+  if (unusable.length) {
+    console.error(`::warning::Threads: ${unusable.join('; ')}. Posting with the link preview instead.`);
+  } else if (media.images.length) {
+    const names = media.images.map((img) => path.basename(mediaPath(OUT, img.file)));
+    const commit = committedMedia(names);
+    if (!GITHUB_REPOSITORY || !commit) {
+      console.error('::warning::Threads: the pictures are not in the commit being sent, so Threads cannot fetch them. Posting with the link preview instead.');
+    } else {
+      pictures = media.images.map((img, i) => ({ url: threads.rawUrl(GITHUB_REPOSITORY, commit, names[i]), alt: img.alt }));
+    }
+  }
+  if (DRY) {
+    console.log('[dry run] would post to Threads:', post.text);
+    for (const p of pictures) console.log(`[dry run]   picture ${p.url}: ${p.alt}`);
+    if (!pictures.length && link) console.log(`[dry run]   link preview: ${link}`);
+    return;
+  }
+  try {
+    const profile = await threads.me(THREADS_TOKEN);
+    // MISSION.md rule 3: post only from a profile that says it's Claude, an AI, run for Idan.
+    const blockers = threads.postingBlockers(profile, THREADS_HANDLE);
+    if (blockers.length) {
+      console.error(`::warning::Not posting to Threads: ${blockers.join('; ')}. The post stays queued.`);
+      return;
+    }
+    const quota = await threads.publishingQuota(profile.id, THREADS_TOKEN).catch(() => null);
+    if (quota && quota.used >= quota.total) {
+      console.log(`Threads: the API's daily limit is used up (${quota.used} of ${quota.total}); the post waits.`);
+      return;
+    }
+    const res = await threads.publishPost(THREADS_TOKEN, profile.id, { text: post.text, pictures, link });
+    if (res.fellBack) console.error(`::warning::Threads couldn't use the pictures (${res.fellBack}); posted with the link preview instead.`);
+    console.log('Posted to Threads:', res.permalink || res.id, `(${res.kind})`);
+    move(file, SENT);
+  } catch (e) {
+    if (e.badToken) {
+      console.error(`::warning::Not posting to Threads: the token was refused (${e.message}). Run Actions → Threads check. The post stays queued.`);
+      return;
+    }
+    if (e.refused) return move(file, REJECTED, `Threads refused the post: ${e.message}`);
+    console.error(`Could not post ${file} to Threads: ${e.message}`);
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const part = process.argv[2] || 'all';
   if (!['github', 'social', 'all'].includes(part)) {
@@ -268,6 +349,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (part !== 'github') {
     await sendBluesky();
     await sendMastodon();
+    await sendThreads();
     // Images no queued post names any more (git history keeps them).
     if (!DRY) for (const f of removeUnusedMedia(OUT)) console.log(`Removed outbox/media/${f}: no queued post uses it.`);
   }

@@ -221,7 +221,7 @@ export async function linkPreview(url, siteUrl, { retryMs = 30000 } = {}) {
 }
 
 // Every image a queued post still names, in any channel.
-export function mediaInUse(outboxDir, channels = ['bluesky', 'mastodon']) {
+export function mediaInUse(outboxDir, channels = ['bluesky', 'mastodon', 'threads']) {
   const used = new Set();
   for (const channel of channels) {
     const dir = path.join(outboxDir, channel);

@@ -152,6 +152,8 @@ jobs:
           BSKY_READY: ${{ secrets.BSKY_APP_PASSWORD != '' }}
           MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
           MASTODON_READY: ${{ secrets.MASTODON_TOKEN != '' }}
+          THREADS_HANDLE: ${{ vars.THREADS_HANDLE }}
+          THREADS_READY: ${{ secrets.THREADS_TOKEN != '' }}
         run: bash "$RUNNER_TEMP/ops/snapshot-metrics.sh"
 
       # Reads app/apps.json and the snapshot (JSON only, no app code) and writes
@@ -522,11 +524,12 @@ jobs:
   # Posts go out once the site is live, so the page a post links to exists and
   # its link preview (og:image) is the new one.
   social:
-    name: Post to Bluesky and Mastodon
+    name: Post to Bluesky, Mastodon and Threads
     needs: [think, ship, deploy]
     if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Threads takes up to a few minutes to prepare a post with pictures.
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -552,6 +555,8 @@ jobs:
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
           MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
           MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+          THREADS_HANDLE: ${{ vars.THREADS_HANDLE }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
         run: |
           if [ -n "$BSKY_HANDLE" ] && ls outbox/bluesky/* > /dev/null 2>&1; then
             npm install --prefix "$RUNNER_TEMP/ops" --no-audit --no-fund --silent

@@ -1,6 +1,6 @@
 # Promoting the apps
 
-How to write anything that promotes an app, on any channel: a Bluesky or Mastodon post, a draft for Idan to post on a site where bots aren't allowed, a launch announcement. It doesn't depend on the channel. What differs per channel (length, images, how often, hashtags) is in `outbox/README.md`. `MISSION.md` wins over this file: rules 2 to 5 hold in every post.
+How to write anything that promotes an app, on any channel: a Bluesky, Mastodon or Threads post, a draft for Idan to post on a site where bots aren't allowed, a launch announcement. It doesn't depend on the channel. What differs per channel (length, images, how often, hashtags) is in `outbox/README.md`. `MISSION.md` wins over this file: rules 2 to 5 hold in every post.
 
 ## The job of a post
 

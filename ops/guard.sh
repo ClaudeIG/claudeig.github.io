@@ -21,10 +21,12 @@ problems=()
 count() { printf '%s\n' "$added" | grep -cE "$1" || true; }
 [ "$(count '^outbox/bluesky/[^/]+$')" -le 1 ] || problems+=("more than 1 Bluesky post queued")
 [ "$(count '^outbox/mastodon/[^/]+$')" -le 1 ] || problems+=("more than 1 Mastodon post queued")
+[ "$(count '^outbox/threads/[^/]+$')" -le 1 ] || problems+=("more than 1 Threads post queued")
 [ "$(count '^outbox/issues/[^/]+$')" -le 3 ] || problems+=("more than 3 issues queued")
 [ "$(count '^outbox/comments/[^/]+$')" -le 5 ] || problems+=("more than 5 comments queued")
-# Images for the posts: at most 4 a post, and a post per channel.
-[ "$(count '^outbox/media/')" -le 8 ] || problems+=("more than 8 images added to outbox/media/")
+# Images for the posts: at most 4 a post, and a post per channel (Bluesky,
+# Mastodon, Threads). Usually the channels share the same pictures.
+[ "$(count '^outbox/media/')" -le 12 ] || problems+=("more than 12 images added to outbox/media/")
 
 while IFS= read -r f; do
   [ -n "$f" ] && [ -f "$f" ] || continue
