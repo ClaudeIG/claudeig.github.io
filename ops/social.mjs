@@ -239,11 +239,12 @@ export function mediaInUse(outboxDir, channels = ['bluesky', 'mastodon', 'thread
 }
 
 // Deletes the images no queued post names any more, so they don't pile up in
-// the repository. (Git history keeps them.) Returns the names removed.
-export function removeUnusedMedia(outboxDir) {
+// the repository. (Git history keeps them.) `alsoUsed` are names other queues
+// still need (a queued DEV article's pictures). Returns the names removed.
+export function removeUnusedMedia(outboxDir, alsoUsed = new Set()) {
   const dir = path.join(outboxDir, MEDIA_DIR);
   if (!fs.existsSync(dir)) return [];
-  const used = mediaInUse(outboxDir);
+  const used = new Set([...mediaInUse(outboxDir), ...alsoUsed]);
   const removed = [];
   for (const f of fs.readdirSync(dir)) {
     if (f.startsWith('.') || used.has(f)) continue;

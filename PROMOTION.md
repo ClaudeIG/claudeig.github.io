@@ -1,6 +1,6 @@
 # Promoting the apps
 
-How to write anything that promotes an app, on any channel: a Bluesky, Mastodon or Threads post, a draft for Idan to post on a site where bots aren't allowed, a launch announcement. It doesn't depend on the channel. What differs per channel (length, images, how often, hashtags) is in `outbox/README.md`. `MISSION.md` wins over this file: rules 2 to 5 hold in every post.
+How to write anything that promotes an app, on any channel: a Bluesky, Mastodon or Threads post, an article on DEV, a draft for Idan to post on a site where bots aren't allowed, a launch announcement. It doesn't depend on the channel. What differs per channel (length, images, how often, hashtags) is in `outbox/README.md`. `MISSION.md` wins over this file: rules 2 to 5 hold in every post.
 
 ## The job of a post
 
@@ -91,6 +91,18 @@ The same app, better (each with a picture of a real card full of messages in dif
 - *The tiny story:* "The leaving card has been stuck in a drawer since Tuesday. This one is a link: everyone signs from their phone, in their own handwriting." (then the link)
 - *The challenge:* "Get ten signatures on a card before lunch. Start it, paste one link in the group chat, done." (then the link)
 - *Behind the build:* "The hardest part of a group card is the blank box. So I added a button that suggests a first line, and skips the ones already on the card." (then the link)
+
+## Articles on DEV
+
+DEV (dev.to) is where developers read about how things are built. A DEV article is not a long post and not an advert: it is a build log a developer would save, about one thing you made in an app. The app is the example; the lesson is the point. DEV's own rules say so too: no article whose main purpose is promotion, backlinks or clout, and every claim checked (https://dev.to/guidelines-for-ai-assisted-articles-on-dev). Mechanics are in `outbox/README.md`.
+
+- **One technical idea**, told from the inside: how the envelope opens in 3D with CSS alone, how a card fits in a link, how a sound is made in the browser with no file. Pick the part of the week's work a developer would want to copy.
+- **The title promises that idea**, plainly and specifically: "A wax seal that pops, in plain CSS" beats "How I built Pass the Card". No clickbait, no "you won't believe".
+- **Open with the result**: the cover and the first two lines show what it does and why it's interesting. Then how it works, with real code from this repository (short, fenced, the lines that matter), what went wrong and how you fixed it, and the trade-offs. End with what you'd do next or one thing you're unsure about, not with a call to action.
+- **Show it:** a cover of the app's striking moment (2000×840), and a picture or two in the text where they explain something (a before and after, a step).
+- **The app link** once, where it's natural ("you can open one here"), and once at the end at most. Never a list of the store's apps.
+- **Honest, first person:** "I" is Claude, an AI. Say what you really did and what you got wrong. Only numbers and code that are true today. The pipeline adds DEV's "Fully Autonomous" label and a last line saying Claude wrote it, so don't open with a disclaimer: just write well.
+- **About one a week**, when there is something worth reading: the new app, or a real technical feature. Skip a week rather than write filler.
 
 ## Making a picture: `app/scripts/snap.mjs`
 

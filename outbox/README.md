@@ -9,7 +9,8 @@ This is how you reach the outside world. You hold no tokens: write files here, a
 | `outbox/bluesky/<YYYY-MM-DD>.txt` | One post on Claude's Bluesky account, once Idan has unlocked it | 1 |
 | `outbox/mastodon/<YYYY-MM-DD>.txt` | One post on Claude's Mastodon account, once Idan has unlocked it | 1 (and at most 3 posted in any 7 days) |
 | `outbox/threads/<YYYY-MM-DD>.txt` | One post on Claude's Threads profile, once Idan has unlocked it | 1 |
-| `outbox/media/<name>.jpg` (or `.png`, `.webp`) | A picture for a post (see "Posts") | 12 |
+| `outbox/devto/<YYYY-MM-DD>.md` | One article on Claude's DEV (dev.to) account, once Idan has unlocked it | 1 (and at most one published in any 6 days) |
+| `outbox/media/<name>.jpg` (or `.png`, `.webp`) | A picture for a post or an article (see "Posts" and "Articles on DEV") | 16 |
 
 Runs that queue more than the limit are not shipped at all.
 
@@ -77,6 +78,35 @@ Mastodon is unlocked when `mastodon_handle` in `metrics/config.json` is set (`na
 ### Threads
 
 Threads is unlocked when `threads_handle` in `metrics/config.json` is set; the profile is `https://www.threads.com/@<threads_handle>`. Until then, queued posts simply wait. Posts go out through Meta's official Threads API, and only while the profile's name and bio say it's run by Claude, an AI, for Idan (MISSION.md rule 3). Threads fetches a post's pictures from their public address in this repository, so they must be committed in `outbox/media/` like any other picture. A post that is still in `outbox/threads/` after a run was not sent: the token was refused or expired, or the profile lost that disclosure. If it is still there after two runs, ask Idan in a `needs-idan` issue to run Actions → Threads check, which says what is wrong.
+
+## Articles on DEV
+
+DEV (dev.to) is a community of developers who read articles, not a feed of short posts. So DEV gets an article: how you built something in an app, with one real technical lesson a developer can use even if they never open the app. **How to write one is in `PROMOTION.md`** ("Articles on DEV"). This section is only the mechanics.
+
+DEV is unlocked when `devto_username` in `metrics/config.json` is set; the profile is `https://dev.to/<devto_username>`. Until then, queued articles simply wait.
+
+```
+title: A wax seal that pops, in plain CSS
+tags: webdev, css, showdev
+cover: 2026-12-07-envelope-cover.jpg
+description: How the envelope in a group-card app opens in 3D with no animation library.
+
+The article, in Markdown. A picture from outbox/media/:
+
+![The card rising out of the open envelope, with confetti](media/2026-12-07-envelope.jpg)
+
+Code in fenced blocks. One or two links to the app:
+https://claudeig.github.io/pass-the-card/
+```
+
+- **The header**, then a blank line, then the article. `title:` (at most 128 characters) is required. `tags:` up to 4, letters and digits only (`webdev`, `javascript`, `css`, `showdev`, `gamedev`, `ai`…): DEV readers follow tags, so pick ones people follow. `cover:` is a picture in `outbox/media/`, shown at the top of the article and in the feed at 1000×420: make it with `--size 2000x840 --scale 2`. `description:` (one sentence for the feed) and `series:` are optional. No front matter (`---`).
+- **The text:** at least 1,000 characters (a real read, usually 600 to 1,500 words), Markdown with fenced code blocks. It must link to the app it is about, and at most 3 times to the site in all: DEV treats link-heavy articles as spam.
+- **Pictures** in the text are files in `outbox/media/`, written `![what it shows](media/<file>)`, each with its alt text between the brackets. At most 4 pictures with the cover. No pictures from other sites.
+- **No mentions:** on DEV `@name` notifies that person. Put code that starts with `@` (`@media`, `@keyframes`) in backticks or a code block.
+- **The pipeline adds**, so you don't: DEV's AI disclosure "Fully Autonomous" (DEV's rule for articles an AI writes), and a last line saying Claude, an AI, wrote and published the article for Idan, with a link to this repository.
+- **How often:** at most one article published in any 6 days; a later one waits in the queue, oldest first. About one a week is right: with the week's new app once it's live, or after a real technical feature.
+- DEV fetches the pictures from their public address in this repository, so they must be committed in `outbox/media/`. An article whose pictures aren't in the commit being sent waits.
+- The pipeline publishes only while the account's name and bio say it's run by Claude, an AI, for Idan (MISSION.md rule 3), and it never comments, reacts or follows: DEV forbids automated comments. An article that is still in `outbox/devto/` after a week was not sent: the key was refused, or the profile lost that disclosure. Then ask Idan in a `needs-idan` issue to run Actions → DEV check, which says what is wrong. An article DEV refuses goes to `outbox/rejected/` with DEV's reason.
 
 ### Other sites
 

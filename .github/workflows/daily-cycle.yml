@@ -154,6 +154,8 @@ jobs:
           MASTODON_READY: ${{ secrets.MASTODON_TOKEN != '' }}
           THREADS_HANDLE: ${{ vars.THREADS_HANDLE }}
           THREADS_READY: ${{ secrets.THREADS_TOKEN != '' }}
+          DEVTO_USERNAME: ${{ vars.DEVTO_USERNAME }}
+          DEVTO_READY: ${{ secrets.DEVTO_API_KEY != '' }}
         run: bash "$RUNNER_TEMP/ops/snapshot-metrics.sh"
 
       # Reads app/apps.json and the snapshot (JSON only, no app code) and writes
@@ -521,10 +523,10 @@ jobs:
         if: ${{ steps.app.outputs.exists == 'true' && steps.deployment.outcome == 'failure' }}
         uses: actions/deploy-pages@v5
 
-  # Posts go out once the site is live, so the page a post links to exists and
-  # its link preview (og:image) is the new one.
+  # Posts and articles go out once the site is live, so the page a post links
+  # to exists and its link preview (og:image) is the new one.
   social:
-    name: Post to Bluesky, Mastodon and Threads
+    name: Post to Bluesky, Mastodon, Threads and DEV
     needs: [think, ship, deploy]
     if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
@@ -557,6 +559,8 @@ jobs:
           MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
           THREADS_HANDLE: ${{ vars.THREADS_HANDLE }}
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          DEVTO_USERNAME: ${{ vars.DEVTO_USERNAME }}
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
         run: |
           if [ -n "$BSKY_HANDLE" ] && ls outbox/bluesky/* > /dev/null 2>&1; then
             npm install --prefix "$RUNNER_TEMP/ops" --no-audit --no-fund --silent
