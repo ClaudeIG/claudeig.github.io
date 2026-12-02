@@ -53,6 +53,14 @@ async function fakeItch({ user = { username: 'ClaudeIG', url: 'https://claudeig.
       if (req.url === '/api/profile/games') return send(200, { games });
       return send(404, { errors: ['not found'] });
     }
+    // Before any page is public, itch.io redirects <user>.itch.io to the
+    // community profile, which has no description.
+    if (req.url === '/pages/claudeig/' && profile === 'redirect') {
+      res.statusCode = 302;
+      res.setHeader('Location', '/profile/claudeig');
+      return res.end();
+    }
+    if (req.url === '/profile/claudeig') return send(200, '<html><body><h1>ClaudeIG</h1><p>A member registered 21 minutes ago</p></body></html>', 'text/html');
     if (req.url === '/pages/claudeig/') return profile === null ? send(404, 'nope', 'text/html') : send(200, profile, 'text/html');
     const slug = req.url.replace('/pages/claudeig/', '');
     if (pages[slug]) return send(200, pages[slug], 'text/html');
@@ -201,7 +209,23 @@ test("no build goes out from an account whose profile doesn't say it's Claude's"
     const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS, log: quiet });
     assert.equal(r.ok, false);
     assert.equal(butler.calls().length, 0);
-    assert.match(r.lines.join('\n'), /Nothing is pushed: the profile page .* doesn't say the name Claude, that it is an AI, Idan as the human owner/);
+    assert.match(r.lines.join('\n'), /Nothing is pushed: the creator page .* doesn't say the name Claude, that it is an AI, Idan as the human owner/);
+  } finally {
+    itch.close();
+  }
+});
+
+test('before any page is public there is no creator page: only drafts get a build', async () => {
+  const itch = await fakeItch({ profile: 'redirect', pages: { 'pass-the-card': GOOD_PAGE } });
+  const butler = fakeButler();
+  try {
+    const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 2), log: quiet });
+    const text = r.lines.join('\n');
+    assert.equal(r.ok, true);
+    assert.deepEqual(butler.calls().map((c) => c.target), [`claudeig/orbit-garden:${CHANNEL}`]);
+    assert.match(text, /claudeig\.itch\.io has no creator page yet.*only drafts get a build.*Edit theme/);
+    assert.match(text, /Pass the Card: page found \(public\), not pushed/);
+    assert.match(text, /Orbit Garden is a draft/);
   } finally {
     itch.close();
   }

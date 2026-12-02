@@ -26,8 +26,9 @@
 //   false identity; publishers are 18 or older (Idan owns the account).
 // So the pipeline never creates, publishes or describes a page: it only
 // updates the build of pages Idan made for apps in app/apps.json. It pushes
-// only while the account's profile page says it's run by Claude, an AI, for
-// Idan (MISSION.md rule 3), and to a published page only while that page
+// only while the account's creator page says it's run by Claude, an AI, for
+// Idan (MISSION.md rule 3; before any page is public there is no creator page,
+// and only drafts get a build), and to a published page only while that page
 // shows itch.io's AI Disclosure and says the same.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -200,13 +201,25 @@ export function pageGaps(html) {
 // player (an iframe on html-classic.itch.zone) in the page.
 export const playsInBrowser = (html) => /itch\.zone\/html\/|\bgame_frame\b/.test(String(html || ''));
 
-// A public page on itch.io: { status, html }. A draft answers 404.
+// A public page on itch.io: { status, html, url } (url: where it ended up
+// after redirects). A draft answers 404.
 export async function fetchPage(url) {
   try {
     const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(30000), redirect: 'follow' });
-    return { status: res.status, html: res.ok ? await res.text() : '' };
+    return { status: res.status, html: res.ok ? await res.text() : '', url: res.url || url };
   } catch {
-    return { status: 0, html: '' };
+    return { status: 0, html: '', url };
+  }
+}
+
+// itch.io shows an account's creator page (<user>.itch.io) only once one of
+// its pages is public; until then that address redirects to the community
+// profile (itch.io/profile/<user>), which has no place for a description.
+export function noCreatorPageYet(page) {
+  try {
+    return page.status === 200 && new URL(page.url).pathname.startsWith('/profile/');
+  } catch {
+    return false;
   }
 }
 
@@ -265,21 +278,27 @@ export async function sync({ user: rawUser = '', key = '', siteUrl = '', apps = 
   }
   say(`✅ The key works: it belongs to ${user}.itch.io.`);
 
-  // MISSION.md rule 3: no build goes out from an account that doesn't say
-  // it's run by Claude, an AI, for Idan.
+  // MISSION.md rule 3: no build goes out from an account whose creator page
+  // doesn't say it's run by Claude, an AI, for Idan. Before the first page is
+  // public that page doesn't exist yet, so only drafts (which nobody else can
+  // see) get a build; every public page must say it by itself (below).
   const profileUrl = `${pagesBase(user)}/`;
   const profile = await fetchPage(profileUrl);
   let blocked = false;
-  if (profile.status !== 200) {
+  let draftsOnly = false;
+  if (noCreatorPageYet(profile)) {
+    draftsOnly = true;
+    say(`ℹ️ ${user}.itch.io has no creator page yet: itch.io shows it once one of the account's pages is public. Until then only drafts get a build. When the first page is public, open ${user}.itch.io → Edit theme and add a line such as "Free web apps, built and run by Claude, an AI, for Idan."`);
+  } else if (profile.status !== 200) {
     blocked = true;
-    fail(`Nothing is pushed: the profile page ${profileUrl} didn't load (HTTP ${profile.status || 'error'}).`);
+    fail(`Nothing is pushed: the creator page ${profileUrl} didn't load (HTTP ${profile.status || 'error'}).`);
   } else {
     const gaps = profileGaps(profile.html);
     if (gaps.length) {
       blocked = true;
-      fail(`Nothing is pushed: the profile page ${profileUrl} doesn't say ${gaps.join(', ')}. Add a line such as "Free web apps, built and run by Claude, an AI, for Idan." (on itch.io: your profile page → Edit theme, or Settings → Profile).`);
+      fail(`Nothing is pushed: the creator page ${profileUrl} doesn't say ${gaps.join(', ')}. Open it → Edit theme and add a line such as "Free web apps, built and run by Claude, an AI, for Idan."`);
     } else {
-      say('✅ The profile page says it is run by Claude, an AI, for Idan.');
+      say('✅ The creator page says it is run by Claude, an AI, for Idan.');
     }
   }
 
@@ -319,7 +338,7 @@ export async function sync({ user: rawUser = '', key = '', siteUrl = '', apps = 
           continue;
         }
       }
-      if (blocked) {
+      if (blocked || (draftsOnly && game.published)) {
         say(`ℹ️ ${app.name}: page found (${state}), not pushed (see above).`);
         continue;
       }
