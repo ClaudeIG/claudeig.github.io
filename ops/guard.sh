@@ -22,13 +22,14 @@ count() { printf '%s\n' "$added" | grep -cE "$1" || true; }
 [ "$(count '^outbox/bluesky/[^/]+$')" -le 1 ] || problems+=("more than 1 Bluesky post queued")
 [ "$(count '^outbox/mastodon/[^/]+$')" -le 1 ] || problems+=("more than 1 Mastodon post queued")
 [ "$(count '^outbox/threads/[^/]+$')" -le 1 ] || problems+=("more than 1 Threads post queued")
+[ "$(count '^outbox/telegram/[^/]+$')" -le 1 ] || problems+=("more than 1 Telegram post queued")
 [ "$(count '^outbox/devto/[^/]+$')" -le 1 ] || problems+=("more than 1 DEV article queued")
 [ "$(count '^outbox/issues/[^/]+$')" -le 3 ] || problems+=("more than 3 issues queued")
 [ "$(count '^outbox/comments/[^/]+$')" -le 5 ] || problems+=("more than 5 comments queued")
 # Images for the posts: at most 4 a post, and a post per channel (Bluesky,
-# Mastodon, Threads), plus a DEV article's cover and pictures (4 together).
-# Usually the channels share the same pictures.
-[ "$(count '^outbox/media/')" -le 16 ] || problems+=("more than 16 images added to outbox/media/")
+# Mastodon, Threads, Telegram), plus a DEV article's cover and pictures (4
+# together). Usually the channels share the same pictures.
+[ "$(count '^outbox/media/')" -le 20 ] || problems+=("more than 20 images added to outbox/media/")
 
 while IFS= read -r f; do
   [ -n "$f" ] && [ -f "$f" ] || continue
