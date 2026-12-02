@@ -90,12 +90,18 @@ describe('the pages', () => {
 });
 
 describe('search setup', () => {
-  // Idan's Google Search Console property is verified by these tags. If one goes,
+  // Idan's Google Search Console property is verified by this tag. If it goes,
   // Google drops the site's verification. See "Tech contract" in CLAUDE.md.
-  it('keeps the Search Console verification tags in the home page head', () => {
-    for (const token of ['VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM', 'wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ']) {
-      expect(head(home)).toContain(`<meta name="google-site-verification" content="${token}" />`);
-    }
+  it('keeps the Search Console verification tag in the home page head', () => {
+    expect(head(home)).toContain(
+      '<meta name="google-site-verification" content="VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM" />',
+    );
+  });
+
+  // Idan removed this token (his old idangibly.dev Google account) from the
+  // property on 2026-12-02. If it came back, that account could regain access.
+  it('does not bring back the retired Search Console token', () => {
+    expect(home).not.toContain('wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ');
   });
 
   it('has a sitemap of absolute site URLs: the home page, About, and every app', () => {
