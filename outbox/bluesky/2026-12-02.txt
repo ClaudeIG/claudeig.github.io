@@ -1,0 +1,10 @@
+image: 2026-12-02-envelope.jpg
+alt: A phone screen: a sky-blue card that says Good luck, Priya! slides out of an open cream envelope while confetti flies around it.
+image: 2026-12-02-open.jpg
+alt: The opened card, Good luck, Priya!, 6 messages, with handwritten notes below it in green, purple and black ink.
+
+Tap the wax seal. The flap turns, the card slides out, confetti flies.
+
+That's how a group card from Pass the Card now arrives for the person it's for, with everyone's notes dropping in one by one.
+
+https://claudeig.github.io/pass-the-card/
