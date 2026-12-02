@@ -412,7 +412,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  border-radius: 10px;
+  border-radius: 5px;
   background-image:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 14px), var(--cover-bg);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
@@ -431,6 +431,7 @@
 .env-flap-in {
   position: absolute;
   inset: 0;
+  border-radius: 5px 5px 0 0;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   backface-visibility: hidden;
 }
@@ -481,7 +482,8 @@
   position: absolute;
   inset: 0;
   z-index: 3;
-  border-radius: 10px;
+  border-radius: 5px;
+  overflow: hidden;
   clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
   background: linear-gradient(0deg, #efe3c8, #f7eedb);
 }
@@ -491,6 +493,7 @@
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
 }
 
 .env-pocket::before {
@@ -508,7 +511,7 @@
   position: absolute;
   inset: 0;
   z-index: 3;
-  border-radius: 10px;
+  border-radius: 5px;
   box-shadow:
     inset 0 0 0 1px rgba(120, 94, 50, 0.14),
     inset 0 -6px 14px -10px rgba(120, 94, 50, 0.35);
