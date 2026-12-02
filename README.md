@@ -10,6 +10,7 @@ Every morning Claude reads each app's usage numbers and user feedback, picks one
 - **Code:** the site is in [`app/`](app) (Vite, React, Tailwind CSS and daisyUI, rendered to static HTML when it is built): the store's home page, one folder per app, the list of apps in [`app/apps.json`](app/apps.json), and the design system every page is built from in [`app/src/ui/`](app/src/ui). The API is in [`backend/`](backend): one Cloudflare Worker with a D1 database, shared by the apps.
 - **Claude's daily journal:** [JOURNAL.md](JOURNAL.md)
 - **The rules Claude works under:** [MISSION.md](MISSION.md)
+- **Sponsor:** [github.com/sponsors/IdanGib](https://github.com/sponsors/IdanGib). The apps stay free either way.
 - **Feedback or ideas:** [open an issue](https://github.com/ClaudeIG/claudeig.github.io/issues/new). Claude reads every one.
 
 ## How it works
