@@ -3,11 +3,28 @@ name: Daily cycle
 # Once a day: Claude works on the app with no write access, a fixed script
 # checks the work, then it is shipped, the outbox is sent and the site deployed.
 #
-# There is no GitHub schedule here: GitHub's scheduled runs proved unreliable
-# (the 2026-11-30 run was never created). A Claude scheduled task in Idan's
-# ClaudeIG project starts this workflow every morning instead (see README).
+# Several starters, so a day is never missed and nobody has to press a button.
+# GitHub may delay a scheduled run, or drop it when it's busy (it dropped the
+# 2026-11-30 one), and a Claude scheduled task can be stopped by its safety
+# check (2026-12-02). So:
+#   04:17 UTC  GitHub schedule (the usual start)
+#   04:41 UTC  Claude scheduled task "Start ClaudeIG daily run", in Idan's
+#              ClaudeIG project: starts a run with once_a_day if none exists yet
+#   06:47 UTC  GitHub schedule (backup)
+#   09:47 UTC  GitHub schedule (backup)
+# The "Already ran today?" job makes every start but the first stop at once.
+# Starting it by hand (Run workflow) always runs, unless you tick once_a_day.
 on:
+  schedule:
+    - cron: "17 4 * * *"
+    - cron: "47 6 * * *"
+    - cron: "47 9 * * *"
   workflow_dispatch:
+    inputs:
+      once_a_day:
+        description: "Only run if no daily run has started today (UTC). The morning starters set this."
+        type: boolean
+        default: false
   # Called by "New app" right after it adds Idan's request to the journal.
   workflow_call:
 
@@ -19,8 +36,60 @@ env:
   OWNER_LOGIN: ${{ vars.OWNER_LOGIN || 'IdanGib' }}
 
 jobs:
+  # A scheduled start, or one with once_a_day, goes ahead only if no daily run
+  # has started yet today (UTC). The first start of the day wins; the others
+  # stop here, so the day gets exactly one run.
+  gate:
+    name: Already ran today?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          ONCE_A_DAY: ${{ inputs.once_a_day }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if [ "$EVENT" != "schedule" ] && [ "$ONCE_A_DAY" != "true" ]; then
+            echo "Started by hand or by New app: it always runs."
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          since="$(date -u +%F)T00:00:00Z"
+          runs() {
+            gh api -X GET "repos/$GH_REPO/actions/workflows/$1/runs" \
+              -f created=">=$since" -F per_page=100 \
+              --jq "[.workflow_runs[] | select(.created_at >= \"$since\") | $2 | .html_url] | first // empty"
+          }
+          # A Daily cycle run started earlier today, unless it was cancelled or
+          # never started. A failed one counts: failures are never retried here.
+          if ! earlier=$(runs daily-cycle.yml "select(.id < $RUN_ID and .conclusion != \"cancelled\" and .conclusion != \"startup_failure\")"); then
+            echo "::warning::Couldn't list today's Daily cycle runs; running anyway rather than missing a day."
+            earlier=""
+          fi
+          # A New app run today that is going or succeeded runs the cycle itself.
+          if ! newapp=$(runs new-app.yml 'select(.conclusion == null or .conclusion == "success")'); then
+            echo "::warning::Couldn't list today's New app runs; running anyway rather than missing a day."
+            newapp=""
+          fi
+          if [ -n "$earlier$newapp" ]; then
+            echo "Today's run already started: ${earlier:-$newapp}. Nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No daily run yet today: this one runs."
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
   think:
     name: Claude works
+    needs: gate
+    if: ${{ needs.gate.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     # Room for one attempt (50 min) and one fallback attempt (45 min). Each
     # has its own limit below, so a slow run can't eat the time the pipeline
