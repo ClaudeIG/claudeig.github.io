@@ -73,11 +73,14 @@ if git cat-file -e "$BASE_SHA:app/card/index.html" 2> /dev/null && ! git cat-fil
   problems+=("app/card/index.html forwards old Pass the Card links; keep it until 2028-01-01")
 fi
 
-# Idan's Google Search Console verification tags stay on the home page.
+# Idan's Google Search Console verification tag stays on the home page, and the
+# token he retired on 2026-12-02 (his old idangibly.dev account) stays off it.
 if git cat-file -e "HEAD:app/index.html" 2> /dev/null; then
-  for token in VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ; do
-    git show HEAD:app/index.html | grep -qF -- "$token" || problems+=("a Search Console verification tag ($token) is missing from app/index.html")
+  for token in VLggYZMFdEfIuKBPd70NtVpqQX-PVGxG_rbzrk9CiCM; do
+    git show HEAD:app/index.html | grep -qF -- "$token" || problems+=("the Search Console verification tag ($token) is missing from app/index.html")
   done
+  git show HEAD:app/index.html | grep -F -- wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ > /dev/null \
+    && problems+=("app/index.html brings back the Search Console token Idan retired on 2026-12-02 (wcyHG1LcH6Hv_zRN3Ty_rSJpC6wX8V_0sS1IyYbStWQ)")
 fi
 
 if [ "${#problems[@]}" -gt 0 ]; then
