@@ -150,7 +150,12 @@ export default defineConfig(({ command }) => {
           if (!config.goatcounter_endpoint) {
             return html.replace(/\s*<script data-goatcounter=[^>]*><\/script>/, '');
           }
-          return html.replace('GOATCOUNTER_ENDPOINT', config.goatcounter_endpoint);
+          // allow_frame: also count visits where an app runs inside another
+          // page's frame, such as its page on itch.io. count.js skips frames
+          // unless told otherwise.
+          return html
+            .replace('GOATCOUNTER_ENDPOINT', config.goatcounter_endpoint)
+            .replace('<script data-goatcounter=', `<script data-goatcounter-settings='{"allow_frame": true}' data-goatcounter=`);
         },
       },
     ],

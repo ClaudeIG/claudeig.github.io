@@ -60,7 +60,8 @@ export function SiteFooter({ app }: { app?: StoreApp }) {
           <a className="hover:text-primary" href={aboutHref(app?.slug)}>
             About and privacy
           </a>
-          <a className="hover:text-primary" href={FEEDBACK_URL}>
+          {/* A new tab: GitHub can't open inside a frame, such as an app's itch.io page. */}
+          <a className="hover:text-primary" href={FEEDBACK_URL} target="_blank" rel="noopener">
             Send feedback
           </a>
         </nav>
