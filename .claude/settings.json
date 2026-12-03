@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X POST repos/ClaudeIG/claudeig.github.io/actions/workflows/daily-cycle.yml/dispatches -f ref=main -f 'inputs[once_a_day]=true')",
+      "Bash(gh api -X POST repos/ClaudeIG/claudeig.github.io/actions/workflows/daily-cycle.yml/dispatches -f ref=main -f inputs[once_a_day]=true)",
+      "Bash(gh api -X POST repos/ClaudeIG/claudeig.github.io/actions/workflows/daily-cycle.yml/dispatches -f ref=main -f \"inputs[once_a_day]=true\")"
+    ]
+  }
+}
