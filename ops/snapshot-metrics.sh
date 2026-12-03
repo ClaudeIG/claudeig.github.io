@@ -71,9 +71,11 @@ jq -n --arg site_url "$site_url" --arg endpoint "$endpoint" --arg today "$today"
 # itch.io: which apps have a page on the account, and each page's views and
 # plays (itch.io's own counts). Read with the key, which Claude never sees.
 # The API can't create pages: Claude asks Idan for each one (outbox/README.md).
+# An account with no pages gets "games": {} rather than [] (itch.io's API
+# writes an empty list as an empty object), so both mean a list.
 if [ -n "$itchio_user" ]; then
   if games=$(curl -sS --fail --retry 2 --max-time 30 -H "Authorization: Bearer ${BUTLER_API_KEY}" \
-      https://api.itch.io/profile/games 2>/dev/null) && printf '%s' "$games" | jq -e '.games | type == "array"' > /dev/null 2>&1; then
+      https://api.itch.io/profile/games) && printf '%s' "$games" | jq -e '.games | type == "array" or type == "object"' > /dev/null 2>&1; then
     printf '%s' "$games" | jq --arg d "$today" --arg user "$itchio_user" --slurpfile apps app/apps.json '
       [.games[] | select((.url // "") | ascii_downcase | startswith("https://\($user).itch.io/"))
         | {slug: (.url | ascii_downcase | sub("^https://[^/]+/"; "") | split("/")[0]), title, url, published,
@@ -82,6 +84,8 @@ if [ -n "$itchio_user" ]; then
          apps_without_page: [$apps[0].apps[].slug | select(. as $s | ($pages | map(.slug) | index($s)) == null)]}' \
       > metrics/latest/itchio.json
   else
+    reason=$(printf '%s' "${games:-}" | jq -c '.errors // "games is \(.games | type)"' 2>/dev/null || true)
+    echo "itch.io: could not list the pages (${reason:-no answer from api.itch.io})"
     jq -n --arg d "$today" '{date: $d, error: "could not list the itch.io pages (Actions → itch.io says why)"}' > metrics/latest/itchio.json
   fi
 else
