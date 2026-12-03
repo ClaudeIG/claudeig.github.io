@@ -47,6 +47,7 @@ export function Envelope({
   emoji,
   title,
   heading,
+  level: Heading = 'h1',
   sub,
   button,
   onOpen,
@@ -57,6 +58,8 @@ export function Envelope({
   /** The words on the front of the card inside. */
   title: string;
   heading: string;
+  /** The heading's level: h1 on the recipient's page, h2 where the page has its own h1. */
+  level?: 'h1' | 'h2';
   sub?: string;
   /** The label of the button that opens it. */
   button: string;
@@ -121,7 +124,7 @@ export function Envelope({
     >
       <div className={`stage-glow ${liner}`} aria-hidden="true" />
       <div className="stage-head">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{heading}</h1>
+        <Heading className="stage-title text-3xl font-bold tracking-tight sm:text-4xl">{heading}</Heading>
         {sub && <p className="mt-2 text-base-content/75">{sub}</p>}
       </div>
       <div className="env-press" onClick={open}>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CheckList, Container, Faq, PageShell, Section, Steps, aboutHref } from '../../src/ui';
 import { CreateCard } from './CreateCard';
+import { Demo } from './Demo';
 import { CARD_PATH } from './lib';
 import { OccasionLinks } from './OccasionLinks';
 import { APP, store, type MyCard } from './shared';
@@ -51,6 +52,7 @@ export default function HomePage() {
               <CheckList items={['Free', 'No account', 'No ads', 'Nothing to install']} />
             </div>
             <MyCards />
+            <Demo />
           </div>
 
           <CreateCard />

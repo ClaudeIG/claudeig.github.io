@@ -649,6 +649,65 @@
   }
 }
 
+/* ---- The example card on the app's home page (Demo.tsx) ----
+   The same envelope, a little smaller and tighter, inside the page's first
+   column; once opened, the card and its notes in two columns. */
+
+.demo {
+  margin-top: 1.5rem;
+}
+
+.demo .stage {
+  padding: 1.25rem 0 0.5rem;
+}
+
+/* Narrower than the column, so the glow fades out before the stage's edges. */
+.demo .stage-glow {
+  width: 80%;
+  opacity: 0.6;
+}
+
+.demo .envelope {
+  --w: min(80vw, 22rem);
+}
+
+.demo .stage-title {
+  font-size: 1.35rem;
+}
+
+.demo .env-press {
+  margin-top: 2rem;
+}
+
+.demo .stage-action {
+  margin-top: 2.25rem;
+}
+
+.demo-open {
+  padding-top: 1.25rem;
+}
+
+.demo-open .cover {
+  max-width: 24rem;
+  margin-inline: auto;
+}
+
+.demo-open .messages {
+  columns: 2;
+  column-gap: 0.9rem;
+  margin: 1.5rem 0;
+}
+
+.demo-open .msg {
+  margin-bottom: 0.9rem;
+  padding: 0.8rem 0.85rem 0.7rem;
+}
+
+/* Each handwriting keeps its own size, a little smaller than on a real card. */
+.demo-open .msg-body {
+  font-size: calc(var(--hand-size, 1.1rem) * 0.8);
+}
+
 /* ---- Paper copy ---- */
 
 @media print {

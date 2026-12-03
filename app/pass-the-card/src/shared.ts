@@ -15,7 +15,8 @@ export const BASE = `/${APP}/`;
 
 // The card-… names predate the store and stay as they are. Events added since are
 // prefixed with the app's name: idea-copy (copied an idea on an occasion page)
-// and idea-use (a signer asked for an idea on a card).
+// and idea-use (a signer asked for an idea on a card), and demo-open (opened
+// the example card on the app's home page).
 export type EventName =
   | 'card-create'
   | 'card-share'
@@ -23,7 +24,8 @@ export type EventName =
   | 'card-open'
   | 'card-give'
   | 'pass-the-card/idea-copy'
-  | 'pass-the-card/idea-use';
+  | 'pass-the-card/idea-use'
+  | 'pass-the-card/demo-open';
 
 export function track(name: EventName): void {
   siteTrack(name);
