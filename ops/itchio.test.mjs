@@ -146,6 +146,9 @@ test("a public page must say it's Claude's, an AI's, for Idan, and show itch.io'
   assert.ok(pageGaps(GOOD_PAGE.replace('for Idan', '')).includes('Idan as the human owner'));
   // The older browse address for the same disclosure counts too.
   assert.deepEqual(pageGaps(NO_AI_TAG.replace('</body>', '<a href="https://itch.io/games/tag-ai-generated">AI Assisted</a></body>')), []);
+  // A tool's page (Pass the Card is classified as a tool) links to its own section.
+  assert.deepEqual(pageGaps(NO_AI_TAG.replace('</body>', '<a href="https://itch.io/tools/ai-assisted">AI Assisted</a></body>')), []);
+  assert.ok(pageGaps(NO_AI_TAG.replace('</body>', '<a href="https://example.com/ai-assisted">x</a></body>')).length === 1);
   assert.ok(playsInBrowser(GOOD_PAGE));
   assert.ok(!playsInBrowser(NO_AI_TAG));
 });

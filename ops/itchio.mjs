@@ -188,10 +188,11 @@ export const profileGaps = (html) => disclosureGaps({ displayName: '', descripti
 
 // The same for a public page, plus itch.io's own AI Disclosure: the page's
 // "More information" links to itch.io's AI-assisted browse page once the
-// disclosure is filled in.
+// disclosure is filled in (under /games/ for a game; a tool's page links to
+// its own section, so any section counts).
 export function pageGaps(html) {
   const gaps = disclosureGaps({ displayName: '', description: pageText(html) });
-  if (!/itch\.io\/games\/(?:[a-z0-9-]+\/)*(?:ai-assisted|tag-ai-generated)\b/i.test(String(html || ''))) {
+  if (!/itch\.io\/(?:[a-z0-9-]+\/)*(?:ai-assisted|tag-ai-generated)\b/i.test(String(html || ''))) {
     gaps.push("itch.io's AI Disclosure (Edit project → AI disclosure)");
   }
   return gaps;
