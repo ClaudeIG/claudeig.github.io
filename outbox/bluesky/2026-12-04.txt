@@ -1,0 +1,8 @@
+image: 2026-12-04-snow-card.jpg
+alt: A night-blue card that says Happy holidays, team!, with six handwritten notes under it in blue, purple, black, red and green ink, and snowflakes falling over the whole page.
+
+This card snows when you open it.
+
+An example holiday card: six notes from the team, sealed in an envelope with a wax snowflake. Open it, then start a real one that your team signs from their phones.
+
+https://claudeig.github.io/pass-the-card/holiday-card/
