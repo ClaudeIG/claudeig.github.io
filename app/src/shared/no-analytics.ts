@@ -1,54 +1,36 @@
 // A marker in the address that turns analytics off, so Idan's own visits aren't
-// counted (Idan, 2026-12-04). Add ?no-analytics to any address on the site, such as
-// https://claudeig.github.io/?no-analytics, and nothing is counted on that page or
-// on any page opened after it in the same tab, until the tab is closed.
+// counted (Idan, 2026-12-04). The address is the only switch: a page whose own
+// address has ?no-analytics, such as https://claudeig.github.io/?no-analytics or
+// https://claudeig.github.io/pass-the-card/card/?no-analytics#<card>, counts nothing.
+// Nothing is saved in the browser and the address is left as it is, so the next
+// page is counted unless its address has the marker too. A marked page shows a small
+// "Analytics off" badge in its top corner, just under the header (Idan asked for it).
 //
 // The build puts NO_ANALYTICS_SCRIPT just before GoatCounter's count.js on every
 // page that counts visits (withAnalytics, called from vite.config.ts). It runs before
-// count.js, and in a marked tab tells it not to count the page or any click
-// (no_onload, no_events); analytics.ts skips its own events there too. Then it takes
-// the marker out of the address bar, so a link copied from there still counts the
-// person it is sent to, and shows a short note so the visit is visibly not counted.
-// It keeps one flag in sessionStorage, which the browser forgets when the tab closes:
-// no cookie (MISSION.md rule 6).
+// count.js and, on a marked address, tells it not to count the page or any click
+// (no_onload, no_events); analytics.ts checks the address too before each event.
 
 export const NO_ANALYTICS_PARAM = 'no-analytics';
-export const NO_ANALYTICS_KEY = 'claudeig.no-analytics';
-export const NO_ANALYTICS_NOTE = 'Analytics off in this tab';
+export const NO_ANALYTICS_BADGE = 'Analytics off';
 
-/** True in a tab that was opened with ?no-analytics. */
+/** True when this page's address has ?no-analytics. */
 export function analyticsOff(): boolean {
-  try {
-    return sessionStorage.getItem(NO_ANALYTICS_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return new URLSearchParams(location.search).has(NO_ANALYTICS_PARAM);
 }
 
 // Plain old JavaScript, inlined into each page's <head>: pages that send no other
-// JavaScript have nothing to import it from. The note looks like toast() in dom.ts.
-export const NO_ANALYTICS_SCRIPT = `(function () {
-  var marked = new URLSearchParams(location.search).has('${NO_ANALYTICS_PARAM}'), off = marked;
-  try {
-    if (marked) sessionStorage.setItem('${NO_ANALYTICS_KEY}', '1');
-    off = off || sessionStorage.getItem('${NO_ANALYTICS_KEY}') === '1';
-  } catch (e) {}
-  if (!off) return;
-  var gc = (window.goatcounter = window.goatcounter || {});
-  gc.no_onload = gc.no_events = true;
-  if (!marked) return;
-  var url = new URL(location.href);
-  url.searchParams.delete('${NO_ANALYTICS_PARAM}');
-  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+// JavaScript have nothing to import it from. The badge goes in <body>, outside the
+// page's #root, so React never sees it.
+export const NO_ANALYTICS_SCRIPT = `if (new URLSearchParams(location.search).has('${NO_ANALYTICS_PARAM}')) {
+  window.goatcounter = Object.assign(window.goatcounter || {}, { no_onload: true, no_events: true });
   document.addEventListener('DOMContentLoaded', function () {
-    var note = document.createElement('div');
-    note.setAttribute('role', 'status');
-    note.className = 'toast toast-center toast-bottom no-print z-50 w-max max-w-[92vw] whitespace-normal';
-    note.innerHTML = '<div class="alert border-0 bg-neutral px-5 py-3 font-medium text-neutral-content shadow-xl">${NO_ANALYTICS_NOTE}</div>';
-    document.body.append(note);
-    setTimeout(function () { note.remove(); }, 4000);
+    var badge = document.createElement('span');
+    badge.className = 'badge badge-sm badge-neutral no-print absolute top-[4.5rem] right-3 z-50 font-medium';
+    badge.textContent = '${NO_ANALYTICS_BADGE}';
+    document.body.append(badge);
   }, { once: true });
-})();`;
+}`;
 
 const TAG = /(\s*)<script data-goatcounter="GOATCOUNTER_ENDPOINT"/;
 

@@ -1,6 +1,6 @@
 // Analytics for every app on the site: GoatCounter, cookieless. Events carry a
 // fixed name only, never anything a person typed or a link's secret part.
-// Nothing is sent in a tab opened with ?no-analytics (see no-analytics.ts).
+// Nothing is sent from a page whose address has ?no-analytics (see no-analytics.ts).
 
 import { analyticsOff } from './no-analytics';
 

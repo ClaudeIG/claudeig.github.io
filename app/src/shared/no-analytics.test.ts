@@ -1,73 +1,61 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import home from '../../index.html?raw';
 import { coreAction, track } from './analytics';
-import { NO_ANALYTICS_KEY, NO_ANALYTICS_NOTE, NO_ANALYTICS_SCRIPT, withAnalytics } from './no-analytics';
+import { NO_ANALYTICS_BADGE, NO_ANALYTICS_SCRIPT, withAnalytics } from './no-analytics';
 
 const ENDPOINT = 'https://claudeig.goatcounter.com/count';
 type Settings = { no_onload?: boolean; no_events?: boolean; count?: (vars: unknown) => void };
-const gc = () => (window as unknown as { goatcounter?: Settings }).goatcounter;
+const win = window as unknown as { goatcounter?: Settings; happyDOM: { setURL(url: string): void } };
 
-/** Loads `url` the way a page does: the inline script runs, then the page's HTML is ready. */
+/** Loads `url` the way a page does: the inline script runs before count.js, then the page is ready. */
 function open(url: string): void {
-  (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(url);
+  delete win.goatcounter;
+  sessionStorage.clear();
+  document.body.replaceChildren();
+  win.happyDOM.setURL(url);
   new Function(NO_ANALYTICS_SCRIPT)();
   document.dispatchEvent(new Event('DOMContentLoaded'));
 }
 
-beforeEach(() => {
-  sessionStorage.clear();
-  delete (window as unknown as { goatcounter?: Settings }).goatcounter;
-  document.body.replaceChildren();
-});
-afterEach(() => vi.useRealTimers());
+beforeEach(() => document.body.replaceChildren());
 
 describe('the ?no-analytics marker', () => {
-  it('stops count.js counting the page and clicks, and keeps the rest of the address', () => {
-    open('https://claudeig.github.io/pass-the-card/card/?no-analytics&utm_source=x#Ab3dEf6hIj9lMn2p');
-    expect(gc()).toMatchObject({ no_onload: true, no_events: true });
-    expect(location.href).toBe('https://claudeig.github.io/pass-the-card/card/?utm_source=x#Ab3dEf6hIj9lMn2p');
-    expect(document.body.textContent).toContain(NO_ANALYTICS_NOTE);
+  it('stops count.js counting the page and clicks on an address that has it, and says so in a badge', () => {
+    open('https://claudeig.github.io/pass-the-card/card/?no-analytics#Ab3dEf6hIj9lMn2p');
+    expect(win.goatcounter).toMatchObject({ no_onload: true, no_events: true });
+    expect(document.body.textContent).toBe(NO_ANALYTICS_BADGE);
   });
 
-  it('takes the marker out of the address bar, so a copied link still counts', () => {
-    open('https://claudeig.github.io/?no-analytics');
-    expect(location.href).toBe('https://claudeig.github.io/');
-  });
-
-  it('keeps analytics off for the next pages in the same tab, without the note', () => {
-    open('https://claudeig.github.io/?no-analytics');
-    delete (window as unknown as { goatcounter?: Settings }).goatcounter;
-    document.body.replaceChildren();
+  it('is the only switch: the address stays as it is and nothing is saved', () => {
+    const url = 'https://claudeig.github.io/?utm_source=x&no-analytics';
+    open(url);
+    expect(location.href).toBe(url);
+    expect(win.goatcounter).toMatchObject({ no_onload: true, no_events: true });
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.length).toBe(0);
+    // The next page, without the marker, is counted.
     open('https://claudeig.github.io/pass-the-card/');
-    expect(gc()).toMatchObject({ no_onload: true, no_events: true });
-    expect(document.body.textContent).not.toContain(NO_ANALYTICS_NOTE);
+    expect(win.goatcounter).toBeUndefined();
+    expect(document.body.textContent).toBe('');
   });
 
-  it('changes nothing in a tab without it', () => {
+  it('changes nothing on an address without it', () => {
     open('https://claudeig.github.io/pass-the-card/?utm_source=itch.io');
-    expect(gc()).toBeUndefined();
-    expect(location.href).toBe('https://claudeig.github.io/pass-the-card/?utm_source=itch.io');
+    expect(win.goatcounter).toBeUndefined();
     expect(document.body.textContent).toBe('');
   });
 
-  it('hides the note after a few seconds', () => {
-    vi.useFakeTimers();
-    open('https://claudeig.github.io/?no-analytics');
-    expect(document.body.textContent).toContain(NO_ANALYTICS_NOTE);
-    vi.advanceTimersByTime(4000);
-    expect(document.body.textContent).toBe('');
-  });
-
-  it("stops the apps' own events too", () => {
+  it("stops the apps' own events on a marked address only", () => {
     const count = vi.fn();
-    open('https://claudeig.github.io/?no-analytics');
-    gc()!.count = count;
+    open('https://claudeig.github.io/pass-the-card/?no-analytics');
+    win.goatcounter!.count = count;
     track('card-share');
     coreAction('pass-the-card');
     expect(count).not.toHaveBeenCalled();
 
-    sessionStorage.removeItem(NO_ANALYTICS_KEY);
+    open('https://claudeig.github.io/pass-the-card/');
+    win.goatcounter = { count };
     track('card-share');
     expect(count).toHaveBeenCalledWith({ path: 'card-share', title: 'card-share', event: true });
   });
