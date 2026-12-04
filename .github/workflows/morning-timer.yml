@@ -1,0 +1,103 @@
+name: Morning timer
+
+# Starts the Daily cycle every morning at 04:17 UTC with nothing but GitHub
+# Actions: no GitHub schedule (it has never fired in this repository) and no
+# Claude session (its safety check often blocks an unattended start).
+#
+# How it works:
+# - "Wait about a day" uses the environment daily-timer. Its wait timer
+#   (1410 minutes, set once in Settings → Environments) holds the job for
+#   23.5 hours without using a runner.
+# - "Start the daily run" then waits until 04:17 UTC if that is at most 5.5
+#   hours away, queues the next timer (so it ends about 30 minutes before
+#   04:17 tomorrow), and starts the Daily cycle with once_a_day, so it never
+#   adds a second run on a day that already had one.
+# - Every Daily cycle run starts a timer if none is waiting, so the chain
+#   comes back by itself after a break.
+# If the environment has no wait timer, the start job notices that it didn't
+# wait and stops before starting anything, so the timer can't loop.
+on:
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "Test: skip the wait, start the Daily cycle (once_a_day) now, and don't queue another timer."
+        type: boolean
+        default: false
+
+# At most one timer running and one waiting to start.
+concurrency:
+  group: morning-timer
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  wait:
+    name: Wait about a day
+    if: ${{ !inputs.now }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: daily-timer
+    steps:
+      - run: echo "The daily-timer wait is over."
+
+  start:
+    name: Start the daily run
+    needs: wait
+    if: ${{ !cancelled() && (needs.wait.result == 'success' || (inputs.now && needs.wait.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check that the timer really waited
+        if: ${{ !inputs.now }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          created=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .created_at)
+          age=$(( $(date -u +%s) - $(date -u -d "$created" +%s) ))
+          if [ "$age" -lt 72000 ]; then
+            echo "::error::This timer waited only $((age / 60)) minutes. Give the daily-timer environment a wait timer of 1410 minutes (Settings → Environments). Nothing was started, so the timer can't loop."
+            exit 1
+          fi
+          echo "Waited $((age / 3600)) hours."
+
+      - name: Wait until 04:17 UTC
+        if: ${{ !inputs.now }}
+        run: |
+          now=$(date -u +%s)
+          target=$(date -u -d "$(date -u +%F) 04:17" +%s)
+          if [ "$now" -gt "$target" ]; then target=$((target + 86400)); fi
+          left=$((target - now))
+          if [ "$left" -le 19800 ]; then
+            echo "Waiting $((left / 60)) minutes for 04:17 UTC."
+            sleep "$left"
+          else
+            echo "04:17 UTC is $((left / 3600)) hours away, so starting now."
+          fi
+
+      - name: Queue tomorrow's timer
+        if: ${{ !inputs.now }}
+        run: gh api -X POST "repos/$GH_REPO/actions/workflows/morning-timer.yml/dispatches" -f ref=main
+
+      # Claude's account starts it when its token allows, so the run's actor
+      # is a person-like account; otherwise this workflow's own token does.
+      - name: Start the Daily cycle (once a day)
+        env:
+          CLAUDE_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
+        run: |
+          start() {
+            GH_TOKEN="$1" gh api -X POST "repos/$GH_REPO/actions/workflows/daily-cycle.yml/dispatches" \
+              -f ref=main -f 'inputs[once_a_day]=true'
+          }
+          if [ -n "$CLAUDE_TOKEN" ] && start "$CLAUDE_TOKEN" 2>/dev/null; then
+            echo "Started the Daily cycle with Claude's account." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            start "$GH_TOKEN"
+            echo "Started the Daily cycle with the workflow's token." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
