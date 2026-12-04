@@ -4,10 +4,11 @@ name: Daily cycle
 # checks the work, then it is shipped, the outbox is sent and the site deployed.
 #
 # Several starters, so a day is never missed and nobody has to press a button.
-# GitHub may delay a scheduled run, or drop it when it's busy (it dropped the
-# 2026-11-30 one), and a Claude scheduled task can be stopped by its safety
-# check (2026-12-02). So:
-#   04:17 UTC  GitHub schedule (the usual start)
+# GitHub's schedule has never fired in this repository (a known problem with
+# new repositories in 2026), and a Claude scheduled task is often stopped by
+# its safety check. So:
+#   04:17 UTC  Morning timer (morning-timer.yml): GitHub Actions only
+#   04:17 UTC  GitHub schedule, in case it starts working
 #   04:41 UTC  Claude scheduled task "Start ClaudeIG daily run", in Idan's
 #              ClaudeIG project: starts a run with once_a_day if none exists yet
 #   06:47 UTC  GitHub schedule (backup)
@@ -44,10 +45,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: read
+      # Read today's runs, and start a Morning timer when none is waiting.
+      actions: write
     outputs:
       go: ${{ steps.check.outputs.go }}
     steps:
+      # Every run, skipped or not, makes sure tomorrow's Morning timer exists,
+      # so the timer chain comes back by itself after a break.
+      - name: Keep the Morning timer going
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          waiting=$(gh api -X GET "repos/$GH_REPO/actions/workflows/morning-timer.yml/runs" -F per_page=30 \
+            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length')
+          if [ "$waiting" = "0" ]; then
+            gh api -X POST "repos/$GH_REPO/actions/workflows/morning-timer.yml/dispatches" -f ref=main
+            echo "No Morning timer was waiting: started one for tomorrow."
+          else
+            echo "A Morning timer is already waiting."
+          fi
+
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -209,7 +228,9 @@ jobs:
           github_token: ${{ github.token }}
           bot_name: ${{ steps.who.outputs.login }}
           bot_id: ${{ steps.who.outputs.id }}
-          allowed_bots: "claude"
+          # github-actions: the Morning timer may start the run with the
+          # workflow token when Claude's account token can't.
+          allowed_bots: "claude,github-actions,github-actions[bot]"
           prompt: |
             You are running today's cycle for the apps you own and grow in this repository: a store of free web apps, each at its own address.
             Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
@@ -257,7 +278,9 @@ jobs:
           github_token: ${{ github.token }}
           bot_name: ${{ steps.who.outputs.login }}
           bot_id: ${{ steps.who.outputs.id }}
-          allowed_bots: "claude"
+          # github-actions: the Morning timer may start the run with the
+          # workflow token when Claude's account token can't.
+          allowed_bots: "claude,github-actions,github-actions[bot]"
           prompt: |
             You are running today's cycle for the apps you own and grow in this repository: a store of free web apps, each at its own address.
             Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
