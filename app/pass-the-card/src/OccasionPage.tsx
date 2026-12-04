@@ -3,6 +3,7 @@
 // card. The words are in occasions.ts; each page's module in pages/ names its occasion.
 import { CheckList, Container, PageShell, Section, Steps } from '../../src/ui';
 import { CreateCard } from './CreateCard';
+import { Demo, OCCASION_DEMOS } from './Demo';
 import { COLORS, FONTS } from './lib';
 import { OccasionLinks } from './OccasionLinks';
 import { occasionPage } from './occasions';
@@ -35,6 +36,7 @@ function Ideas({ ideas }: { ideas: string[] }) {
 
 export function OccasionPage({ slug }: { slug: string }) {
   const page = occasionPage(slug);
+  const demo = OCCASION_DEMOS[page.id];
   return (
     <PageShell app={APP}>
       <Container>
@@ -47,6 +49,7 @@ export function OccasionPage({ slug }: { slug: string }) {
             <div className="mt-6">
               <CheckList items={['Free', 'No account', 'No ads', 'Nothing to install']} />
             </div>
+            {demo && <Demo card={demo} />}
           </div>
 
           <CreateCard occasion={page.id} />

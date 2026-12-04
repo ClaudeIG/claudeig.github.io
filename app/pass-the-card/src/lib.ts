@@ -43,6 +43,11 @@ export function occasionOf(id: string) {
   return OCCASIONS.find((o) => o.id === id) ?? OCCASIONS[OCCASIONS.length - 1];
 }
 
+/** What flies out of the envelope with the card: snow for a holiday card, paper confetti for the rest. */
+export function burstOf(occasion: string): 'snow' | 'confetti' {
+  return occasion === 'holidays' ? 'snow' : 'confetti';
+}
+
 /** Falls back to a known value, so a card made by a newer version still renders on an old page. */
 export function known<T extends { id: string }>(list: readonly T[], id: string): string {
   return list.some((x) => x.id === id) ? id : list[0].id;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLORS, COVERS, FONTS, OCCASIONS, countChars, errorText, known, manageUrl, occasionOf, openUrl, parseHash, signUrl, signedCount } from './lib';
+import { COLORS, COVERS, FONTS, OCCASIONS, burstOf, countChars, errorText, known, manageUrl, occasionOf, openUrl, parseHash, signUrl, signedCount } from './lib';
 import { OCCASION_PAGES, ideasFor, occasionPage } from './occasions';
 // The site and the Worker must agree on the allowed values.
 // @ts-expect-error plain JavaScript module without types
@@ -44,6 +44,11 @@ describe('shared values', () => {
 
   it('every occasion points at a real cover', () => {
     for (const o of OCCASIONS) expect(COVERS.some((c) => c.id === o.cover), o.id).toBe(true);
+  });
+
+  it('a holiday card opens into snow, every other card into confetti', () => {
+    for (const o of OCCASIONS) expect(burstOf(o.id), o.id).toBe(o.id === 'holidays' ? 'snow' : 'confetti');
+    expect(burstOf('future-occasion')).toBe('confetti');
   });
 
   it('falls back safely on values from a newer version', () => {

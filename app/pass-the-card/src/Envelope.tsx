@@ -1,10 +1,10 @@
 // The recipient's opening: the card arrives in a sealed envelope. Pressing it
-// breaks the seal, the flap opens, the card rises out with a burst of confetti,
-// and then the page shows the card with its messages arriving one by one
+// breaks the seal, the flap opens, the card rises out with a burst of confetti
+// (snow for a holiday card), and then the page shows the card with its messages arriving one by one
 // (.view-open in app.css). With "reduce motion" on, the card simply opens.
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { confetti } from './confetti';
+import { confetti, snow } from './confetti';
 import { COVERS, known } from './lib';
 
 function calm(): boolean {
@@ -46,6 +46,7 @@ export function Envelope({
   cover,
   emoji,
   title,
+  burst = 'confetti',
   heading,
   level: Heading = 'h1',
   sub,
@@ -57,6 +58,8 @@ export function Envelope({
   emoji: string;
   /** The words on the front of the card inside. */
   title: string;
+  /** What flies out with the card (burstOf in lib.ts). */
+  burst?: 'confetti' | 'snow';
   heading: string;
   /** The heading's level: h1 on the recipient's page, h2 where the page has its own h1. */
   level?: 'h1' | 'h2';
@@ -89,7 +92,7 @@ export function Envelope({
     timers.current.push(
       window.setTimeout(() => {
         const box = stage.current?.querySelector('.envelope')?.getBoundingClientRect();
-        if (box) confetti(box.left + box.width / 2, box.top + box.height * 0.15);
+        if (box) (burst === 'snow' ? snow : confetti)(box.left + box.width / 2, box.top + box.height * 0.15);
       }, 850),
       window.setTimeout(() => {
         // Where the browser can, the small card grows into the open one.

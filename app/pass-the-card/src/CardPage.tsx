@@ -21,6 +21,7 @@ import {
   COLORS,
   FONTS,
   LIMITS,
+  burstOf,
   countChars,
   errorText,
   formatDate,
@@ -445,6 +446,7 @@ function CardView({ initial, onDeleted }: { initial: Loaded; onDeleted: () => vo
           cover={card.cover}
           emoji={occasionOf(card.occasion).emoji}
           title={card.title}
+          burst={burstOf(card.occasion)}
           heading="A card for you"
           sub={messages.length > 0 ? `${signedCount(messages.length)} inside.` : undefined}
           button="Open your card"

@@ -2,16 +2,18 @@
 import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEMO, Demo } from './Demo';
+import { DEMO, Demo, HOLIDAY_DEMO, OCCASION_DEMOS, type DemoCard } from './Demo';
+import { COLORS, COVERS, FONTS, LIMITS, OCCASIONS, countChars } from './lib';
+import { OCCASION_PAGES } from './occasions';
 
 let root: Root | undefined;
 let events: string[] = [];
 
-async function mount(): Promise<HTMLElement> {
+async function mount(card?: DemoCard): Promise<HTMLElement> {
   document.body.innerHTML = '<main id="app"></main>';
   const app = document.getElementById('app') as HTMLElement;
   root = createRoot(app);
-  root.render(createElement(Demo));
+  root.render(createElement(Demo, card ? { card } : {}));
   await vi.waitFor(() => expect(app.firstChild).not.toBeNull());
   return app;
 }
@@ -69,5 +71,42 @@ describe("the example card on Pass the Card's home page", () => {
     const start = [...app.querySelectorAll('button')].find((b) => b.textContent === 'Start one like this') as HTMLButtonElement;
     start.click();
     expect(document.activeElement?.id).toBe('title');
+  });
+});
+
+describe('the example cards', () => {
+  const demos = [DEMO, ...Object.values(OCCASION_DEMOS)] as DemoCard[];
+
+  it('are cards the app could really hold', () => {
+    for (const card of demos) {
+      expect(OCCASIONS.map((o) => o.id) as string[], card.title).toContain(card.occasion);
+      expect(COVERS.map((c) => c.id) as string[], card.title).toContain(card.cover);
+      expect(countChars(card.title)).toBeLessThanOrEqual(LIMITS.title);
+      expect(new Set(card.messages.map((m) => m.body)).size).toBe(card.messages.length);
+      for (const m of card.messages) {
+        expect(FONTS.map((f) => f.id) as string[], m.body).toContain(m.font);
+        expect(COLORS.map((c) => c.id) as string[], m.body).toContain(m.color);
+        expect(countChars(m.body)).toBeLessThanOrEqual(LIMITS.body);
+      }
+    }
+  });
+
+  it('belong to an occasion that has a page, and match it', () => {
+    for (const [id, card] of Object.entries(OCCASION_DEMOS)) {
+      expect(card?.occasion).toBe(id);
+      expect(OCCASION_PAGES.some((p) => p.id === id), id).toBe(true);
+    }
+  });
+
+  it('the holiday one is sealed with its own heading and opens to its own messages', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }));
+    const app = await mount(HOLIDAY_DEMO);
+    expect(app.querySelector('.stage-title')?.textContent).toBe(HOLIDAY_DEMO.heading);
+    expect(app.querySelector('.env-card.cover-night .cover-title')?.textContent).toBe(HOLIDAY_DEMO.title);
+    (app.querySelector('.env-press') as HTMLElement).click();
+    await vi.waitFor(() => expect(app.querySelectorAll('.msg')).toHaveLength(HOLIDAY_DEMO.messages.length));
+    expect(app.textContent).toContain('stapler');
+    expect(app.textContent).not.toContain('Priya');
+    expect(events).toEqual(['pass-the-card/demo-open']);
   });
 });
