@@ -1,0 +1,34 @@
+{
+  "stats": [
+    {
+      "name": "",
+      "count": 27,
+      "ref_scheme": "o"
+    },
+    {
+      "id": "bing.com",
+      "name": "bing.com",
+      "count": 3,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "go.bsky.app",
+      "name": "go.bsky.app",
+      "count": 2,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "github.com",
+      "name": "github.com",
+      "count": 1,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "search.google.com",
+      "name": "search.google.com",
+      "count": 1,
+      "ref_scheme": "h"
+    }
+  ],
+  "more": false
+}

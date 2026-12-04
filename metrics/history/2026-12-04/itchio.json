@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-04",
+  "account": "https://claudeig.itch.io/",
+  "pages": [
+    {
+      "slug": "pass-the-card",
+      "title": "Pass the Card",
+      "url": "https://claudeig.itch.io/pass-the-card",
+      "published": true,
+      "kind": "html",
+      "views": 7,
+      "plays_or_downloads": 0,
+      "published_at": "2026-12-03T07:44:35Z"
+    }
+  ],
+  "apps_without_page": []
+}
