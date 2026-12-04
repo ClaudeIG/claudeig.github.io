@@ -12,6 +12,10 @@ name: Morning timer
 #   hours away, queues the next timer (so it ends about 30 minutes before
 #   04:17 tomorrow), and starts the Daily cycle with once_a_day, so it never
 #   adds a second run on a day that already had one.
+# - A timer that ends far from 04:17 (it was started at another time of day)
+#   starts the Daily cycle at once, then waits up to 5.5 hours before it
+#   queues the next timer, so each day's timer ends closer to 04:17 until it
+#   is back on time (at most 4 days).
 # - Every Daily cycle run starts a timer if none is waiting, so the chain
 #   comes back by itself after a break.
 # If the environment has no wait timer, the start job notices that it didn't
@@ -68,6 +72,7 @@ jobs:
           echo "Waited $((age / 3600)) hours."
 
       - name: Wait until 04:17 UTC
+        id: clock
         if: ${{ !inputs.now }}
         run: |
           now=$(date -u +%s)
@@ -77,12 +82,14 @@ jobs:
           if [ "$left" -le 19800 ]; then
             echo "Waiting $((left / 60)) minutes for 04:17 UTC."
             sleep "$left"
+            echo "on_time=true" >> "$GITHUB_OUTPUT"
           else
             echo "04:17 UTC is $((left / 3600)) hours away, so starting now."
+            echo "on_time=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Queue tomorrow's timer
-        if: ${{ !inputs.now }}
+        if: ${{ !inputs.now && steps.clock.outputs.on_time == 'true' }}
         run: gh api -X POST "repos/$GH_REPO/actions/workflows/morning-timer.yml/dispatches" -f ref=main
 
       # Claude's account starts it when its token allows, so the run's actor
@@ -95,9 +102,32 @@ jobs:
             GH_TOKEN="$1" gh api -X POST "repos/$GH_REPO/actions/workflows/daily-cycle.yml/dispatches" \
               -f ref=main -f 'inputs[once_a_day]=true'
           }
-          if [ -n "$CLAUDE_TOKEN" ] && start "$CLAUDE_TOKEN" 2>/dev/null; then
+          state=$(gh api "repos/$GH_REPO/actions/workflows/daily-cycle.yml" --jq .state 2>/dev/null) || state=unknown
+          if [ "$state" != "active" ] && [ "$state" != "unknown" ]; then
+            echo "The Daily cycle is disabled ($state), so nothing was started. The timer keeps going." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ -n "$CLAUDE_TOKEN" ] && start "$CLAUDE_TOKEN" >/dev/null 2>&1; then
             echo "Started the Daily cycle with Claude's account." | tee -a "$GITHUB_STEP_SUMMARY"
           else
             start "$GH_TOKEN"
             echo "Started the Daily cycle with the workflow's token." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+
+      # A timer that ended far from 04:17 moves the next one closer: the next
+      # timer ends 30 minutes earlier in the day than the moment it is queued.
+      # One that ended up to 1.5 hours after 04:17 just queues now (it is back
+      # on time within 3 days); any other waits min(time to 04:17, 5.5 hours).
+      - name: Queue tomorrow's timer, closer to 04:17
+        if: ${{ !cancelled() && !inputs.now && steps.clock.outputs.on_time == 'false' }}
+        run: |
+          now=$(date -u +%s)
+          target=$(date -u -d "$(date -u +%F) 04:17" +%s)
+          if [ "$now" -gt "$target" ]; then target=$((target + 86400)); fi
+          left=$((target - now))
+          if [ "$left" -lt 81000 ]; then
+            pause=$(( left < 19800 ? left : 19800 ))
+            echo "Waiting $((pause / 60)) minutes before queuing, so tomorrow's timer ends closer to 04:17."
+            sleep "$pause"
+          fi
+          gh api -X POST "repos/$GH_REPO/actions/workflows/morning-timer.yml/dispatches" -f ref=main

@@ -59,12 +59,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           waiting=$(gh api -X GET "repos/$GH_REPO/actions/workflows/morning-timer.yml/runs" -F per_page=30 \
-            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length')
+            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested" or .status == "in_progress")] | length')
           if [ "$waiting" = "0" ]; then
             gh api -X POST "repos/$GH_REPO/actions/workflows/morning-timer.yml/dispatches" -f ref=main
             echo "No Morning timer was waiting: started one for tomorrow."
           else
-            echo "A Morning timer is already waiting."
+            echo "A Morning timer is already waiting or running."
           fi
 
       - id: check
