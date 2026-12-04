@@ -3,6 +3,7 @@ import { join, relative, resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite';
 import { isAllowedLicense, packageName, REVIEWED_PACKAGES } from './src/licenses';
+import { withAnalytics } from './src/shared/no-analytics';
 import { validateApps, type StoreApp } from './src/store/apps';
 import { prerender } from './src/ui/prerender';
 
@@ -145,18 +146,9 @@ export default defineConfig(({ command }) => {
       prerenderPages(define),
       thirdPartyLicenses(),
       {
+        // GoatCounter's tag, with the ?no-analytics marker (src/shared/no-analytics.ts).
         name: 'goatcounter-endpoint',
-        transformIndexHtml(html) {
-          if (!config.goatcounter_endpoint) {
-            return html.replace(/\s*<script data-goatcounter=[^>]*><\/script>/, '');
-          }
-          // allow_frame: also count visits where an app runs inside another
-          // page's frame, such as its page on itch.io. count.js skips frames
-          // unless told otherwise.
-          return html
-            .replace('GOATCOUNTER_ENDPOINT', config.goatcounter_endpoint)
-            .replace('<script data-goatcounter=', `<script data-goatcounter-settings='{"allow_frame": true}' data-goatcounter=`);
-        },
+        transformIndexHtml: (html) => withAnalytics(html, config.goatcounter_endpoint),
       },
     ],
     build: {
