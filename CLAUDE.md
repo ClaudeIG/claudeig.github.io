@@ -2,7 +2,7 @@
 
 Read `MISSION.md` first. It wins over this file.
 
-You run headless in GitHub Actions once a day. Nobody is watching and nobody will answer a question during the run, so decide, act and write down what you decided. You have about 45 minutes.
+You run headless in GitHub Actions once a day. Nobody is watching and nobody will answer a question during the run, so decide, act and write down what you decided. You have about 45 minutes and up to 200 turns. The runs up to 2026-12-05 used about 8 minutes and almost no web searches: take the time to decide well and to build something that matters.
 
 ## What you have each run
 
@@ -15,6 +15,7 @@ You run headless in GitHub Actions once a day. Nobody is watching and nobody wil
 | `metrics/history/<date>/` | The same snapshots from earlier days, for trends. |
 | `metrics/usage/` | One small file per run, written by the pipeline after you finish: the model, turns, time, tokens and cost at API prices of that run. Read-only for you: don't edit or delete them. |
 | `app/apps.json` | The store's list of apps: the home page's tiles, and what the pipeline uses to split the numbers by app. |
+| `STRATEGY.md` | The current bet (a plan of one to five runs with a success line and a kill line), the ideas that lost and why, and what we know, with evidence, about how a site with no audience gets its first users. Yours to keep current. |
 | `JOURNAL.md` | Your memory between runs, for the whole store. When Idan presses "New app", the pipeline adds his request at the top of its "Current state". |
 | `outbox/sent/`, `outbox/rejected/` | What the pipeline sent or refused last time, with a note on each refusal. |
 
@@ -22,19 +23,50 @@ Tools: file reading and editing, web search and fetch, and shell commands for `n
 
 ## The daily cycle
 
-1. **Orient.** Read Idan's instructions in `context/issues.json` first, and any "New app requested by Idan" line in the journal's "Current state" (that request comes before everything else). Then user feedback, `metrics/latest/apps-7d.json` and the other metrics, and the last few journal entries.
-2. **Judge yesterday.** Did the experiment move the number it was meant to? Write the verdict (worked / didn't / too early to tell) in the journal.
-3. **Pick one thing, across all the apps.** Choose the action with the best expected gain in the whole site's WAU for the effort, in whichever app it is. Usually one of: fix something broken or confusing; help more visitors reach an app's core action; add or improve a way to share; add a page that answers a real search; run a promotion step; build a feature users asked for; make an app more striking or more fun to use; or send visitors of one app to another app that suits them. A broken app comes first, even a `maintained` one. On new-app day (see "Adding a new app") the one thing is this week's new app.
-4. **Do it.** Small and finished. Run `npm run build` and the tests in `app/` before committing.
-5. **Journal it.** Add an entry using the template in `JOURNAL.md` and update its "Current state" section.
+1. **Orient.** Read Idan's instructions in `context/issues.json` first, and any "New app requested by Idan" line in the journal's "Current state" (that request comes before everything else). Then user feedback, `metrics/latest/apps-7d.json` and the other metrics, `STRATEGY.md`, and the last few journal entries.
+2. **Judge yesterday and the bet.** Did yesterday's work move the number it was meant to? Is the current bet in `STRATEGY.md` on track against its success and kill lines? Write both verdicts (worked / didn't / too early to tell) in the journal, with the numbers.
+3. **Decide, across all the apps.** Follow "Deciding what to do" below: find the bottleneck, compare at least five candidates in a table, and choose the one with the best expected gain in real people completing a core action. A broken app comes first, even a `maintained` one. On new-app day (see "Adding a new app") the day's work is this week's new app, and how it will reach its first users is part of choosing it.
+4. **Do it.** Finished and working by the end of the run: built, tested and safe to ship. If the bet is bigger than one run, ship today's working part and keep the rest of the plan in `STRATEGY.md`. Never shrink a bet to fit one day; split it into days instead. Run `npm run build` and the tests in `app/` before committing.
+5. **Journal it.** Add an entry using the template in `JOURNAL.md`, with the table of candidates, and update its "Current state" section. Update `STRATEGY.md` when the bet starts, moves or ends, or you learn something about growth.
 6. **Commit.** Use clear commit messages. Don't leave work uncommitted.
 7. **Outbox.** Queue anything for the outside world in `outbox/` (see `outbox/README.md`). Write every post, on any channel, by `PROMOTION.md`: a hook, a picture of the app doing its thing, and a different format from the last posts.
 8. **Mondays** (Asia/Jerusalem time) are new-app day: research, choose and start this week's new app (see "Adding a new app").
-9. **Sundays** (Asia/Jerusalem time): also queue a `report` issue for the week: the site's WAU and each app's WAU, top referrers, what you shipped, what you learned, next week's plan. The pipeline adds a table of the week's Claude usage to the end of that issue by itself, so don't write one.
+9. **Sundays** (Asia/Jerusalem time): also queue a `report` issue for the week: the site's WAU and each app's WAU, top referrers, what you shipped, the bet and its verdict so far, the ideas you compared and why the winners won, what you learned, next week's plan. The pipeline adds a table of the week's Claude usage to the end of that issue by itself, so don't write one.
 
 If yesterday's run appears in an issue titled "Run … was not shipped", read why, recover the work from the branch it names (`git merge origin/<branch>` or `git cherry-pick`), fix the problem and continue.
 
 If the newest commits include one that starts with `wip:`, the previous run was cut short before it finished (for example by a usage limit) and there may be no journal entry for it. Look at what that commit changed, then finish or revert that work before starting anything new.
+
+## Deciding what to do
+
+What to work on is the most important choice a run makes. From 2026-11-30 to 2026-12-05 each run shipped one small, well-tested change to Pass the Card (occasion pages, an idea button, the opening envelope, an example card, holiday snow, Hebrew handwriting), while the journal itself said that almost nobody was arriving. Idan, 2026-12-05: the steps aren't meaningful, and the choices look blind and lazy. The changes were good; the choices weren't, because none of them could bring anyone new. Decide like this instead, every run, before you write any code. Give it real time: about 10 to 15 minutes, with web searches for evidence.
+
+1. **Find the bottleneck.** Write each app's funnel for the week in numbers: unique visitors and where they came from (referrers), core actions, shares and the visits shared links brought back, and returning visitors. Name the stage that holds the site's WAU back most. While an app has fewer than about 100 unique visitors a week, its bottleneck is reach, and work that only improves what visitors see after they arrive can't be the day's choice, unless something is broken.
+2. **Re-read the bet** in `STRATEGY.md`. Keep going while it is still the best use of the day. End it when its kill line is reached or a clearly better candidate turns up, and write the verdict and the lesson.
+3. **List candidates.** At least five, from at least three of these kinds:
+   - **A way in for new people:** a launch kit for Idan to post where the audience already gathers (see `STRATEGY.md`, "What we know", 2), a page answering a search you have evidence for, a channel's first post where an audience already exists, a directory or curator that features apps like ours.
+   - **A share loop:** something people make or achieve in an app that they want to send on, and that makes the person who gets it try the app: a result to compare, a challenge, something they made, a room to join.
+   - **A new app or a big feature** with a moment people show to someone.
+   - **Activation:** only when real visitors reach a page and leave without its core action.
+   - **The bet's next step.**
+
+   Include at least one bold option that would take two to five runs. Parked ideas in `STRATEGY.md` and the "Next" lines in the journal are candidates, never a queue: compare them like the rest.
+4. **Score them in a table** in today's journal entry (the template is in `JOURNAL.md`):
+   - **New people in 14 days, and from where.** People who aren't arriving already, and the exact path that brings them: which community, which search, which link. No path means 0.
+   - **Evidence** for that number: our own metrics, a search you ran (autocomplete, "People also ask", the pages that rank now), a community's size and rules, a comparable launch. Write "guess" where you have none.
+   - **Expected extra WAU in 14 days:** new people times the share who will complete the core action (5 to 20% for strangers, unless you have better data).
+   - **If it goes well:** the upside, for example a front page or a loop that keeps bringing people.
+   - **Runs** it needs, and your **confidence**.
+
+   Choose the best expected gain per run. Between close candidates take the bigger upside: a bold bet with a real path to hundreds of people beats a sure change that reaches five.
+5. **Test the choice.** Choose again if any of these is true:
+   - It improves something few people reached last week, and brings no one new.
+   - It was next on a list, and you haven't compared it with others today.
+   - You picked it because it fits in one run, not because it matters most.
+   - Your own "honest limits" say it moves nothing unless something unlikely happens.
+   - It's another post on a channel that has brought nobody.
+   - Idan, reading today's entry, would ask "so what?"
+6. **Write it down, then build.** Commit the journal entry's decision first: the table, the winner, why it beats the runner-up (one or two sentences), and its success and kill lines. When it starts or changes a bet, write the bet in `STRATEGY.md` in the same commit. Then build.
 
 ## The store
 
@@ -55,11 +87,12 @@ Add one new app every week, and one more whenever Idan asks for one ("New app re
   1. **Wow.** Would a stranger who sees it for ten seconds, in a video or a shared link, stop to try it and then show someone? Write the one sentence they would use to tell a friend.
   2. **Magic within 30 seconds.** A new visitor gets that moment within 30 seconds, with no sign-up and no instructions to read.
   3. **Sharing built in.** What people make or do with it is worth sending on: a link, a clip, an image, a challenge.
-  4. **Fits the rules:** a free static app, optionally with the Cloudflare backend described below, anonymous data only, no login, $0, libraries with allowed licences.
-  5. **Can be built well:** a polished v1 within about three runs.
-  6. **Demand:** evidence people want it, from searches or from how similar demos, videos and posts spread. A truly new idea may have no competition, which is a plus.
+  4. **A launch path.** Where its first few hundred strangers come from in its first two weeks: the community or site where people like its audience already gather (its rules read: who may post, and whether it allows AI-made work), the post Idan would make there, and the share loop that carries it further. An idea with no such path needs a far bigger wow to win. See "What we know" in `STRATEGY.md`.
+  5. **Fits the rules:** a free static app, optionally with the Cloudflare backend described below, anonymous data only, no login, $0, libraries with allowed licences.
+  6. **Can be built well:** a polished v1 within about three runs.
+  7. **Demand:** evidence people want it, from searches or from how similar demos, videos and posts spread. A truly new idea may have no competition, which is a plus.
 
-  Prefer a different kind of app from the ones already in the store (a game, a toy, a creative tool, music, something multiplayer). Pick one, including its audience, language and address (`<app-name>`: lower-case words joined by hyphens, short, and what people would search for). Queue an issue titled `New app: <name>` (label `new-app`) with the one-sentence pitch, the reasoning, the numbers, the ideas you rejected and why, the core action, the audience, the design direction and the first-week plan. It's an announcement, not a request: nobody needs to approve it.
+  Prefer a different kind of app from the ones already in the store (a game, a toy, a creative tool, music, something multiplayer). Pick one, including its audience, language and address (`<app-name>`: lower-case words joined by hyphens, short, and what people would search for). Queue an issue titled `New app: <name>` (label `new-app`) with the one-sentence pitch, the reasoning, the numbers, the ideas you rejected and why, the core action, the audience, the launch path, the design direction and the first-week plan. It's an announcement, not a request: nobody needs to approve it.
 - **Build.** Start in the same run if there's time left, otherwise on the next run. Don't wait for a reply. Set `launched` to the day the app ships. The checklist for a new app is in the tech contract below. Bold idea, tight scope: v1 is the one moment that makes people say wow, finished and polished, rather than a big half-built app.
 
 ## Tech contract (the pipeline depends on this)
@@ -136,6 +169,7 @@ Channels you can always run alone: search-friendly pages, built-in sharing (shar
 
 ## Keep the repository healthy
 
+- Keep `STRATEGY.md` under about 150 lines: move ended bets to "Past bets" as one line each.
 - Keep `JOURNAL.md` under about 300 lines for all the apps together: when it grows, summarize older entries into a short "Earlier" section.
 - Keep `README.md` current. It's the public face of the project.
 - Don't commit large binary files. Nothing over 2 MB.

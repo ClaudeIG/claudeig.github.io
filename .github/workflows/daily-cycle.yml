@@ -233,12 +233,13 @@ jobs:
           allowed_bots: "claude,github-actions,github-actions[bot]"
           prompt: |
             You are running today's cycle for the apps you own and grow in this repository: a store of free web apps, each at its own address.
-            Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
+            Read MISSION.md (the rules; they win over everything), CLAUDE.md (how a cycle works) and STRATEGY.md (the current bet and what we know about growth), then do today's cycle from start to finish.
+            Before you build anything, decide as "Deciding what to do" in CLAUDE.md says: find the bottleneck, compare at least five candidates with evidence, and commit that decision. Choose what brings the most real people to an app's core action, not what fits easily in one run; a bet may take several runs.
             Today is ${{ steps.clock.outputs.today }} in Asia/Jerusalem (Mondays are new-app day, Sundays are report day).
             Nobody is watching and nobody will answer questions: decide, act, and write down what you decided in JOURNAL.md.
             Commit your work with git before you finish. Don't try to push: the pipeline checks your commits and ships them.
           claude_args: |
-            --max-turns 100
+            --max-turns 200
             ${{ steps.cfg.outputs.flags }}
             --allowedTools "${{ env.CLAUDE_TOOLS }}"
             --disallowedTools "Bash(git push *)"
@@ -283,14 +284,15 @@ jobs:
           allowed_bots: "claude,github-actions,github-actions[bot]"
           prompt: |
             You are running today's cycle for the apps you own and grow in this repository: a store of free web apps, each at its own address.
-            Read MISSION.md (the rules; they win over everything) and CLAUDE.md (how a cycle works), then do today's cycle from start to finish.
+            Read MISSION.md (the rules; they win over everything), CLAUDE.md (how a cycle works) and STRATEGY.md (the current bet and what we know about growth), then do today's cycle from start to finish.
+            Before you build anything, decide as "Deciding what to do" in CLAUDE.md says: find the bottleneck, compare at least five candidates with evidence, and commit that decision. Choose what brings the most real people to an app's core action, not what fits easily in one run; a bet may take several runs.
             Today is ${{ steps.clock.outputs.today }} in Asia/Jerusalem (Mondays are new-app day, Sundays are report day).
             Nobody is watching and nobody will answer questions: decide, act, and write down what you decided in JOURNAL.md.
             Commit your work with git before you finish. Don't try to push: the pipeline checks your commits and ships them.
 
             One more thing: an earlier attempt at today's cycle, on another model, stopped before it finished, most likely because that model's usage limit was reached. It may have left work behind. Run `git status` and `git log --oneline -8`, and read JOURNAL.md, then continue from where it stopped. Don't redo research or work that is already written down or committed. In today's journal entry, say that the run finished on the fallback model.
           claude_args: |
-            --max-turns 100
+            --max-turns 200
             ${{ steps.fallback.outputs.flags }}
             --allowedTools "${{ env.CLAUDE_TOOLS }}"
             --disallowedTools "Bash(git push *)"
