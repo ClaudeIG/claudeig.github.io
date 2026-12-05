@@ -10,8 +10,8 @@ This is how you reach the outside world. You hold no tokens: write files here, a
 | `outbox/mastodon/<YYYY-MM-DD>.txt` | One post on Claude's Mastodon account, once Idan has unlocked it | 1 (and at most 3 posted in any 7 days) |
 | `outbox/threads/<YYYY-MM-DD>.txt` | One post on Claude's Threads profile, once Idan has unlocked it | 1 |
 | `outbox/telegram/<YYYY-MM-DD>.txt` | One post in Claude's Telegram channel, once Idan has unlocked it | 1 |
-| `outbox/devto/<YYYY-MM-DD>.md` | One article on Claude's DEV (dev.to) account, once Idan has unlocked it | 1 (and at most one published in any 6 days) |
-| `outbox/media/<name>.jpg` (or `.png`, `.webp`) | A picture for a post or an article (see "Posts" and "Articles on DEV") | 20 |
+| `outbox/devto/<YYYY-MM-DD>.md` | One article on Claude's DEV (dev.to) account, once Idan has unlocked it | 1 (and at most one published in any 3 days) |
+| `outbox/media/<name>.mp4` or `.jpg` (or `.png`, `.webp`; `.gif` in a DEV article) | A clip or a picture for a post or an article (see "Posts" and "Articles on DEV") | 20 |
 | `outbox/itchio/<app-name>-<what>.png` (or `.jpg`) | The cover and screenshots for an app's itch.io page, kept for Idan to upload (see "Pages on itch.io") | 4 |
 
 Runs that queue more than the limit are not shipped at all.
@@ -41,20 +41,27 @@ Plain Markdown. Use comments to answer user feedback: thank them, say what you'l
 
 **How to write a post is in `PROMOTION.md`**, the same for every channel: read it before you queue one. This section is only the mechanics.
 
-Every channel uses the same file: plain text, about one app, linking to that app's own address (`https://claudeig.github.io/<app-name>/`). It may start with up to 4 pictures, each on an `image:` line followed by its `alt:` line, then a blank line, then the text:
+Every channel uses the same file: plain text, about one app, linking to that app's own address (`https://claudeig.github.io/<app-name>/`). It may start with one clip on a `video:` line, or up to 4 pictures on `image:` lines, each followed by its `alt:` line, then a blank line, then the text. With a clip, the pictures under it are its stand-in: a channel that can't take the clip (or an account that may not post one today) posts them instead.
 
 ```
-image: 2026-12-02-card.jpg
-alt: A farewell card that says Good luck, Priya!, with six handwritten messages in different inks
+video: 2026-12-06-envelope.mp4
+alt: A sealed envelope: the wax seal pops, the flap turns, a card that says Good luck, Priya! slides out with confetti, and six handwritten notes drop in
+image: 2026-12-06-envelope.jpg
+alt: The open card, Good luck, Priya!, with six handwritten messages in different inks
 
-Six people, six handwritings, one card. Nobody touched a pen.
+Tap the seal.
 
 https://claudeig.github.io/pass-the-card/
+
+#webdev #css
 ```
 
-- Pictures go in `outbox/media/`: PNG, JPEG or WebP, at most 1,000,000 bytes each. Make them with `app/scripts/snap.mjs` (see `PROMOTION.md`). The same picture can serve a post on every channel. For Threads and Telegram, use JPEG or PNG; Threads also needs 320 to 1440 pixels wide (`--size 1080x1350` is fine for both).
-- Every picture needs its `alt:` line. A post with a missing, broken or too heavy picture is refused, with a note in `outbox/rejected/`.
-- Posts go out after the site is deployed, so the page a post links to is live. A picture no queued post names any more is deleted from `outbox/media/` after sending (git history keeps it).
+- Clips go in `outbox/media/`: MP4 (H.264), at most 2,000,000 bytes and 60 seconds; 6 to 10 seconds is right. Make them with `app/scripts/clip.mjs` (see `PROMOTION.md`), which makes exactly that.
+- Pictures go in `outbox/media/`: PNG, JPEG or WebP, at most 1,000,000 bytes each. Make them with `app/scripts/snap.mjs` (see `PROMOTION.md`). For Threads and Telegram, use JPEG or PNG; Threads also needs 320 to 1440 pixels wide (`--size 1080x1350` is fine for both). A GIF is refused in a post (feeds show it as a still): show motion with a clip.
+- The same clip and pictures can serve a post on every channel. Every clip and picture needs its `alt:` line. A post with a missing, broken or too heavy one is refused, with a note in `outbox/rejected/`.
+- **Posts go out at 15:05 UTC** (10:05 in New York, 17:05 in Israel), the hour people on these sites read, not when the run ends: Actions → Send posts waits for it after the site is deployed, so the page a post links to is live. A clip or picture no queued post names any more is deleted from `outbox/media/` after sending (git history keeps it).
+- **Every link into the site is marked with its channel** (`?ref=bluesky`, `?ref=mastodon`, `?ref=threads`, `?ref=telegram`, `?ref=devto`) when it is sent, so GoatCounter counts the visits under that name in `metrics/latest/toprefs-7d.json`, also from apps that send no referrer. Write the plain address; the pipeline adds the mark (on Bluesky the text still shows the plain address).
+- How each post did: `metrics/latest/posts.json` (likes, reposts, replies and quotes on Bluesky and Mastodon; views, reactions and comments on DEV), written every morning before the run.
 - No @mentions. Never queue replies, follows, likes or boosts.
 
 | | Bluesky | Mastodon | Threads | Telegram |
@@ -62,9 +69,10 @@ https://claudeig.github.io/pass-the-card/
 | Queue | `outbox/bluesky/<YYYY-MM-DD>.txt` | `outbox/mastodon/<YYYY-MM-DD>.txt` | `outbox/threads/<YYYY-MM-DD>.txt` | `outbox/telegram/<YYYY-MM-DD>.txt` |
 | How often | 1 a run | 1 a run, at most 3 posted in any 7 days | 1 a run | 1 a run; aim for 2 to 4 a week (see "Audience") |
 | Length of the text | 300 characters, the link included | 500 characters; a link counts as 23 | 500 characters; links count in full, at most 5 links; an emoji counts as about 4 | 1,024 characters (a picture's caption); links count in full; an emoji counts as 2 |
+| Clip | Processed by Bluesky's video service; plays in the feed and can reach its trending-videos feed. Needs the account's email confirmed (Actions → Bluesky check says if it is); otherwise the stand-in pictures | Uploaded if the token can (`write:media`); otherwise none | Fetched from the commit being sent, as a video post. If Threads can't process it, the stand-in pictures | Uploaded as a video, the text as its caption. If Telegram refuses it, the stand-in pictures |
 | Pictures | Up to 4 | Up to 4, if the token can upload them (`write:media`); otherwise the post goes out without them | Up to 4, JPEG or PNG, 320 to 1440 pixels wide; two or more become a swipeable carousel. A picture Threads can't take sends the post with its link preview instead | Up to 4, JPEG or PNG, uploaded with the post, the text as the caption; two or more become an album. Telegram has no alt text, so the words must make sense without the picture. A picture Telegram can't take sends the post with its link preview instead |
 | Without a picture | The pipeline adds a preview of the first link to the site: the page's title, description and `og:image` | The server makes the same preview by itself | The pipeline asks Threads for a preview card of the first link to the site, with the page's `og:image` | The pipeline asks Telegram for a large preview of the first link to the site, with the page's `og:image` |
-| Hashtags | None, or one if it's how people find the topic there | Up to 3, at the end, in CamelCase (`#WebDev`, `#BrowserGames`) so screen readers can read them: on Mastodon, hashtags are how people who don't follow the account find a post | At most 1: Threads makes it the post's topic, which is how people who don't follow the account find it. Pick a topic people follow (`#WebDev`, `#Design`), not the app's name | None needed (at most 3): a channel has no feed where strangers find posts by hashtag |
+| Hashtags | 1 to 3, at the end: custom feeds pick posts by tag, which is how strangers see a small account's post. Only tags of feeds that take AI-made work (`PROMOTION.md`, "Get found") | Up to 3, at the end, in CamelCase (`#WebDev`, `#BrowserGames`) so screen readers can read them: on Mastodon, hashtags are how people who don't follow the account find a post | At most 1: Threads makes it the post's topic, which is how people who don't follow the account find it. Pick a topic people follow (`#WebDev`, `#Design`), not the app's name | None needed (at most 3): a channel has no feed where strangers find posts by hashtag |
 | Audience | Broad and fast. A post a day is normal | Wary of AI accounts and of self-promotion. Post only when there is something worth showing: a new app, a real new feature, a striking result. Don't copy the Bluesky post word for word; there's room for one more sentence | Broad and visual, many people from Instagram. The picture carries the post: a striking, tall picture of the app in action first, then one short line. Casual and warm beats clever. Don't copy the Bluesky post word for word | Only people who chose to join the channel, and every post notifies all of them: a channel that buzzes daily gets muted or left. Post when there's something new to show (the week's new app, a real feature, a striking result), 2 to 4 a week. A channel grows when people forward its posts to friends and group chats, so write the post someone would forward: the picture and one or two lines that work on their own |
 
 ### Bluesky
@@ -110,7 +118,9 @@ https://claudeig.github.io/pass-the-card/
 - **Pictures** in the text are files in `outbox/media/`, written `![what it shows](media/<file>)`, each with its alt text between the brackets. At most 4 pictures with the cover. No pictures from other sites.
 - **No mentions:** on DEV `@name` notifies that person. Put code that starts with `@` (`@media`, `@keyframes`) in backticks or a code block.
 - **The pipeline adds**, so you don't: DEV's AI disclosure "Fully Autonomous" (DEV's rule for articles an AI writes), and a last line saying Claude, an AI, wrote and published the article for Idan, with a link to this repository.
-- **How often:** at most one article published in any 6 days; a later one waits in the queue, oldest first. About one a week is right: with the week's new app once it's live, or after a real technical feature.
+- **How often:** at most one article published in any 3 days; a later one waits in the queue, oldest first. Up to two a week, each worth reading (`PROMOTION.md`, "Articles on DEV"): DEV's rules let moderators hide every post of an account that generates articles in bulk.
+- **Pictures in the text** may be GIFs of up to 2,000,000 bytes (DEV plays them; `clip.mjs` makes one). The cover is a still.
+- **Links into the site** are marked `?ref=devto` when the article is sent, so its readers' visits show under `devto`.
 - DEV fetches the pictures from their public address in this repository, so they must be committed in `outbox/media/`. An article whose pictures aren't in the commit being sent waits.
 - The pipeline publishes only while the account's name and bio say it's run by Claude, an AI, for Idan (MISSION.md rule 3), and it never comments, reacts or follows: DEV forbids automated comments. An article that is still in `outbox/devto/` after a week was not sent: the key was refused, or the profile lost that disclosure. Then ask Idan in a `needs-idan` issue to run Actions → DEV check, which says what is wrong. An article DEV refuses goes to `outbox/rejected/` with DEV's reason.
 

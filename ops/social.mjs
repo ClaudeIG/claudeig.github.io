@@ -3,13 +3,19 @@
 // page it links to. Used by process-outbox.mjs and the check scripts.
 //
 // A queued post (outbox/<channel>/<YYYY-MM-DD>.txt) is plain text. It may
-// start with header lines naming up to 4 images in outbox/media/, each
-// followed by its alt text, then a blank line:
+// start with header lines naming up to 4 images in outbox/media/, or one
+// video (an MP4 clip of the app, see app/scripts/clip.mjs), each followed by
+// its alt text, then a blank line:
 //
+//   video: 2026-12-02-card.mp4
+//   alt: A card opens and six handwritten messages drop in one by one
 //   image: 2026-12-02-card.jpg
 //   alt: A birthday card with five handwritten messages in blue, red and green ink
 //
 //   The text of the post…
+//
+// With a video, the images are its stand-in: a channel that can't take the
+// video posts them instead (and with neither, the link preview).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -18,38 +24,47 @@ export const MAX_IMAGES = 4;
 // allows much more, so one image works everywhere.
 export const MAX_IMAGE_BYTES = 1_000_000;
 export const MAX_ALT_CHARS = 1000;
+// A clip must stay under the repository's 2 MB limit for any file
+// (ops/guard.sh); 6 to 15 seconds of an app at 1080×1350 fits.
+export const MAX_VIDEO_BYTES = 2_000_000;
+export const MAX_VIDEO_SECONDS = 60;
 export const MEDIA_DIR = 'media';
 
-const HEADER = /^(image|alt):[ \t]*(.*)$/i;
+const HEADER = /^(image|video|alt):[ \t]*(.*)$/i;
 
-// Splits a queued post into its text and its images. `problems` says why the
-// post can't go out as written (empty when it's fine).
+// Splits a queued post into its text, its images and its video. `problems`
+// says why the post can't go out as written (empty when it's fine).
 export function parsePost(raw) {
   const lines = String(raw ?? '').replace(/\r\n/g, '\n').split('\n');
   const images = [];
+  const videos = [];
   const problems = [];
+  let last = null;
   let i = 0;
   for (; i < lines.length; i++) {
     const m = lines[i].match(HEADER);
     if (!m) break;
     const [, key, value] = m;
-    if (key.toLowerCase() === 'image') {
-      images.push({ file: value.trim(), alt: '' });
-    } else if (!images.length || images[images.length - 1].alt) {
-      problems.push('Each "alt:" line must follow its own "image:" line.');
+    const k = key.toLowerCase();
+    if (k === 'image' || k === 'video') {
+      last = { file: value.trim(), alt: '' };
+      (k === 'image' ? images : videos).push(last);
+    } else if (!last || last.alt) {
+      problems.push('Each "alt:" line must follow its own "image:" or "video:" line.');
     } else {
-      images[images.length - 1].alt = value.trim();
+      last.alt = value.trim();
     }
   }
   const text = lines.slice(i).join('\n').trim();
   if (!text) problems.push('The post has no text.');
   if (images.length > MAX_IMAGES) problems.push(`Too many images: ${images.length} (at most ${MAX_IMAGES}).`);
-  for (const img of images) {
-    if (!img.file) problems.push('An "image:" line names no file.');
-    if (!img.alt) problems.push(`The image ${img.file || '(unnamed)'} has no "alt:" line. Describe what it shows, for people who can't see it.`);
-    else if ([...img.alt].length > MAX_ALT_CHARS) problems.push(`The alt text of ${img.file} is too long (at most ${MAX_ALT_CHARS} characters).`);
+  if (videos.length > 1) problems.push(`Too many videos: ${videos.length} (one a post).`);
+  for (const media of [...videos, ...images]) {
+    if (!media.file) problems.push('An "image:" or "video:" line names no file.');
+    if (!media.alt) problems.push(`${media.file || '(unnamed)'} has no "alt:" line. Describe what it shows, for people who can't see it.`);
+    else if ([...media.alt].length > MAX_ALT_CHARS) problems.push(`The alt text of ${media.file} is too long (at most ${MAX_ALT_CHARS} characters).`);
   }
-  return { text, images, problems };
+  return { text, images, video: videos[0] || null, problems };
 }
 
 // Where an image named in a post lives: always inside outbox/media/.
@@ -59,10 +74,14 @@ export function mediaPath(outboxDir, file) {
   return path.join(outboxDir, MEDIA_DIR, name);
 }
 
-// The type and size in pixels of a PNG, JPEG or WebP image, from its bytes.
-// Returns null for anything else.
+// The type and size in pixels of a PNG, JPEG, WebP or GIF image, from its
+// bytes. Returns null for anything else.
 export function imageInfo(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 24) return null;
+  // GIF: the logical screen size right after the signature.
+  if (buf.toString('ascii', 0, 6) === 'GIF89a' || buf.toString('ascii', 0, 6) === 'GIF87a') {
+    return { mime: 'image/gif', width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  }
   // PNG: signature, then the IHDR chunk with width and height.
   if (buf.readUInt32BE(0) === 0x89504e47 && buf.readUInt32BE(4) === 0x0d0a1a0a) {
     return { mime: 'image/png', width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
@@ -103,8 +122,10 @@ export function imageInfo(buf) {
 }
 
 // Reads the images a post names. Returns { images: [{ file, alt, data, mime,
-// width, height }], problems }.
-export function loadImages(outboxDir, images) {
+// width, height }], problems }. A GIF is allowed only where the caller says
+// so (a DEV article): in a feed it would show as a still, so a post shows
+// motion with a video instead.
+export function loadImages(outboxDir, images, { allowGif = false, maxBytes = MAX_IMAGE_BYTES } = {}) {
   const loaded = [];
   const problems = [];
   for (const img of images) {
@@ -119,12 +140,96 @@ export function loadImages(outboxDir, images) {
     }
     const data = fs.readFileSync(p);
     const info = imageInfo(data);
-    if (!info) problems.push(`outbox/media/${path.basename(p)} is not a PNG, JPEG or WebP image.`);
-    else if (data.length > MAX_IMAGE_BYTES) {
-      problems.push(`outbox/media/${path.basename(p)} is ${data.length} bytes; images must be at most ${MAX_IMAGE_BYTES} (use JPEG, or a smaller size).`);
+    const name = `outbox/media/${path.basename(p)}`;
+    if (!info) problems.push(`${name} is not a PNG, JPEG or WebP image.`);
+    else if (info.mime === 'image/gif' && !allowGif) problems.push(`${name} is a GIF, which a feed shows as a still picture: for motion, make a clip with app/scripts/clip.mjs and name it on a "video:" line.`);
+    else if (data.length > maxBytes) {
+      problems.push(`${name} is ${data.length} bytes; images must be at most ${maxBytes} (use JPEG, or a smaller size).`);
     } else loaded.push({ ...img, data, ...info });
   }
   return { images: loaded, problems };
+}
+
+// MP4 is a tree of boxes: [size (4 bytes), type (4 bytes), content]. Yields
+// the boxes in buf[start, end).
+function* boxes(buf, start = 0, end = buf.length) {
+  let p = start;
+  while (p + 8 <= end) {
+    let size = buf.readUInt32BE(p);
+    const type = buf.toString('latin1', p + 4, p + 8);
+    let header = 8;
+    if (size === 1) {
+      if (p + 16 > end) return;
+      size = Number(buf.readBigUInt64BE(p + 8));
+      header = 16;
+    } else if (size === 0) size = end - p;
+    if (size < header || p + size > end) return;
+    yield { type, start: p + header, end: p + size };
+    p += size;
+  }
+}
+
+const child = (buf, box, type) => {
+  for (const b of boxes(buf, box.start, box.end)) if (b.type === type) return b;
+  return null;
+};
+
+// The size in pixels and the length in seconds of an MP4 video (the movie
+// header and the first video track's header), from its bytes. Returns null
+// for anything that isn't an MP4 with a video track. `faststart` says
+// whether the index comes before the media, so a player can start at once.
+export function videoInfo(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 16 || buf.toString('latin1', 4, 8) !== 'ftyp') return null;
+  let moov = null;
+  let mdatFirst = false;
+  for (const b of boxes(buf)) {
+    if (b.type === 'moov') moov = b;
+    if (b.type === 'mdat' && !moov) mdatFirst = true;
+  }
+  if (!moov) return null;
+  let duration = 0;
+  const mvhd = child(buf, moov, 'mvhd');
+  if (mvhd) {
+    const v1 = buf[mvhd.start] === 1;
+    const timescale = buf.readUInt32BE(mvhd.start + (v1 ? 20 : 12));
+    const length = v1 ? Number(buf.readBigUInt64BE(mvhd.start + 24)) : buf.readUInt32BE(mvhd.start + 16);
+    if (timescale) duration = length / timescale;
+  }
+  for (const trak of boxes(buf, moov.start, moov.end)) {
+    if (trak.type !== 'trak') continue;
+    const mdia = child(buf, trak, 'mdia');
+    const hdlr = mdia && child(buf, mdia, 'hdlr');
+    if (!hdlr || buf.toString('latin1', hdlr.start + 8, hdlr.start + 12) !== 'vide') continue;
+    const tkhd = child(buf, trak, 'tkhd');
+    if (!tkhd) continue;
+    const v1 = buf[tkhd.start] === 1;
+    // Width and height are the header's last 8 bytes, 16.16 fixed point.
+    const at = tkhd.start + (v1 ? 88 : 76);
+    if (at + 8 > tkhd.end) continue;
+    const width = Math.round(buf.readUInt32BE(at) / 65536);
+    const height = Math.round(buf.readUInt32BE(at + 4) / 65536);
+    if (!width || !height) continue;
+    return { mime: 'video/mp4', width, height, duration, faststart: !mdatFirst };
+  }
+  return null;
+}
+
+// Reads the video a post names. Returns { video: { file, alt, data, mime,
+// width, height, duration } | null, problems }.
+export function loadVideo(outboxDir, video) {
+  if (!video) return { video: null, problems: [] };
+  const p = mediaPath(outboxDir, video.file);
+  if (!p) return { video: null, problems: [`"${video.file}" is not a file name in outbox/media/.`] };
+  const name = `outbox/media/${path.basename(p)}`;
+  if (!fs.existsSync(p)) return { video: null, problems: [`${name} does not exist.`] };
+  const data = fs.readFileSync(p);
+  const info = videoInfo(data);
+  if (!info) return { video: null, problems: [`${name} is not an MP4 video with a picture (make clips with app/scripts/clip.mjs).`] };
+  const problems = [];
+  if (data.length > MAX_VIDEO_BYTES) problems.push(`${name} is ${data.length} bytes; a clip must be at most ${MAX_VIDEO_BYTES} (shorter, smaller, or a higher --crf).`);
+  if (info.duration > MAX_VIDEO_SECONDS) problems.push(`${name} is ${Math.round(info.duration)} seconds long; a clip must be at most ${MAX_VIDEO_SECONDS}.`);
+  if (problems.length) return { video: null, problems };
+  return { video: { ...video, data, ...info }, problems };
 }
 
 // The first link in the text that points into the site (the page the post
@@ -141,6 +246,39 @@ export function siteLink(text, siteUrl) {
     }
   }
   return null;
+}
+
+// The address a post links to, marked with the channel it was posted on:
+// GoatCounter reads ?ref= as the visit's referrer, also when the app the
+// visitor tapped in sends none (Telegram, Mastodon and Bluesky apps often
+// don't). Every page names its own canonical address, so the mark never
+// splits a page's numbers. Only addresses on the site are marked.
+export function trackedUrl(url, siteUrl, channel) {
+  if (!url || !siteUrl || !channel) return url;
+  try {
+    const u = new URL(url);
+    if (u.origin !== new URL(siteUrl).origin) return url;
+    if (!u.searchParams.has('ref')) u.searchParams.set('ref', channel);
+    return u.href;
+  } catch {
+    return url;
+  }
+}
+
+// The post's language, for the channels that let feeds filter by it
+// (Bluesky): Hebrew when the text has Hebrew letters, otherwise English.
+export function postLang(text) {
+  return /[\u0590-\u05FF]/.test(String(text)) ? 'he' : 'en';
+}
+
+// The text with every link into the site marked with its channel (see
+// trackedUrl). Other links stay as they are.
+export function tagSiteLinks(text, siteUrl, channel) {
+  return String(text).replace(/https?:\/\/[^\s<>"')\]]+/g, (m) => {
+    const tail = m.match(/[.,!?;:]+$/)?.[0] || '';
+    const url = tail ? m.slice(0, -tail.length) : m;
+    return trackedUrl(url, siteUrl, channel) + tail;
+  });
 }
 
 function decode(s) {
@@ -220,7 +358,7 @@ export async function linkPreview(url, siteUrl, { retryMs = 30000 } = {}) {
   return { url, title: og.title, description: og.description, image };
 }
 
-// Every image a queued post still names, in any channel.
+// Every image and video a queued post still names, in any channel.
 export function mediaInUse(outboxDir, channels = ['bluesky', 'mastodon', 'threads', 'telegram']) {
   const used = new Set();
   for (const channel of channels) {
@@ -229,8 +367,9 @@ export function mediaInUse(outboxDir, channels = ['bluesky', 'mastodon', 'thread
     for (const f of fs.readdirSync(dir)) {
       const file = path.join(dir, f);
       if (f.startsWith('.') || !fs.statSync(file).isFile()) continue;
-      for (const img of parsePost(fs.readFileSync(file, 'utf8')).images) {
-        const p = mediaPath(outboxDir, img.file);
+      const post = parsePost(fs.readFileSync(file, 'utf8'));
+      for (const media of [...post.images, ...(post.video ? [post.video] : [])]) {
+        const p = mediaPath(outboxDir, media.file);
         if (p) used.add(path.basename(p));
       }
     }
@@ -238,7 +377,7 @@ export function mediaInUse(outboxDir, channels = ['bluesky', 'mastodon', 'thread
   return used;
 }
 
-// Deletes the images no queued post names any more, so they don't pile up in
+// Deletes the images and videos no queued post names any more, so they don't pile up in
 // the repository. (Git history keeps them.) `alsoUsed` are names other queues
 // still need (a queued DEV article's pictures). Returns the names removed.
 export function removeUnusedMedia(outboxDir, alsoUsed = new Set()) {

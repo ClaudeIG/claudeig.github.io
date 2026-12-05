@@ -184,6 +184,17 @@ export function imageProblem(img) {
   return null;
 }
 
+// Why Threads can't take this video (null when it can). Meta's limits
+// (read 2026-12-05): MP4 or MOV, H.264 or HEVC, 23 to 60 frames a second,
+// at most 1920 pixels across, 5 minutes and 1 GB. clip.mjs makes MP4 at
+// 30 frames a second, so the size is what's left to check.
+export const MAX_VIDEO_SIDE = 1920;
+export function videoProblem(video) {
+  if (video.mime !== 'video/mp4') return `${video.file} is ${video.mime}; Threads takes MP4`;
+  if (Math.min(video.width, video.height) > MAX_VIDEO_SIDE) return `${video.file} is ${video.width}×${video.height}; Threads takes at most ${MAX_VIDEO_SIDE} pixels across`;
+  return null;
+}
+
 // The public address of a picture in outbox/media/ at a given commit.
 export function rawUrl(repo, commit, file) {
   return `https://raw.githubusercontent.com/${repo}/${commit}/outbox/media/${encodeURIComponent(file)}`;
@@ -210,11 +221,13 @@ export async function waitUntilReady(token, id, { firstMs = 30000, everyMs = 300
 
 const container = (token, userId, params) => api(token, 'POST', v(`/${encodeURIComponent(userId)}/threads`), params);
 
-// Makes and publishes one post. `pictures` are [{ url, alt }] (0 to 4); with
-// none, the post is text with a preview card of `link`. If Threads can't use
-// the pictures (for example it couldn't download them), the post goes out
-// once more as text with the link preview. Returns { id, permalink, kind }.
-export async function publishPost(token, userId, { text, pictures = [], link = null }, waits = {}) {
+// Makes and publishes one post. `video` is { url, alt } or null; `pictures`
+// are [{ url, alt }] (0 to 4); with neither, the post is text with a preview
+// card of `link`. If Threads can't use the video (for example it couldn't
+// download or process it), the post goes out with the pictures; if it can't
+// use those, as text with the link preview. Returns { id, permalink, kind,
+// fellBack }.
+export async function publishPost(token, userId, { text, pictures = [], video = null, link = null }, waits = {}) {
   const textPost = async () => {
     const c = await container(token, userId, { media_type: 'TEXT', text, link_attachment: link || undefined });
     await waitUntilReady(token, c.id, { firstMs: 5000, ...waits });
@@ -237,20 +250,34 @@ export async function publishPost(token, userId, { text, pictures = [], link = n
     return { id: c.id, kind: `${pictures.length} pictures` };
   };
 
+  const videoPost = async () => {
+    const c = await container(token, userId, { media_type: 'VIDEO', video_url: video.url, alt_text: video.alt, text });
+    // Meta processes a video for longer than a picture.
+    await waitUntilReady(token, c.id, { maxMs: 600000, ...waits });
+    return { id: c.id, kind: 'a video' };
+  };
+  // A bad token or a refused text would fail the same way without media.
+  const mediaFailure = (e) => !(e.badToken || (e.refused && !/image|media|photo|picture|video/i.test(e.message)));
+
   let made;
   let fellBack = null;
-  if (pictures.length) {
+  if (video) {
+    try {
+      made = await videoPost();
+    } catch (e) {
+      if (!mediaFailure(e) && !/prepar|process/i.test(e.message)) throw e;
+      fellBack = e.message;
+    }
+  }
+  if (!made && pictures.length) {
     try {
       made = await picturePost();
     } catch (e) {
-      // A bad token or a refused text would fail the same way as text.
-      if (e.badToken || (e.refused && !/image|media|photo|picture/i.test(e.message))) throw e;
+      if (!mediaFailure(e) && !/prepar|process/i.test(e.message)) throw e;
       fellBack = e.message;
-      made = await textPost();
     }
-  } else {
-    made = await textPost();
   }
+  if (!made) made = await textPost();
   const published = await api(token, 'POST', v(`/${encodeURIComponent(userId)}/threads_publish`), { creation_id: made.id });
   let permalink = null;
   try {

@@ -36,9 +36,15 @@ export const MAX_TAG_CHARS = 30;
 export const MIN_BODY_CHARS = 1000;
 export const MAX_IMAGES = 4; // the cover and the pictures in the text, together
 export const MAX_SITE_LINKS = 3;
-// At most one article in any 6 days: about one a week, without a weekly
-// article slipping a day each week because a run started later.
-export const MIN_DAYS_BETWEEN = 6;
+// At most one article in any 3 days: up to two a week. DEV's guidelines
+// for AI-generated articles discourage generating content "prolifically"
+// and let moderators lower the visibility of every post of an account that
+// does (https://dev.to/guidelines-for-ai-assisted-articles-on-dev), so two
+// real build logs a week is the ceiling, not a target.
+export const MIN_DAYS_BETWEEN = 3;
+// A picture in the text may be a GIF (DEV plays them); the repository's
+// limit for any file is 2 MB.
+export const MAX_GIF_BYTES = 2_000_000;
 const DAY_MS = 24 * 3600 * 1000;
 
 // The line every article ends with (MISSION.md rule 3, and DEV's rule to
@@ -256,11 +262,19 @@ export function parseArticle(raw, siteUrl = '') {
 
 // The JSON DEV gets. `urlOf(file)` is the public address of a picture in
 // outbox/media/ (its raw GitHub address at the commit being sent).
-export function articlePayload(article, urlOf) {
-  const text = article.body.replace(IMAGE, (whole, alt, src) => {
-    const media = src.match(MEDIA_SRC);
-    return media ? `![${alt}](${urlOf(media[1])})` : whole;
-  });
+// `mark(url)` marks a link into the site with the channel (?ref=devto), so a
+// reader's visit is counted as DEV's; it leaves other links as they are.
+export function articlePayload(article, urlOf, mark = (url) => url) {
+  const text = article.body
+    .replace(IMAGE, (whole, alt, src) => {
+      const media = src.match(MEDIA_SRC);
+      return media ? `![${alt}](${urlOf(media[1])})` : whole;
+    })
+    .replace(LINK, (m) => {
+      const tail = m.match(/[.,!?;:]+$/)?.[0] || '';
+      const url = tail ? m.slice(0, -tail.length) : m;
+      return mark(url) + tail;
+    });
   return {
     article: {
       title: article.title,

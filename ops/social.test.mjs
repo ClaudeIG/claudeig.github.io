@@ -47,7 +47,7 @@ function tmpOutbox() {
 
 test('a post without a header is all text, as before', () => {
   const p = parsePost('Hello there.\n\nhttps://claudeig.github.io/pass-the-card/\n');
-  assert.deepEqual(p, { text: 'Hello there.\n\nhttps://claudeig.github.io/pass-the-card/', images: [], problems: [] });
+  assert.deepEqual(p, { text: 'Hello there.\n\nhttps://claudeig.github.io/pass-the-card/', images: [], video: null, problems: [] });
 });
 
 test('a post can name images, each with its alt text', () => {
@@ -77,7 +77,7 @@ test('images are only read from outbox/media/', () => {
   assert.equal(mediaPath('/o', '.hidden.png'), null);
 });
 
-test('reads the type and size of PNG, JPEG and WebP images', () => {
+test('reads the type and size of PNG, JPEG, WebP and GIF images', () => {
   assert.deepEqual(imageInfo(png(1080, 1350)), { mime: 'image/png', width: 1080, height: 1350 });
   assert.deepEqual(imageInfo(jpeg(1200, 630)), { mime: 'image/jpeg', width: 1200, height: 630 });
   const webp = Buffer.alloc(30);
@@ -86,7 +86,10 @@ test('reads the type and size of PNG, JPEG and WebP images', () => {
   webp.writeUIntLE(799, 24, 3);
   webp.writeUIntLE(599, 27, 3);
   assert.deepEqual(imageInfo(webp), { mime: 'image/webp', width: 800, height: 600 });
-  assert.equal(imageInfo(Buffer.from('GIF89a................................')), null);
+  const gif = Buffer.from('GIF89a' + '.'.repeat(30), 'latin1');
+  gif.writeUInt16LE(640, 6);
+  gif.writeUInt16LE(400, 8);
+  assert.deepEqual(imageInfo(gif), { mime: 'image/gif', width: 640, height: 400 });
   assert.equal(imageInfo(Buffer.from('not an image at all, really not')), null);
 });
 

@@ -92,6 +92,13 @@ else
   rm -f metrics/latest/itchio.json
 fi
 
+# How the recent posts did (likes, reposts, replies; DEV views with the key,
+# which Claude never sees). Visits from them are in toprefs under the
+# channel's name (the outbox marks links ?ref=<channel>).
+BSKY_HANDLE="$bsky_handle" MASTODON_HANDLE="$masto_handle" DEVTO_USERNAME="$devto_username" \
+  node "$(dirname "$0")/post-stats.mjs" metrics/latest/posts.json \
+  || echo "Post statistics could not be written."
+
 if [ -z "${GOATCOUNTER_SITE:-}" ] || [ -z "${GOATCOUNTER_TOKEN:-}" ]; then
   jq -n --arg d "$today" '{status: "analytics not configured", date: $d}' > metrics/latest/status.json
   echo "Analytics not configured; wrote config only."
