@@ -192,6 +192,32 @@ describe('the card page', () => {
     expect(calls.at(-1)).toMatchObject({ method: 'DELETE', path: `/cards/${ID}/messages/${first.id}`, auth: `Bearer ${KEY}` });
   });
 
+  // ?no-analytics carries on to Idan's own next pages, never to the people he sends a link to.
+  it('gives out links without ?no-analytics, also from a page that has it', async () => {
+    const win = window as unknown as { happyDOM: { setURL(url: string): void } };
+    const before = location.href;
+    const copied: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void copied.push(text) },
+    });
+    win.happyDOM.setURL(`${location.origin}/pass-the-card/card/?no-analytics`);
+    try {
+      mockApi({ canManage: true });
+      const app = await open(`#${ID}/m/${KEY}`);
+      const clean = `${location.origin}/pass-the-card/card/#${ID}`;
+      expect((app.querySelector('.linkbox') as HTMLInputElement).value).toBe(clean);
+      for (const label of ['Copy link', "Copy the recipient's link"]) {
+        [...app.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)?.click();
+      }
+      [...app.querySelectorAll('button')].find((b) => /private/i.test(b.textContent ?? ''))?.click();
+      await vi.waitFor(() => expect(copied).toHaveLength(3));
+      expect(copied).toEqual([clean, `${clean}/open`, `${clean}/m/${KEY}`]);
+    } finally {
+      win.happyDOM.setURL(before);
+    }
+  });
+
   it("arrives in an envelope on the recipient's link, and opens with no signing box", async () => {
     mockApi();
     const app = await open(`#${ID}/open`);
