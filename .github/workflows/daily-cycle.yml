@@ -146,6 +146,17 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
+      # Clips of the apps for posts (app/scripts/clip.mjs) need ffmpeg, which
+      # GitHub's Ubuntu image doesn't have. Not fatal: without it, posts carry
+      # pictures instead.
+      - name: Install ffmpeg (for clips of the apps)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
+          ffmpeg -version | head -1
+
       - name: Identify the Claude GitHub account (for commit authorship)
         id: who
         env:
@@ -175,6 +186,9 @@ jobs:
           THREADS_READY: ${{ secrets.THREADS_TOKEN != '' }}
           DEVTO_USERNAME: ${{ vars.DEVTO_USERNAME }}
           DEVTO_READY: ${{ secrets.DEVTO_API_KEY != '' }}
+          # Reads each article's views for metrics/latest/posts.json; like the
+          # GoatCounter token, Claude never sees it.
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
           TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
           TELEGRAM_READY: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
           # The itch.io key reads the account's pages and their views (no
@@ -554,22 +568,26 @@ jobs:
         if: ${{ steps.app.outputs.exists == 'true' && steps.deployment.outcome == 'failure' }}
         uses: actions/deploy-pages@v5
 
-  # Posts and articles go out once the site is live, so the page a post links
-  # to exists and its link preview (og:image) is the new one.
+  # Posts and articles go out later in the day, at the hour people read them
+  # (Send posts, send-posts.yml: 15:00 UTC unless POST_HOUR_UTC says
+  # otherwise), once the site is live, so the page a post links to exists and
+  # its link preview (og:image) is the new one. This job starts that wait when
+  # an unlocked channel has something queued, and updates the itch.io pages.
   social:
-    name: Post to Bluesky, Mastodon, Threads, Telegram and DEV; update itch.io
-    needs: [think, ship, deploy]
+    name: Schedule the posts; update itch.io
+    needs: [ship, deploy]
     if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
-    # Threads takes up to a few minutes to prepare a post with pictures.
     timeout-minutes: 15
     permissions:
       contents: read
+      # Start "Send posts".
+      actions: write
     steps:
       - uses: actions/checkout@v6
         with:
           ref: main
-          token: ${{ secrets.CLAUDE_GH_TOKEN }}
+          persist-credentials: false
 
       # The guard refused any run that changed ops/, so main's copy is trusted.
       - name: Keep trusted copies of the pipeline scripts
@@ -580,33 +598,27 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      - name: Send the posts
+      - name: Start "Send posts" for the posting hour
         env:
-          BOT_LOGIN: ${{ needs.think.outputs.bot_login }}
-          BOT_ID: ${{ needs.think.outputs.bot_id }}
-          BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
-          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
-          MASTODON_HANDLE: ${{ vars.MASTODON_HANDLE }}
-          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
-          THREADS_HANDLE: ${{ vars.THREADS_HANDLE }}
-          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
-          DEVTO_USERNAME: ${{ vars.DEVTO_USERNAME }}
-          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
-          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BSKY: ${{ vars.BSKY_HANDLE }}
+          MASTODON: ${{ vars.MASTODON_HANDLE }}
+          THREADS: ${{ vars.THREADS_HANDLE }}
+          TELEGRAM: ${{ vars.TELEGRAM_CHANNEL }}
+          DEVTO: ${{ vars.DEVTO_USERNAME }}
         run: |
-          if [ -n "$BSKY_HANDLE" ] && ls outbox/bluesky/* > /dev/null 2>&1; then
-            npm install --prefix "$RUNNER_TEMP/ops" --no-audit --no-fund --silent
+          waiting=""
+          for pair in "bluesky:$BSKY" "mastodon:$MASTODON" "threads:$THREADS" "telegram:$TELEGRAM" "devto:$DEVTO"; do
+            channel="${pair%%:*}"; handle="${pair#*:}"
+            if [ -n "$handle" ] && ls "outbox/$channel"/* > /dev/null 2>&1; then waiting="$waiting $channel"; fi
+          done
+          if [ -z "$waiting" ]; then
+            echo "Nothing queued for an unlocked channel: no posts to send today." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-          node "$RUNNER_TEMP/ops/process-outbox.mjs" social
-          git config user.name "$BOT_LOGIN"
-          git config user.email "${BOT_ID}+${BOT_LOGIN}@users.noreply.github.com"
-          git add -A outbox
-          if ! git diff --cached --quiet; then
-            git commit -q -m "outbox: posted $(date -u +%F)"
-            git pull -q --rebase origin main
-            git push -q origin HEAD:main
-          fi
+          gh api -X POST "repos/$GH_REPO/actions/workflows/send-posts.yml/dispatches" -f ref=main
+          echo "Queued for${waiting}: Send posts sends them at ${{ vars.POST_HOUR_UTC || '15' }}:05 UTC." | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Each app's itch.io page plays the app from this site, through a small
       # build that only changes when its name does. This pushes that build to

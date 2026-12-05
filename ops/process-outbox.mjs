@@ -14,12 +14,14 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { weekUsage } from './usage-week.mjs';
-import { disclosureGaps, login, postEmbed, SERVICE } from './bluesky.mjs';
+import { disclosureGaps, login, postEmbed, SERVICE, trackFacets, uploadVideo, videoLimits } from './bluesky.mjs';
 import * as devto from './devto.mjs';
 import * as masto from './mastodon.mjs';
 import * as telegram from './telegram.mjs';
 import * as threads from './threads.mjs';
-import { linkPreview, loadImages, mediaPath, parsePost, removeUnusedMedia, siteLink, siteUrlFromConfig } from './social.mjs';
+import {
+  linkPreview, loadImages, loadVideo, mediaPath, parsePost, postLang, removeUnusedMedia, siteLink, siteUrlFromConfig, tagSiteLinks, trackedUrl,
+} from './social.mjs';
 
 const OUT = path.resolve('outbox');
 const SENT = path.join(OUT, 'sent');
@@ -146,6 +148,23 @@ function sendComments() {
   }
 }
 
+// Reads a queued post and its pictures and video. Returns { post, images,
+// video } or, when it can't go out as written, { problems }.
+function readPost(file, channelProblems = () => []) {
+  const post = parsePost(fs.readFileSync(file, 'utf8'));
+  const problems = [...post.problems, ...(post.text ? channelProblems(post.text) : [])];
+  if (problems.length) return { problems };
+  const media = loadImages(OUT, post.images);
+  const clip = loadVideo(OUT, post.video);
+  if (media.problems.length || clip.problems.length) return { problems: [...media.problems, ...clip.problems] };
+  return { post, images: media.images, video: clip.video };
+}
+
+const describeMedia = ({ images, video }) => [
+  ...(video ? [`video ${video.file} (${video.width}×${video.height}, ${video.duration.toFixed(1)} s, ${Math.round(video.data.length / 1000)} KB): ${video.alt}`] : []),
+  ...images.map((img) => `${video ? 'stand-in ' : ''}image ${img.file} (${img.width}×${img.height}): ${img.alt}`),
+];
+
 async function sendBluesky() {
   const posts = queued('bluesky');
   if (!posts.length) return;
@@ -155,10 +174,9 @@ async function sendBluesky() {
     return;
   }
   const file = posts[0]; // one post per run, oldest first
-  const post = parsePost(fs.readFileSync(file, 'utf8'));
-  if (post.problems.length) return move(file, REJECTED, post.problems.join(' '));
-  const media = loadImages(OUT, post.images);
-  if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
+  const read = readPost(file);
+  if (read.problems) return move(file, REJECTED, read.problems.join(' '));
+  const { post, images, video } = read;
   try {
     const { AtpAgent, RichText } = await import('@atproto/api');
     const agent = new AtpAgent({ service: SERVICE });
@@ -168,13 +186,23 @@ async function sendBluesky() {
     const mentions = (rt.facets || []).some((f) =>
       f.features.some((x) => x.$type === 'app.bsky.richtext.facet#mention'));
     if (mentions) return move(file, REJECTED, 'Mentions are not allowed.');
-    // Images, or else a link preview of the site page the post links to.
-    const preview = media.images.length ? null
-      : await linkPreview(siteLink(post.text, SITE_URL), SITE_URL, { retryMs: DRY ? 0 : 30000 });
+    // The text shows the plain address; the link goes to the one marked
+    // ?ref=bluesky, so the visit is counted as Bluesky's.
+    const mark = (url) => trackedUrl(url, SITE_URL, 'bluesky');
+    const facets = trackFacets(rt.facets, mark);
+    // Without a video or images: a link preview of the site page the post links to.
+    const preview = async () => {
+      const p = await linkPreview(siteLink(post.text, SITE_URL), SITE_URL, { retryMs: DRY ? 0 : 30000 });
+      return p ? { ...p, url: mark(p.url) } : null;
+    };
     if (DRY) {
       console.log('[dry run] would post to Bluesky:', post.text);
-      for (const img of media.images) console.log(`[dry run]   image ${img.file} (${img.width}×${img.height}): ${img.alt}`);
-      if (preview) console.log(`[dry run]   link preview: ${preview.title}${preview.image ? ' (with picture)' : ''}`);
+      for (const line of describeMedia(read)) console.log(`[dry run]   ${line}`);
+      for (const f of facets) for (const x of f.features) if (x.uri) console.log(`[dry run]   link → ${x.uri}`);
+      if (!video && !images.length) {
+        const p = await preview();
+        if (p) console.log(`[dry run]   link preview: ${p.title}${p.image ? ' (with picture)' : ''} → ${p.url}`);
+      }
       return;
     }
     const me = await login(BSKY_HANDLE, BSKY_APP_PASSWORD);
@@ -185,11 +213,25 @@ async function sendBluesky() {
       console.error(`::warning::Not posting to Bluesky: the profile doesn't mention ${gaps.join(', ')}. The post stays queued.`);
       return;
     }
-    const embed = await postEmbed(me, media.images, preview);
+    // The clip, processed by Bluesky's video service. If the account can't
+    // post a video now, the post goes out with its stand-in pictures, or the
+    // link preview.
+    let clip = null;
+    if (video) {
+      try {
+        const limits = await videoLimits(me);
+        if (!limits.canUpload) throw new Error(limits.message || 'the account may not upload a video now');
+        clip = { ...video, blob: await uploadVideo(me, video) };
+      } catch (e) {
+        console.error(`::warning::Bluesky: posting without the video: ${e.message}. Actions → Bluesky check says what's wrong.`);
+      }
+    }
+    const embed = await postEmbed(me, clip ? [] : images, clip || images.length ? null : await preview(), clip);
     const res = await me.post({
       text: rt.text,
-      facets: rt.facets,
+      facets,
       ...(embed ? { embed } : {}),
+      langs: [postLang(post.text)],
       createdAt: new Date().toISOString(),
     });
     console.log('Posted to Bluesky:', res.uri, embed ? `(${embed.$type.split('.').pop()})` : '');
@@ -208,14 +250,14 @@ async function sendMastodon() {
     return;
   }
   const file = posts[0]; // one post per run, oldest first
-  const post = parsePost(fs.readFileSync(file, 'utf8'));
-  const problems = [...post.problems, ...(post.text ? masto.postProblems(post.text) : [])];
-  if (problems.length) return move(file, REJECTED, problems.join(' '));
-  const media = loadImages(OUT, post.images);
-  if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
+  const read = readPost(file, masto.postProblems);
+  if (read.problems) return move(file, REJECTED, read.problems.join(' '));
+  const { post, images, video } = read;
+  // Links into the site are marked ?ref=mastodon (the server shows them shortened).
+  const text = tagSiteLinks(post.text, SITE_URL, 'mastodon');
   if (DRY) {
-    console.log('[dry run] would post to Mastodon:', post.text);
-    for (const img of media.images) console.log(`[dry run]   image ${img.file} (${img.width}×${img.height}): ${img.alt}`);
+    console.log('[dry run] would post to Mastodon:', text);
+    for (const line of describeMedia(read)) console.log(`[dry run]   ${line}`);
     return;
   }
   const server = masto.serverUrl(MASTODON_HANDLE);
@@ -233,25 +275,39 @@ async function sendMastodon() {
       console.log(`Mastodon: already ${week} posts in the last 7 days (at most ${masto.MAX_PER_WEEK}); the post waits.`);
       return;
     }
-    // Images need the token's write:media scope. Without it the post goes out
-    // anyway, and the server shows its own preview of the linked page.
+    // Media need the token's write:media scope. Without it the post goes out
+    // anyway, and the server shows its own preview of the linked page. A clip
+    // the server can't take: the stand-in pictures instead.
     let mediaIds = [];
+    const upload = async (list, opts) => {
+      const ids = [];
+      for (const m of list) ids.push(await masto.uploadImage(server, MASTODON_TOKEN, m, opts));
+      return ids;
+    };
     try {
-      for (const img of media.images) mediaIds.push(await masto.uploadImage(server, MASTODON_TOKEN, img));
+      if (video) {
+        try {
+          mediaIds = await upload([video], { waitMs: 3000, tries: 60 });
+        } catch (e) {
+          if (e.status === 401 || e.status === 403) throw e;
+          console.error(`::warning::Mastodon: posting without the video (${e.message}).`);
+        }
+      }
+      if (!mediaIds.length && images.length) mediaIds = await upload(images);
     } catch (e) {
       if (e.status !== 401 && e.status !== 403) throw e;
-      console.error(`::warning::Mastodon: the token can't attach images (${e.message}); posting without them. Give the application the write:media scope to attach images.`);
+      console.error(`::warning::Mastodon: the token can't attach pictures or videos (${e.message}); posting without them. Give the application the write:media scope to attach them.`);
       mediaIds = [];
     }
     let res;
     try {
-      res = await masto.publish(server, MASTODON_TOKEN, post.text, `claudeig-${path.basename(file)}`, mediaIds);
+      res = await masto.publish(server, MASTODON_TOKEN, text, `claudeig-${path.basename(file)}`, mediaIds);
     } catch (e) {
       // 422: the server refused this text (for example too long for it). Retrying won't help.
       if (e.status === 422) return move(file, REJECTED, `The server refused the post: ${e.message}`);
       throw e;
     }
-    console.log('Posted to Mastodon:', res.url || res.uri, mediaIds.length ? `(${mediaIds.length} image${mediaIds.length > 1 ? 's' : ''})` : '');
+    console.log('Posted to Mastodon:', res.url || res.uri, mediaIds.length ? `(${mediaIds.length} attachment${mediaIds.length > 1 ? 's' : ''})` : '');
     move(file, SENT);
   } catch (e) {
     console.error(`Could not post ${file} to Mastodon: ${e.message}`);
@@ -280,34 +336,45 @@ async function sendThreads() {
     return;
   }
   const file = posts[0]; // one post per run, oldest first
-  const post = parsePost(fs.readFileSync(file, 'utf8'));
-  const problems = [...post.problems, ...(post.text ? threads.postProblems(post.text) : [])];
-  if (problems.length) return move(file, REJECTED, problems.join(' '));
-  const media = loadImages(OUT, post.images);
-  if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
+  const read = readPost(file, threads.postProblems);
+  if (read.problems) return move(file, REJECTED, read.problems.join(' '));
+  const { post, images, video } = read;
+  // Links into the site are marked ?ref=threads.
+  const text = tagSiteLinks(post.text, SITE_URL, 'threads');
+  const link = siteLink(text, SITE_URL);
 
-  // Threads downloads pictures from a public address: the file in this public
-  // repository, at the commit being sent. A picture Threads can't take
+  // Threads downloads pictures and videos from a public address: the file in
+  // this public repository, at the commit being sent. One Threads can't take
   // (WebP, too wide…) or that isn't committed: the post goes out with the
-  // preview card of its link instead, which shows the page's og:image.
-  const link = siteLink(post.text, SITE_URL);
+  // stand-in pictures, or the preview card of its link (the page's og:image).
+  const atCommit = (list) => {
+    const names = list.map((m) => path.basename(mediaPath(OUT, m.file)));
+    const commit = names.length ? committedMedia(names) : null;
+    if (!names.length) return [];
+    if (!GITHUB_REPOSITORY || !commit) {
+      console.error('::warning::Threads: the media are not in the commit being sent, so Threads cannot fetch them.');
+      return [];
+    }
+    return list.map((m, i) => ({ url: threads.rawUrl(GITHUB_REPOSITORY, commit, names[i]), alt: m.alt }));
+  };
+  let clip = null;
+  if (video) {
+    const problem = threads.videoProblem(video);
+    if (problem) console.error(`::warning::Threads: ${problem}. Posting the stand-in pictures or the link preview instead.`);
+    else clip = atCommit([video])[0] || null;
+  }
   let pictures = [];
-  const unusable = media.images.map(threads.imageProblem).filter(Boolean);
+  const unusable = images.map(threads.imageProblem).filter(Boolean);
   if (unusable.length) {
     console.error(`::warning::Threads: ${unusable.join('; ')}. Posting with the link preview instead.`);
-  } else if (media.images.length) {
-    const names = media.images.map((img) => path.basename(mediaPath(OUT, img.file)));
-    const commit = committedMedia(names);
-    if (!GITHUB_REPOSITORY || !commit) {
-      console.error('::warning::Threads: the pictures are not in the commit being sent, so Threads cannot fetch them. Posting with the link preview instead.');
-    } else {
-      pictures = media.images.map((img, i) => ({ url: threads.rawUrl(GITHUB_REPOSITORY, commit, names[i]), alt: img.alt }));
-    }
+  } else {
+    pictures = atCommit(images);
   }
   if (DRY) {
-    console.log('[dry run] would post to Threads:', post.text);
-    for (const p of pictures) console.log(`[dry run]   picture ${p.url}: ${p.alt}`);
-    if (!pictures.length && link) console.log(`[dry run]   link preview: ${link}`);
+    console.log('[dry run] would post to Threads:', text);
+    if (clip) console.log(`[dry run]   video ${clip.url}: ${clip.alt}`);
+    for (const p of pictures) console.log(`[dry run]   ${clip ? 'stand-in ' : ''}picture ${p.url}: ${p.alt}`);
+    if (!clip && !pictures.length && link) console.log(`[dry run]   link preview: ${link}`);
     return;
   }
   try {
@@ -323,8 +390,8 @@ async function sendThreads() {
       console.log(`Threads: the API's daily limit is used up (${quota.used} of ${quota.total}); the post waits.`);
       return;
     }
-    const res = await threads.publishPost(THREADS_TOKEN, profile.id, { text: post.text, pictures, link });
-    if (res.fellBack) console.error(`::warning::Threads couldn't use the pictures (${res.fellBack}); posted with the link preview instead.`);
+    const res = await threads.publishPost(THREADS_TOKEN, profile.id, { text, pictures, video: clip, link });
+    if (res.fellBack) console.error(`::warning::Threads couldn't use the video or pictures (${res.fellBack}); posted with ${res.kind} instead.`);
     console.log('Posted to Threads:', res.permalink || res.id, `(${res.kind})`);
     move(file, SENT);
   } catch (e) {
@@ -351,25 +418,34 @@ async function sendTelegram() {
     return;
   }
   const file = posts[0]; // one post per run, oldest first
-  const post = parsePost(fs.readFileSync(file, 'utf8'));
-  const problems = [...post.problems, ...(post.text ? telegram.postProblems(post.text) : [])];
-  if (problems.length) return move(file, REJECTED, problems.join(' '));
-  const media = loadImages(OUT, post.images);
-  if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
+  const read = readPost(file, telegram.postProblems);
+  if (read.problems) return move(file, REJECTED, read.problems.join(' '));
+  const { post, images } = read;
+  // Links into the site are marked ?ref=telegram: Telegram's apps send no
+  // referrer, so without it a visit from the channel looks like a direct one.
+  const text = tagSiteLinks(post.text, SITE_URL, 'telegram');
+  if (text.length > telegram.MAX_CHARS) return move(file, REJECTED, `Too long with its links marked ?ref=telegram: ${text.length} of ${telegram.MAX_CHARS} characters.`);
 
-  // The pictures are uploaded with the post. One Telegram can't take: the
-  // post goes out with the large preview of its link instead (og:image).
-  const link = siteLink(post.text, SITE_URL);
-  let pictures = media.images;
+  // The video and pictures are uploaded with the post. One Telegram can't
+  // take: the stand-in pictures, or the large preview of its link (og:image).
+  const link = siteLink(text, SITE_URL);
+  let video = read.video;
+  const videoProblem = video && telegram.videoProblem(video);
+  if (videoProblem) {
+    console.error(`::warning::Telegram: ${videoProblem}. Posting the stand-in pictures or the link preview instead.`);
+    video = null;
+  }
+  let pictures = images;
   const unusable = pictures.map(telegram.imageProblem).filter(Boolean);
   if (unusable.length) {
     console.error(`::warning::Telegram: ${unusable.join('; ')}. Posting with the link preview instead.`);
     pictures = [];
   }
   if (DRY) {
-    console.log(`[dry run] would post to Telegram (@${channel}):`, post.text);
-    for (const img of pictures) console.log(`[dry run]   picture ${img.file} (${img.width}×${img.height})`);
-    if (!pictures.length && link) console.log(`[dry run]   link preview: ${link}`);
+    console.log(`[dry run] would post to Telegram (@${channel}):`, text);
+    if (video) console.log(`[dry run]   video ${video.file} (${video.width}×${video.height})`);
+    for (const img of pictures) console.log(`[dry run]   ${video ? 'stand-in ' : ''}picture ${img.file} (${img.width}×${img.height})`);
+    if (!video && !pictures.length && link) console.log(`[dry run]   link preview: ${link}`);
     return;
   }
   let state;
@@ -387,8 +463,8 @@ async function sendTelegram() {
     return;
   }
   try {
-    const res = await telegram.publishPost(TELEGRAM_BOT_TOKEN, channel, { text: post.text, pictures, link });
-    if (res.fellBack) console.error(`::warning::Telegram couldn't use the pictures (${res.fellBack}); posted with the link preview instead.`);
+    const res = await telegram.publishPost(TELEGRAM_BOT_TOKEN, channel, { text, pictures, video, link });
+    if (res.fellBack) console.error(`::warning::Telegram couldn't use the video or pictures (${res.fellBack}); posted with ${res.kind} instead.`);
     console.log('Posted to Telegram:', res.url, `(${res.kind})`);
     move(file, SENT);
   } catch (e) {
@@ -422,7 +498,12 @@ async function sendDevto() {
   const file = articles[0]; // one article per run, oldest first
   const article = devto.parseArticle(fs.readFileSync(file, 'utf8'), SITE_URL);
   if (article.problems.length) return move(file, REJECTED, article.problems.join(' '));
-  const media = loadImages(OUT, article.images);
+  // DEV fetches pictures from GitHub and plays GIFs, so a picture in the text
+  // may be a GIF of up to 2 MB, the repository's limit for a file. The cover
+  // is a still.
+  const cover = loadImages(OUT, article.images.filter((img) => img.cover));
+  const inText = loadImages(OUT, article.images.filter((img) => !img.cover), { allowGif: true, maxBytes: devto.MAX_GIF_BYTES });
+  const media = { problems: [...cover.problems, ...inText.problems] };
   if (media.problems.length) return move(file, REJECTED, media.problems.join(' '));
 
   // DEV fetches pictures from a public address: the file in this public
@@ -434,7 +515,7 @@ async function sendDevto() {
     console.error('::warning::DEV: the article\'s pictures are not in the commit being sent, so DEV cannot fetch them. The article stays queued.');
     return;
   }
-  const payload = devto.articlePayload(article, (name) => threads.rawUrl(GITHUB_REPOSITORY, commit, name));
+  const payload = devto.articlePayload(article, (name) => threads.rawUrl(GITHUB_REPOSITORY, commit, name), (url) => trackedUrl(url, SITE_URL, 'devto'));
   if (DRY) {
     const a = payload.article;
     console.log(`[dry run] would publish on DEV: ${a.title} [${a.tags.join(', ')}] (${a.ai_disclosure_level})`);

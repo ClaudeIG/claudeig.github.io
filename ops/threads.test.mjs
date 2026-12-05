@@ -12,7 +12,7 @@ import { parsePost, removeUnusedMedia } from './social.mjs';
 import { renew } from './threads-refresh.mjs';
 import {
   cleanHandle, imageProblem, postProblems, postingBlockers, publishPost, publishingQuota, rawUrl, scopeProblems,
-  threadsLength,
+  threadsLength, videoProblem,
 } from './threads.mjs';
 
 const OPS = path.dirname(fileURLToPath(import.meta.url));
@@ -20,7 +20,7 @@ const FAST = { firstMs: 0, everyMs: 1, maxMs: 1000 };
 
 // A fake graph.threads.net. `script` decides what each container becomes;
 // every request is recorded with its parameters.
-async function fakeThreads({ imageStatus = 'FINISHED', token = 'tok', refreshTo = 'tok', debug = {} } = {}) {
+async function fakeThreads({ imageStatus = 'FINISHED', videoStatus = 'FINISHED', token = 'tok', refreshTo = 'tok', debug = {} } = {}) {
   const calls = [];
   let next = 100;
   const containers = {};
@@ -48,7 +48,7 @@ async function fakeThreads({ imageStatus = 'FINISHED', token = 'tok', refreshTo 
     if (p === '/v1.0/42/threads') {
       if ((params.text || '').length > 500) return send(400, { error: { message: 'Param text is too long', code: 100 } });
       const id = String(next++);
-      containers[id] = params.media_type === 'IMAGE' ? imageStatus : 'FINISHED';
+      containers[id] = params.media_type === 'IMAGE' ? imageStatus : params.media_type === 'VIDEO' ? videoStatus : 'FINISHED';
       return send(200, { id });
     }
     if (p === '/v1.0/42/threads_publish') return send(200, { id: `post-${params.creation_id}` });
@@ -175,6 +175,37 @@ test('when Threads cannot fetch the pictures, the post goes out with the link pr
   } finally {
     api.close();
   }
+});
+
+test('a video post is a VIDEO container with its alt text; if Threads can\'t process it, the pictures go instead', async () => {
+  let api = await fakeThreads();
+  try {
+    const res = await publishPost('tok', '42', {
+      text: 'Watch.',
+      video: { url: 'https://x/clip.mp4', alt: 'A card opens' },
+      pictures: [{ url: 'https://x/a.jpg', alt: 'A card' }],
+    }, FAST);
+    assert.equal(res.kind, 'a video');
+    const v = api.calls.find((c) => c.params.media_type === 'VIDEO');
+    assert.deepEqual([v.params.video_url, v.params.alt_text, v.params.text], ['https://x/clip.mp4', 'A card opens', 'Watch.']);
+    assert.ok(!api.calls.some((c) => c.params.media_type === 'IMAGE'));
+  } finally {
+    api.close();
+  }
+  api = await fakeThreads({ videoStatus: 'ERROR' });
+  try {
+    const res = await publishPost('tok', '42', {
+      text: 'Watch.',
+      video: { url: 'https://x/clip.mp4', alt: 'A card opens' },
+      pictures: [{ url: 'https://x/a.jpg', alt: 'A card' }],
+    }, FAST);
+    assert.equal(res.kind, '1 picture');
+    assert.match(res.fellBack, /could not prepare/);
+  } finally {
+    api.close();
+  }
+  assert.equal(videoProblem({ file: 'a.mp4', mime: 'video/mp4', width: 1080, height: 1350 }), null);
+  assert.match(videoProblem({ file: 'a.mp4', mime: 'video/mp4', width: 2160, height: 3840 }), /1920/);
 });
 
 test('a refused text and a bad token are told apart', async () => {

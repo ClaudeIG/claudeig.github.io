@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { removeUnusedMedia } from './social.mjs';
 import {
-  api, channelState, cleanChannel, imageProblem, postProblems, postingBlockers, publishPost, rightsProblems,
+  api, channelState, cleanChannel, imageProblem, postProblems, postingBlockers, publishPost, rightsProblems, videoProblem,
 } from './telegram.mjs';
 
 const OPS = path.dirname(fileURLToPath(import.meta.url));
@@ -28,7 +28,7 @@ const CHAT = {
 // parameters (JSON, or the text fields of a multipart upload) and its files.
 async function fakeTelegram({
   about = 'Posts to Claude\'s free apps channel. Claude is an AI; Idan owns it.', chat = {}, member = POSTER,
-  photo = null, garble = null,
+  photo = null, garble = null, video = null,
 } = {}) {
   const calls = [];
   let next = 40;
@@ -82,6 +82,9 @@ async function fakeTelegram({
         if (photo) return photo(send);
         if ((params.caption || '').length > 1024) return bad(400, 'Bad Request: message caption is too long');
         return ok(message({ photo: [{}] }));
+      case 'sendVideo':
+        if (video) return video(send);
+        return ok(message({ video: { width: Number(params.width), height: Number(params.height) } }));
       case 'sendMediaGroup':
         if (photo) return photo(send);
         return ok(JSON.parse(params.media).map(() => message({ photo: [{}] })));
@@ -188,6 +191,33 @@ test('one picture is a photo with the text as its caption; several are an album'
   } finally {
     tg.close();
   }
+});
+
+test('a video is uploaded with the text as its caption; if Telegram refuses it, the pictures go instead', async () => {
+  const clip = { file: 'clip.mp4', data: Buffer.from('mp4 bytes'), mime: 'video/mp4', width: 1080, height: 1350, duration: 7.6 };
+  const pic = { file: 'a.jpg', data: Buffer.from('jpg'), mime: 'image/jpeg', width: 1080, height: 1350 };
+  let tg = await fakeTelegram();
+  try {
+    const res = await publishPost(TOKEN, 'claudeig', { text: 'Watch.', video: clip, pictures: [pic], link: SITE });
+    assert.equal(res.kind, 'a video');
+    const v = tg.calls.find((c) => c.method === 'sendVideo');
+    assert.equal(v.params.caption, 'Watch.');
+    assert.deepEqual([v.params.width, v.params.height, v.params.duration, v.params.supports_streaming], ['1080', '1350', '8', 'true']);
+    assert.deepEqual(v.files.map((f) => [f.field, f.type]), [['video', 'video/mp4']]);
+    assert.ok(!tg.calls.some((c) => c.method === 'sendPhoto'));
+  } finally {
+    tg.close();
+  }
+  tg = await fakeTelegram({ video: (send) => send(400, { ok: false, error_code: 400, description: 'Bad Request: wrong file identifier/HTTP URL specified, VIDEO_FILE_INVALID' }) });
+  try {
+    const res = await publishPost(TOKEN, 'claudeig', { text: 'Watch.', video: clip, pictures: [pic], link: SITE });
+    assert.equal(res.kind, '1 picture');
+    assert.match(res.fellBack, /VIDEO_FILE_INVALID/);
+  } finally {
+    tg.close();
+  }
+  assert.equal(videoProblem(clip), null);
+  assert.match(videoProblem({ ...clip, mime: 'video/webm' }), /MP4/);
 });
 
 test('when Telegram refuses the pictures, the post goes out with the link preview', async () => {

@@ -105,7 +105,7 @@ export class TelegramError extends Error {
 
   // Telegram couldn't use a picture (its size, its format…).
   get pictureProblem() {
-    return this.refused && /photo|image|media|file|dimension/i.test(this.description) && !/caption/i.test(this.description);
+    return this.refused && /photo|image|video|media|file|dimension/i.test(this.description) && !/caption/i.test(this.description);
   }
 }
 
@@ -221,13 +221,22 @@ export function imageProblem(img) {
   return null;
 }
 
+// Why Telegram can't take this video (null when it can): sendVideo takes
+// MP4 up to 50 MB (the outbox's clips are far smaller).
+export function videoProblem(video) {
+  if (video.mime !== 'video/mp4') return `${video.file} is ${video.mime}; Telegram plays MP4`;
+  return null;
+}
+
 const ext = (mime) => (mime === 'image/png' ? 'png' : 'jpg');
 
-// Posts one message to the channel. `pictures` are loaded images ([{ file,
-// data, mime }], 0 to 4); with none, the message is text with a large preview
-// of `link`. If Telegram can't use the pictures, the post goes out once more
-// as text with the link preview. Returns { id, url, kind, fellBack }.
-export async function publishPost(token, channel, { text, pictures = [], link = null }) {
+// Posts one message to the channel. `video` is a loaded MP4 ({ file, data,
+// width, height, duration }) or null; `pictures` are loaded images ([{ file,
+// data, mime }], 0 to 4); with neither, the message is text with a large
+// preview of `link`. If Telegram can't use the video, the post goes out with
+// the pictures; if it can't use those, as text with the link preview.
+// Returns { id, url, kind, fellBack }.
+export async function publishPost(token, channel, { text, pictures = [], video = null, link = null }) {
   const chat_id = at(channel);
   const textPost = async () => {
     const m = await api(token, 'sendMessage', {
@@ -249,21 +258,40 @@ export async function publishPost(token, channel, { text, pictures = [], link = 
     return { message: Array.isArray(ms) ? ms[0] : ms, kind: `an album of ${pictures.length} pictures` };
   };
 
+  const videoPost = async () => {
+    const m = await api(token, 'sendVideo', {
+      chat_id,
+      caption: text,
+      width: video.width,
+      height: video.height,
+      duration: Math.max(1, Math.round(video.duration || 0)),
+      supports_streaming: true,
+    }, [{ field: 'video', name: 'clip.mp4', data: video.data, mime: 'video/mp4' }]);
+    return { message: m, kind: 'a video' };
+  };
+
+  // Only a video or picture Telegram refused falls back: a bad token, a
+  // refused text or a post that may already be out would go the same way
+  // without them.
   let made;
   let fellBack = null;
-  if (pictures.length) {
+  if (video) {
+    try {
+      made = await videoPost();
+    } catch (e) {
+      if (!e.pictureProblem) throw e;
+      fellBack = e.message;
+    }
+  }
+  if (!made && pictures.length) {
     try {
       made = await picturePost();
     } catch (e) {
-      // Only a picture Telegram refused falls back: a bad token, a refused
-      // text or a post that may already be out would go the same way as text.
       if (!e.pictureProblem) throw e;
       fellBack = e.message;
-      made = await textPost();
     }
-  } else {
-    made = await textPost();
   }
+  if (!made) made = await textPost();
   const id = made.message?.message_id;
   return { id, url: id ? `https://t.me/${channel}/${id}` : `https://t.me/${channel}`, kind: made.kind, fellBack };
 }

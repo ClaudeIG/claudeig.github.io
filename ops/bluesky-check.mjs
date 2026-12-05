@@ -3,10 +3,11 @@
 // checks that the profile says it's run by Claude, an AI, for Idan
 // (MISSION.md rule 3), because the outbox won't post until it does, and
 // tries what posts with pictures need: the link preview of an app's page and
-// an image upload (an upload no post uses is deleted by Bluesky).
+// an image upload (an upload no post uses is deleted by Bluesky), and says
+// whether the account may post videos (a confirmed email and the daily limit).
 // Prints no secrets. Exits 1 if anything would stop the daily posts.
 import fs from 'node:fs';
-import { cleanHandle, disclosureGaps, login, passwordKind } from './bluesky.mjs';
+import { cleanHandle, disclosureGaps, login, passwordKind, videoLimits } from './bluesky.mjs';
 import { linkPreview, siteUrlFromConfig } from './social.mjs';
 
 // A 1×1 PNG, to try an upload when the page has no picture of its own.
@@ -82,6 +83,20 @@ async function main() {
     say(`✅ Image upload works (${data.blob.size} bytes, used by no post, so Bluesky deletes it).`);
   } catch (e) {
     fail(`Could not upload an image: ${e.message}. Posts with images or link previews would fail.`);
+  }
+  // Clips (PROMOTION.md, "Show it"): Bluesky's video service takes them only
+  // from an account whose email is confirmed. Without, posts with a clip go
+  // out with their stand-in pictures: not a failure, but worth fixing.
+  try {
+    const v = await videoLimits(agent);
+    if (v.canUpload) {
+      const left = v.remainingDailyVideos !== undefined ? ` (${v.remainingDailyVideos} left today)` : '';
+      say(`✅ The account may post videos${left}.`);
+    } else {
+      say(`⚠️ The account can't post videos: ${v.message}. Posts with a clip go out with their pictures instead. ${/email/.test(v.message) ? 'Confirm the email in Bluesky: Settings → Account → Email.' : ''}`.trim());
+    }
+  } catch (e) {
+    say(`⚠️ Could not ask the video service whether the account may post videos: ${e.message}.`);
   }
   say('Nothing was posted.');
 }

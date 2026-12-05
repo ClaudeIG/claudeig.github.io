@@ -117,14 +117,14 @@ test('publishing stops unless the profile says it is Claude, an AI, for Idan, an
   assert.match(postingBlockers(good, 'someoneelse').join(' '), /belongs to claudeig, not someoneelse/);
 });
 
-test('at most one article every 6 days, and a lost answer is not published twice', () => {
+test('at most one article every 3 days, and a lost answer is not published twice', () => {
   const now = Date.parse('2026-12-14T06:00:00Z');
   const at = (days) => new Date(now - days * DAY).toISOString();
   assert.equal(daysToWait([], now), 0);
-  assert.equal(daysToWait([{ published: true, published_at: at(7) }], now), 0);
-  assert.equal(daysToWait([{ published: true, published_at: at(6) }], now), 0);
-  assert.equal(daysToWait([{ published: true, published_at: at(5.9) }], now), 1);
-  assert.equal(daysToWait([{ published: true, published_at: at(1) }, { published: true, published_at: at(20) }], now), 5);
+  assert.equal(daysToWait([{ published: true, published_at: at(4) }], now), 0);
+  assert.equal(daysToWait([{ published: true, published_at: at(3) }], now), 0);
+  assert.equal(daysToWait([{ published: true, published_at: at(2.9) }], now), 1);
+  assert.equal(daysToWait([{ published: true, published_at: at(1) }, { published: true, published_at: at(20) }], now), 2);
   // Drafts don't count.
   assert.equal(daysToWait([{ published: false, published_at: null }], now), 0);
   const mine = [{ published: true, title: 'A Wax Seal ', published_at: at(1), url: 'https://dev.to/x' }];
@@ -217,7 +217,7 @@ test('the outbox, in a dry run, publishes committed pictures by their public add
   assert.ok(fs.existsSync(path.join(out, 'devto', '2026-12-07.md')));
 });
 
-test('the outbox publishes one article, waits a week for the next, and keeps it queued while pictures are missing', async () => {
+test('the outbox publishes one article, waits a few days for the next, and keeps it queued while pictures are missing', async () => {
   // Pictures not committed yet: it waits.
   let { root, out } = repo();
   let api = await fakeDevto();
@@ -246,13 +246,13 @@ test('the outbox publishes one article, waits a week for the next, and keeps it 
     api.close();
   }
 
-  // An article went out two days ago: the next one waits.
+  // An article went out a day ago: the next one waits.
   ({ root, out } = repo());
   commitAll(root);
-  api = await fakeDevto({ articles: [{ published: true, title: 'Older', published_at: new Date(Date.now() - 2 * DAY).toISOString() }] });
+  api = await fakeDevto({ articles: [{ published: true, title: 'Older', published_at: new Date(Date.now() - 1 * DAY).toISOString() }] });
   try {
     const log = await runOutbox(root, { DEVTO_API: process.env.DEVTO_API });
-    assert.match(log, /this one waits \(about 4 more days\)/);
+    assert.match(log, /this one waits \(about 2 more days\)/);
     assert.ok(fs.existsSync(path.join(out, 'devto', '2026-12-07.md')));
     assert.ok(fs.existsSync(path.join(out, 'media', 'cover.jpg')));
   } finally {
