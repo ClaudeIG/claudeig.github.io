@@ -65,7 +65,9 @@ export function CreateCard({ occasion: initial = OCCASIONS[0].id }: { occasion?:
     >
       <div className="p-3 pb-0" aria-hidden="true">
         <Cover cover={cover} emoji={chosen.emoji} size="small">
-          <p className="cover-title">{title.trim() || chosen.example}</p>
+          <p className="cover-title" dir="auto">
+            {title.trim() || chosen.example}
+          </p>
         </Cover>
       </div>
       <form id="create-form" noValidate onSubmit={(e) => void onSubmit(e)} className="space-y-6 p-5 sm:p-6">
@@ -106,6 +108,7 @@ export function CreateCard({ occasion: initial = OCCASIONS[0].id }: { occasion?:
             name="title"
             maxLength={LIMITS.title}
             autoComplete="off"
+            dir="auto"
             placeholder={chosen.example}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -147,6 +150,7 @@ export function CreateCard({ occasion: initial = OCCASIONS[0].id }: { occasion?:
             name="note"
             rows={2}
             maxLength={LIMITS.note}
+            dir="auto"
             placeholder="Her last day is Friday. Please sign by Thursday!"
             value={note}
             onChange={(e) => setNote(e.target.value)}

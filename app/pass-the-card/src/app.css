@@ -119,22 +119,22 @@
 /* ---- Handwriting and ink (the fonts are in fonts.css) ---- */
 
 .hand-caveat {
-  font-family: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  font-family: 'Caveat', 'Gveret Levin', 'Segoe Print', 'Bradley Hand', cursive;
   --hand-size: 1.6rem;
 }
 
 .hand-patrick {
-  font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
+  font-family: 'Patrick Hand', 'Playpen Sans Hebrew Light', 'Comic Sans MS', cursive;
   --hand-size: 1.32rem;
 }
 
 .hand-indie {
-  font-family: 'Indie Flower', 'Comic Sans MS', cursive;
+  font-family: 'Indie Flower', 'Playpen Sans Hebrew Medium', 'Comic Sans MS', cursive;
   --hand-size: 1.32rem;
 }
 
 .hand-shadows {
-  font-family: 'Shadows Into Light', 'Bradley Hand', cursive;
+  font-family: 'Shadows Into Light', 'Amatic SC', 'Bradley Hand', cursive;
   --hand-size: 1.42rem;
 }
 

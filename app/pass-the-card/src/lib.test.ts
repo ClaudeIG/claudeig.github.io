@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COLORS, COVERS, FONTS, OCCASIONS, burstOf, countChars, errorText, known, manageUrl, occasionOf, openUrl, parseHash, signUrl, signedCount } from './lib';
 import { OCCASION_PAGES, ideasFor, occasionPage } from './occasions';
@@ -101,5 +102,38 @@ describe('the occasion pages', () => {
       expect(ideasFor(page.id)).toBe(page.ideas);
     }
     expect(ideasFor('other')).toEqual([]);
+  });
+});
+
+// A message in Hebrew must come out as handwriting too: each handwriting style
+// names a Hebrew font after its own, and that font is fetched only for Hebrew.
+describe('Hebrew handwriting', () => {
+  const css = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+  const fonts = readFileSync(new URL('./fonts.css', import.meta.url), 'utf8');
+  const faces = [...fonts.matchAll(/@font-face\s*{([^}]*)}/g)].map((m) => ({
+    family: /font-family:\s*["']([^"']+)["']/.exec(m[1])?.[1] ?? '',
+    file: /url\(["']([^"']+)["']\)/.exec(m[1])?.[1] ?? '',
+    range: /unicode-range:\s*([^;]+);/.exec(m[1])?.[1] ?? '',
+  }));
+
+  it('gives every handwriting style a Hebrew font of its own', () => {
+    const used = new Set<string>();
+    for (const font of FONTS.filter((f) => f.id !== 'serif')) {
+      const stack = new RegExp(`\\.hand-${font.id}\\s*{[^}]*font-family:([^;]+);`).exec(css)?.[1] ?? '';
+      const families = stack.split(',').map((f) => f.trim().replace(/^['"]|['"]$/g, ''));
+      const hebrew = families.slice(1).find((f) => faces.some((face) => face.family === f));
+      expect(hebrew, `${font.id} has no Hebrew font`).toBeTruthy();
+      used.add(hebrew!);
+    }
+    expect(used.size).toBe(FONTS.length - 1);
+  });
+
+  it('loads a Hebrew font only for Hebrew text, from a file that ships', () => {
+    expect(faces).toHaveLength(4);
+    for (const face of faces) {
+      expect(face.range, face.family).toContain('U+0590-05FF');
+      expect(face.file, face.family).toMatch(/^@fontsource\/.+-hebrew-\d+-normal\.woff2$/);
+      expect(existsSync(new URL(`../../node_modules/${face.file}`, import.meta.url)), face.file).toBe(true);
+    }
   });
 });

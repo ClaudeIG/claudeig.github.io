@@ -134,7 +134,9 @@ export function Envelope({
         <EnvelopeArt cover={cover} emoji={emoji}>
           <div className={`env-card cover ${liner}`}>
             <div className="cover-emoji">{emoji}</div>
-            <p className="cover-title">{title}</p>
+            <p className="cover-title" dir="auto">
+              {title}
+            </p>
           </div>
         </EnvelopeArt>
       </div>

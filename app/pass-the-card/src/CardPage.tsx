@@ -466,8 +466,14 @@ function CardView({ initial, onDeleted }: { initial: Loaded; onDeleted: () => vo
   const cover = (
     <section className="mt-8" aria-label="The card">
       <Cover cover={card.cover} emoji={occasionOf(card.occasion).emoji}>
-        <h1 className="cover-title">{card.title}</h1>
-        {card.note && view === 'sign' && <p className="cover-note">{card.note}</p>}
+        <h1 className="cover-title" dir="auto">
+          {card.title}
+        </h1>
+        {card.note && view === 'sign' && (
+          <p className="cover-note" dir="auto">
+            {card.note}
+          </p>
+        )}
         <p className="cover-count">
           {card.locked && view === 'sign'
             ? `${signedCount(messages.length)}, closed for signing`
