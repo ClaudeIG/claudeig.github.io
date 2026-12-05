@@ -2,7 +2,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Cover } from './Cover';
 import { CARD_PATH, COVERS, LIMITS, OCCASIONS, countChars, errorText, occasionOf } from './lib';
-import { ApiError, api, store, track } from './shared';
+import { ApiError, api, store, track, withMarker } from './shared';
 
 // Radio buttons that look like chips. The input stays in the page for keyboards and screen readers.
 const CHIP =
@@ -51,7 +51,8 @@ export function CreateCard({ occasion: initial = OCCASIONS[0].id }: { occasion?:
         // The card page then simply skips the "just created" greeting.
       }
       track('card-create');
-      location.href = `${CARD_PATH}#${card.id}`;
+      // Keeps ?no-analytics on when this page has it (src/shared/no-analytics.ts).
+      location.href = withMarker(`${CARD_PATH}#${card.id}`);
     } catch (e) {
       setStatus({ text: errorText(e instanceof ApiError ? e.code : 'unavailable'), error: true });
       setBusy(false);

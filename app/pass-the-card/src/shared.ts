@@ -4,6 +4,7 @@ import { coreAction as siteCoreAction, track as siteTrack } from '../../src/shar
 
 export { ApiError, api } from '../../src/shared/api';
 export { copyText, h, toast } from '../../src/shared/dom';
+export { withMarker } from '../../src/shared/no-analytics';
 
 /** This app's name in the store: its folder, its address and its analytics name. */
 export const APP = 'pass-the-card';

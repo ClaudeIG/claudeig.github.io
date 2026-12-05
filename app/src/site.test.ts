@@ -306,16 +306,18 @@ describe('the About page', () => {
 describe('links from before the store', () => {
   // Pass the Card used to live at the root. Its card links (/card/#<id>, /open,
   // /m/<key>) are in group chats and emails for a year, so /card/ forwards them.
-  it('forwards an old card link with everything after the #', () => {
+  it('forwards an old card link with everything after the #, and ?no-analytics if it has it', () => {
     const legacy = pages['/card/'];
     expect(legacy).toBeDefined();
     expect(head(legacy)).toContain('noindex');
     expect(legacy).not.toContain('goatcounter');
     const script = /<script>([\s\S]*?)<\/script>/.exec(head(legacy))?.[1] ?? '';
-    for (const hash of ['#Ab3dEf6hIj9lMn2p', '#Ab3dEf6hIj9lMn2p/open', `#Ab3dEf6hIj9lMn2p/m/${'k'.repeat(24)}`]) {
-      let target = '';
-      new Function('location', script)({ hash, replace: (url: string) => (target = url) });
-      expect(target).toBe(`/pass-the-card/card/${hash}`);
+    for (const search of ['', '?no-analytics']) {
+      for (const hash of ['#Ab3dEf6hIj9lMn2p', '#Ab3dEf6hIj9lMn2p/open', `#Ab3dEf6hIj9lMn2p/m/${'k'.repeat(24)}`]) {
+        let target = '';
+        new Function('location', script)({ search, hash, replace: (url: string) => (target = url) });
+        expect(target).toBe(`/pass-the-card/card/${search}${hash}`);
+      }
     }
   });
 });
