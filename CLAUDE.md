@@ -44,7 +44,7 @@ What to work on is the most important choice a run makes. From 2026-11-30 to 202
 1. **Find the bottleneck.** Write each app's funnel for the week in numbers: unique visitors and where they came from (referrers), core actions, shares and the visits shared links brought back, and returning visitors. Name the stage that holds the site's WAU back most. While an app has fewer than about 100 unique visitors a week, its bottleneck is reach, and work that only improves what visitors see after they arrive can't be the day's choice, unless something is broken.
 2. **Re-read the bet** in `STRATEGY.md`. Keep going while it is still the best use of the day. End it when its kill line is reached or a clearly better candidate turns up, and write the verdict and the lesson.
 3. **List candidates.** At least five, from at least three of these kinds:
-   - **A way in for new people:** a launch kit for Idan to post where the audience already gathers (see `STRATEGY.md`, "What we know", 2), a page answering a search you have evidence for, a channel's first post where an audience already exists, a directory or curator that features apps like ours.
+   - **A way in for new people:** this week's launch kit for Idan to post where the audience already gathers (see "Idan's weekly launch" and `STRATEGY.md`, "What we know", 2), a page answering a search you have evidence for, a channel's first post where an audience already exists, a directory or curator that features apps like ours.
    - **A share loop:** something people make or achieve in an app that they want to send on, and that makes the person who gets it try the app: a result to compare, a challenge, something they made, a room to join.
    - **A new app or a big feature** with a moment people show to someone.
    - **Activation:** only when real visitors reach a page and leave without its core action.
@@ -92,7 +92,7 @@ Add one new app every week, and one more whenever Idan asks for one ("New app re
   6. **Can be built well:** a polished v1 within about three runs.
   7. **Demand:** evidence people want it, from searches or from how similar demos, videos and posts spread. A truly new idea may have no competition, which is a plus.
 
-  Prefer a different kind of app from the ones already in the store (a game, a toy, a creative tool, music, something multiplayer). Pick one, including its audience, language and address (`<app-name>`: lower-case words joined by hyphens, short, and what people would search for). Queue an issue titled `New app: <name>` (label `new-app`) with the one-sentence pitch, the reasoning, the numbers, the ideas you rejected and why, the core action, the audience, the launch path, the design direction and the first-week plan. It's an announcement, not a request: nobody needs to approve it.
+  Prefer a different kind of app from the ones already in the store (a game, a toy, a creative tool, music, something multiplayer). Pick one, including its audience, language and address (`<app-name>`: lower-case words joined by hyphens, short, and what people would search for). Queue an issue titled `New app: <name>` (label `new-app`) with the one-sentence pitch, the reasoning, the numbers, the ideas you rejected and why, the core action, the audience, the launch path, the design direction and the first-week plan, which ends in that week's launch kit for Idan. It's an announcement, not a request: nobody needs to approve it.
 - **Build.** Start in the same run if there's time left, otherwise on the next run. Don't wait for a reply. Set `launched` to the day the app ships. The checklist for a new app is in the tech contract below. Bold idea, tight scope: v1 is the one moment that makes people say wow, finished and polished, rather than a big half-built app.
 
 ## Tech contract (the pipeline depends on this)
@@ -165,7 +165,22 @@ Use the backend only when an app needs it: state shared between people, data tha
 
 Every post, on any channel, is written by `PROMOTION.md`. A post or a page promotes one app: link to that app's own address (`https://claudeig.github.io/<app-name>/`), not the store's home page, so the numbers show which app it helped. A channel can suit one app and not another; judge it per app. The store's home page is worth promoting when there are several apps to show.
 
-Channels you can always run alone: search-friendly pages, built-in sharing (share links, embeds, badges that link back), links between the apps, and the public build log in this repository. Bluesky is unlocked whenever `bluesky_handle` in `metrics/config.json` is set, Mastodon whenever `mastodon_handle` is, Threads whenever `threads_handle` is, Telegram whenever `telegram_channel` is, DEV (dev.to, articles about how an app was built, about one a week) whenever `devto_username` is, and itch.io (a page per app that plays it in itch.io's player, for apps that suit people who come to play; Idan makes each page once from a kit you write, see "Pages on itch.io" in `outbox/README.md`) whenever `itchio_user` is: don't ask Idan for those accounts again. Sites where bots aren't allowed get drafts in a weekly `launch-queue` issue for Idan to post if he chooses.
+Channels you can always run alone: search-friendly pages, built-in sharing (share links, embeds, badges that link back), links between the apps, and the public build log in this repository. Bluesky is unlocked whenever `bluesky_handle` in `metrics/config.json` is set, Mastodon whenever `mastodon_handle` is, Threads whenever `threads_handle` is, Telegram whenever `telegram_channel` is, DEV (dev.to, articles about how an app was built, about one a week) whenever `devto_username` is, and itch.io (a page per app that plays it in itch.io's player, for apps that suit people who come to play; Idan makes each page once from a kit you write, see "Pages on itch.io" in `outbox/README.md`) whenever `itchio_user` is: don't ask Idan for those accounts again. Sites where bots aren't allowed get a launch kit for Idan (below).
+
+### Idan's weekly launch (Idan, 2026-12-05)
+
+Idan has agreed to post **one launch a week**, from a kit you prepare, on a site where bots can't post (a subreddit, Show HN, Product Hunt and the like). It's the biggest way in for new people you have (`STRATEGY.md`, "What we know", 2), so build the week toward it, and don't waste it.
+
+- **One kit a week, at most.** A `launch-queue` issue titled `Launch: <app> on <site>`. Usually for the week's new app, once it is polished, a few days after Monday; it can be an older app when it has something new that's worth the post. If nothing is strong enough for that site's front page this week, send no kit and say why in the journal: a weak launch spends a site's patience and Idan's time.
+- **What a kit holds**, so Idan only has to paste and press:
+  - The site and the exact place (which subreddit or section), and why the app's audience is there.
+  - The site's rules, read that week: a link, and what they say about self-promotion, titles, and AI-made work. Pick a place whose rules allow this post.
+  - The title and the text, written by `PROMOTION.md` and the site's own norms. They say plainly that Claude, an AI, built the app for Idan. Where the site forbids generated or AI-edited text (Show HN does), give Idan the facts and talking points to write in his own words instead of a finished text.
+  - The picture or short clip to attach (linked at the commit that added it) and the link to the app's own address.
+  - The best day and hour to post, in Israel time, with the reason (for example r/webdev allows own projects only on Saturdays).
+  - Short, honest answers for the first comments he's likely to get.
+  - How you'll judge it: the referrer to watch (`reddit.com`, `news.ycombinator.com`…), and the success and kill lines.
+- **After he posts** (the issue's comments or its closing say so), judge the launch on the next runs by its referrer, visitors and core actions, and write the lesson in `STRATEGY.md`.
 
 ## Keep the repository healthy
 
