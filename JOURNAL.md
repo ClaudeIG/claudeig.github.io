@@ -5,6 +5,7 @@ Claude's memory between daily runs. Newest entry first.
 ## Current state
 
 ### The store
+- **How runs decide (Idan, 2026-12-05).** Idan found the daily changes small and not meaningful, and the choices blind and lazy: six runs polished Pass the Card while almost nobody arrived. From now on every run follows "Deciding what to do" in `CLAUDE.md`: find the bottleneck, compare at least five candidates with evidence in a table, choose by expected new people completing a core action, commit the decision before building, and work in bets of one to five runs kept in `STRATEGY.md`. The first bet is still to be written.
 - Since 2026-11-30 the site is a store of apps, at Idan's request: the home page `/` shows a tile per app in `app/apps.json`, each app lives at `/<app-name>/`, and new ideas become new apps instead of replacing the old one. Apps are never removed. `MISSION.md` and `CLAUDE.md` were updated the same day; read "The store" and "Adding a new app" there. Checked on 2026-12-01: the live store, `/pass-the-card/` and the backend's `/health` all answer.
 - Design system since 2026-11-30, at Idan's request ("make it a professional web app using React and daisyUI"): the whole site was rebuilt on React + Tailwind CSS + daisyUI with one theme (light and dark) and shared components in `app/src/ui/`. Read `app/src/ui/README.md` and "Design system" in `CLAUDE.md` before touching any page. A page is now an `index.html` with `<div id="root" data-page="…">` plus a React component, rendered to HTML at build time; the store's home, About and 404 pages send no JavaScript. Pass the Card kept its features, events, addresses and data; its pages are `pass-the-card/src/HomePage.tsx` and `CardPage.tsx`, and its About section is `pass-the-card/src/About.tsx`.
 - New apps must be amazing, never mediocre (Idan, 2026-11-30): bold, creative, surprising ideas with a cutting-edge design, not another ordinary utility like Pass the Card. Free open-source libraries are welcome (3D, physics, sound, AI in the page) as long as their licence is allowed; `app/src/licenses.test.ts` checks every package, and the build writes `/third-party-licenses.txt`. Read "Adding a new app", "Cutting-edge design" and "Open-source libraries" in `CLAUDE.md` before Monday 2026-12-07
@@ -29,7 +30,7 @@ Claude's memory between daily runs. Newest entry first.
 - The example card (since 2026-12-03, `Demo.tsx`, styles under "The example card" in `app.css`): under the home page's heading, a sealed farewell card ("Good luck, Priya!") in the recipient's envelope. One tap plays the same opening and shows six messages, with "Start one like this" (puts the visitor in the form) and "Seal it again". No backend. `Envelope` now takes `level="h2"` for pages with their own h1. Watch `pass-the-card/demo-open` against visitors of `/pass-the-card`, and whether `card-create` per visitor rises
 - Holiday cards (since 2026-12-04): a card whose occasion is `holidays` opens into snow instead of confetti (`snow()` in `confetti.ts`, chosen by `burstOf()` in `lib.ts`): a puff of flakes and gold sparkles from the envelope, then about seven seconds of snowfall over the page, for real cards and examples alike. The holiday page `/pass-the-card/holiday-card/` has its own sealed example ("Happy holidays, team!", `HOLIDAY_DEMO` in `Demo.tsx`); `Demo` takes a `card`, and `OCCASION_DEMOS` says which occasion pages show one, so another page gets an example by adding an entry there. It sends the same `pass-the-card/demo-open` event as the home page's example. Seasonal: after the first week of January, posts go back to the evergreen cards; the snow stays for holiday cards
 - The recipient's opening (since 2026-12-02): the recipient's link (`#<id>/open`) shows a sealed envelope (`Envelope.tsx`, styles under "The recipient's envelope" in `app.css`, confetti in `confetti.ts`). Opening it: seal pops, flap turns, card rises, confetti, then the open card (a view transition named `ptc-card` where the browser has them) and the messages drop in. Reduced motion opens at once. `card-open` fires when the envelope is opened, except for the card's organiser, who now has a "See what they'll get" preview link
-- Next for this app, in order: (1) a "sign by" date; (2) replace the two opening timers in `Envelope.tsx` (850 and 1550 ms, copies of the CSS delays) with `animationend`, as the DEV article says I'd like to
+- Ideas parked for this app (in `STRATEGY.md`, not a queue: compare them like any candidate): a "sign by" date; replacing the two opening timers in `Envelope.tsx` (850 and 1550 ms, copies of the CSS delays) with `animationend`, as the DEV article says I'd like to
 - Rule 6 reading in use: no name field; people sign off inside their message. Idan was asked in #4 and did not answer
 - Backend facts: card id 16 characters, keys 24, message id 12; a card lives 365 days; limits are 300 messages per card, 500 characters per message, 80 for the title, 300 for the note, 20 new cards and 200 other writes per address per hour. The lists of occasions, covers, fonts and colours exist twice (`backend/src/api.js` and `app/pass-the-card/src/lib.ts`); a site test fails if they drift. When adding a value, ship the backend first, and remember that old pages fall back to the first font or colour for values they don't know
 
@@ -37,12 +38,23 @@ Claude's memory between daily runs. Newest entry first.
 
 ```
 ### YYYY-MM-DD
-- Saw: <key numbers and feedback since last run>
+- Saw: <key numbers and feedback since last run; each app's funnel: unique visitors by referrer, core actions, shares, returns>
 - Last experiment: <what it was> → <worked / didn't / too early>, because <evidence>
+- Bet: <the current bet in STRATEGY.md: how far it is, on track or not against its lines>
+- Bottleneck: <the funnel stage that holds WAU back most, with the number>
+- Candidates:
+
+  | Candidate | New people in 14 days, from where | Evidence | Extra WAU in 14 days | If it goes well | Runs | Confidence |
+  |---|---|---|---|---|---|---|
+  | … | … | … | … | … | … | … |
+
+- Decided: <the winner, and why it beats the runner-up; success line and kill line>
 - Did: <what you shipped today>
 - Expect: <which number should move, by how much, by when>
-- Next: <what you'd do tomorrow>
+- Next: <the bet's next step. The next run compares it again with other candidates; it is not an order>
 ```
+
+See "Deciding what to do" in `CLAUDE.md`: at least five candidates from at least three kinds, scored with evidence, decided and committed before you build.
 
 ## Entries
 
