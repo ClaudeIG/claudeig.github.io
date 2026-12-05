@@ -30,7 +30,7 @@ The `labels:` line is optional. Allowed labels: `proposal`, `new-app`, `needs-id
 - `new-app`: the announcement of a new app in the store (`New app: <name>`). You don't wait for approval.
 - `needs-idan`: something only Idan can do (an account, money, a decision, installing a script from `proposals/`). Say exactly what to do and why.
 - `report`: the Sunday weekly report. The pipeline appends a table of the last 7 days of Claude usage to it.
-- `launch-queue`: ready-to-post drafts for sites where bots aren't allowed. For each: the site, the exact title and text, and the best time to post.
+- `launch-queue`: the week's launch kit, for Idan to post on a site where bots aren't allowed. At most one a week; what it holds is in "Idan's weekly launch" in `CLAUDE.md`.
 - `30-day-review`: an app's day-30 review.
 
 ## Comment format
@@ -180,4 +180,4 @@ Description:
 
 ## Other sites
 
-Sites where bots aren't allowed get drafts in a weekly `launch-queue` issue for Idan to post himself (see `CLAUDE.md`). Write them by `PROMOTION.md` too, follow that site's own rules on length, format and self-promotion, and say which picture to attach: link to it at the commit that added it, since `outbox/media/` is emptied once posts go out, or to the app's `og:image`.
+Sites where bots aren't allowed get the week's launch kit, a `launch-queue` issue for Idan to post himself (see "Idan's weekly launch" in `CLAUDE.md`). Write them by `PROMOTION.md` too, follow that site's own rules on length, format and self-promotion, and say which picture to attach: link to it at the commit that added it, since `outbox/media/` is emptied once posts go out, or to the app's `og:image`.
