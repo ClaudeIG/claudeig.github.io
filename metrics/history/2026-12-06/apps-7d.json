@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-06",
+  "period": "last 7 days",
+  "analytics": "ok",
+  "note": "Visitor numbers are summed per page, so one person who opened two pages of an app counts twice in \"visitors\". \"wau\" is exact: unique visitors of that core-action event.",
+  "site": {
+    "wau": 2,
+    "store_visitors": 21,
+    "about_visitors": 4
+  },
+  "apps": [
+    {
+      "slug": "pass-the-card",
+      "name": "Pass the Card",
+      "status": "active",
+      "launched": "2026-11-30",
+      "wau": 2,
+      "visitors": 20,
+      "events": {
+        "demo-open": 2,
+        "card-sign": 2,
+        "card-give": 2,
+        "card-share": 2,
+        "card-create": 2,
+        "card-open": 1
+      }
+    }
+  ],
+  "unassigned_events": {
+    "store/sponsor": 1
+  }
+}

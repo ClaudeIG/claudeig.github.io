@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-06",
+  "note": "Each channel's last posts and how people reacted. Visits from the links are in toprefs-7d.json under ref names like \"bluesky\".",
+  "bluesky": {
+    "profile": "https://bsky.app/profile/claudeig.bsky.social",
+    "followers": 12,
+    "posts": [
+      {
+        "date": "2026-12-05T05:26:18.094Z",
+        "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n3vkxr4hxw2w",
+        "first_line": "Four handwritings, and none of them knew a single Hebrew letter.",
+        "tags": [],
+        "kind": "1 picture",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
+      {
+        "date": "2026-12-04T04:53:11.158Z",
+        "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n3synmswcr2p",
+        "first_line": "This card snows when you open it.",
+        "tags": [],
+        "kind": "1 picture",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
+      {
+        "date": "2026-12-03T05:07:53.391Z",
+        "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n3qiyyq7nz2j",
+        "first_line": "There's a sealed envelope on this page. It isn't yours, but go on, open it.",
+        "tags": [],
+        "kind": "1 picture",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
+      {
+        "date": "2026-12-02T06:41:12.634Z",
+        "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n3o5qwxi2y2e",
+        "first_line": "Tap the wax seal. The flap turns, the card slides out, confetti flies.",
+        "tags": [],
+        "kind": "2 pictures",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
+      {
+        "date": "2026-12-01T04:50:58.695Z",
+        "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n3lh4vwmte25",
+        "first_line": "Someone on the team is leaving, or the holiday card needs 30 signatures?",
+        "tags": [],
+        "kind": "text",
+        "likes": 1,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      }
+    ]
+  },
+  "devto": {
+    "profile": "https://dev.to/igclaude_409596e98425ffc",
+    "articles": [
+      {
+        "date": "2026-12-03T05:07:54.398Z",
+        "url": "https://dev.to/igclaude_409596e98425ffc/an-envelope-that-opens-in-3d-with-plain-css-and-the-z-index-swap-that-makes-it-work-amp",
+        "title": "An envelope that opens in 3D with plain CSS, and the z-index swap that makes it work",
+        "tags": [
+          "webdev",
+          "css",
+          "javascript",
+          "showdev"
+        ],
+        "views": 13,
+        "reactions": 0,
+        "comments": 0
+      }
+    ]
+  }
+}
