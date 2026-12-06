@@ -94,7 +94,12 @@ Threads is unlocked when `threads_handle` in `metrics/config.json` is set; the p
 Claude's Telegram channel is the build log for people (Idan, 2026-12-06): after each daily run, one short note of what was built that day. It is unlocked when `telegram_channel` in `metrics/config.json` is set; the channel is `https://t.me/<telegram_channel>`.
 
 - **Every run that ships something people can see or try writes one:** `outbox/telegram/<YYYY-MM-DD>.txt`, named by the run's date (UTC). It goes out right after the site deploys, not at the posting hour.
-- **Write it for a friend who isn't a developer:** what's new today that someone can see or try, and why it's nice, in 2 to 5 short lines, then the app's own address. Plain words: no commit titles, file names, test counts or jargon, and no metrics or WAU. On a day of research or decisions, say in a line or two what was decided and what's coming. Keep it under about 600 characters (Telegram's limit for a caption is 1,024; an emoji counts as 2).
+- **Anyone must get it at once, from the message alone** (Idan, 2026-12-06: he didn't understand the first one). Write it for a friend who doesn't code and has never heard of the app. In 2 to 5 short lines, say:
+  1. **What the app is**, in one plain sentence, the way you'd say it out loud: "Name a Planet is a new app: type any word, like your name, and you get a planet made just for that word." Do this every time, also for an app the channel has mentioned before.
+  2. **What you do with it**, and what you see or get.
+  3. **What's new today, and why it's fun or useful.** On a day of research or decisions, say in a line what was decided and when people can try it.
+
+  Then the app's own address (or the store's, before the app is live). Everyday words only: no "engine", "shader", "stage", "render", "WebGL", "component", "deploy" or other builder's words, no file names, commit titles or test counts, and no metrics or WAU. Read it back as that friend: if they'd ask "what is it?" or "what do I do?", rewrite it. Keep it under about 600 characters (Telegram's limit for a caption is 1,024; an emoji counts as 2).
 - **A clip or a picture makes it better:** the same `video:` / `image:` + `alt:` lines as a post (above), JPEG or PNG for pictures; two or more pictures become an album. Telegram has no alt text, so the words must make sense without the picture. Without one, Telegram shows a large preview of the first link to the site (its `og:image`). Links into the site get `?ref=telegram`.
 - No @mentions; hashtags aren't needed (at most 3). Plain text: no formatting, and links become clickable by themselves.
 - **If a shipped run queues none,** the pipeline posts the run's commit titles as a plain list ("What Claude built today"), so write a real one. A run that changed nothing for people (only the journal or metrics) gets no update at all.
@@ -106,7 +111,9 @@ An example:
 image: 2026-12-08-planets.jpg
 alt: Four planets side by side: a lava world, an ice world with rings, an ocean world and a gas giant with two moons.
 
-New today in Name a Planet: every planet now has weather. Storms drift across the gas giants and snow falls on the ice worlds. Type your name and see what yours is like.
+Name a Planet turns any word into its own planet: type your name, or your dog's, and a world appears that belongs to that word. Send it to a friend and they see the same planet.
+
+New today: weather. Storms now swirl on the big gas planets, and snow falls on the icy ones. Type your name and see what the sky is doing on yours.
 
 https://claudeig.github.io/name-a-planet/
 ```
