@@ -1,0 +1,83 @@
+/* Name a Planet's own art: the sky and what sits on it. The sky is dark in
+   light mode too (it is space), so its colours are fixed here. Everything
+   around the stage (the field, the buttons, the facts) comes from the design
+   system in src/ui/theme.css. Plain CSS, no Tailwind. */
+
+.nap-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-box);
+  background: #05070d;
+  color: #f4f6fb;
+  /* Tall on a phone, wide on a desk, and short enough that the field under it shows on the first screen. */
+  height: min(62svh, 44rem);
+  min-height: 22rem;
+}
+
+.nap-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  /* A finger on the planet turns it; the page scrolls from anywhere else. */
+  touch-action: none;
+}
+.nap-canvas:active {
+  cursor: grabbing;
+}
+.nap-canvas:focus-visible {
+  outline: 3px solid #7fe3c8;
+  outline-offset: -6px;
+}
+
+.nap-still {
+  display: grid;
+  height: 100%;
+  align-content: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  text-align: center;
+}
+.nap-still img {
+  width: 100%;
+  height: auto;
+  border-radius: calc(var(--radius-box) * 0.6);
+}
+
+/* The planet's name, over the bottom of the sky. Clicks pass through to the planet. */
+.nap-name {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 3.5rem 1.25rem 1.25rem;
+  text-align: center;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(5, 7, 13, 0.82), rgba(5, 7, 13, 0));
+}
+.nap-kind {
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  color: #c9d2e3;
+}
+.nap-word {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 9vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
+}
+.nap-rare {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.nap-rare li {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid rgba(255, 214, 120, 0.55);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: #ffe2a3;
+  background: rgba(40, 30, 8, 0.55);
+}

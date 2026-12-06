@@ -213,6 +213,7 @@ vec3 stars(vec3 rd) {
 
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+  uv.y -= 0.055; // a little above the middle: the name sits under the planet
   vec3 ro = uView * vec3(0.0, 0.0, uDist);
   vec3 rd = uView * normalize(vec3(uv, -2.2));
 

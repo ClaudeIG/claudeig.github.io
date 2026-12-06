@@ -329,6 +329,14 @@ export function planetOf(input: string): Planet {
   };
 }
 
+/** One line about a planet, for a label or a message: "an ice world with rings and 2 moons". */
+export function summaryOf(planet: Planet): string {
+  const kind = planet.kindName.toLowerCase();
+  const article = /^[aeiou]/.test(kind) ? 'an' : 'a';
+  const moons = planet.moons.length === 0 ? 'no moons' : planet.moons.length === 1 ? '1 moon' : `${planet.moons.length} moons`;
+  return `${article} ${kind} with ${planet.rings ? 'rings and ' : ''}${moons}`;
+}
+
 // The link: the word sits after the "#", which browsers never send to a
 // server, so no word reaches the site's host or its analytics.
 export function wordToHash(word: string): string {

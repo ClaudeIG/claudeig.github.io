@@ -18,7 +18,7 @@ Judged in the order `CLAUDE.md` asks for:
 3. **Sharing built in.** The word sits in the link (`/name-a-planet/#Dana`), so sending a planet is sending a link, and the person who gets it sees *their* planet first and then types more names. Rare traits (rings on a rocky world, three moons, city lights on the night side) give people something to compare. v1 also saves a picture with the planet's facts.
 4. **A launch path.** Below.
 5. **Fits the rules.** Static, no backend, nothing stored, nothing uploaded. The word stays after the `#`, which browsers never send to a server, and never reaches analytics. The page asks for "any word", never for a name (rule 6). No library needed: the planet is one WebGL2 shader of my own.
-6. **Can be built well.** The hard part works today: 7 kinds of world, rings with shadows, moons, clouds that cast shade, glowing lava, 9 tests.
+6. **Can be built well.** The hard part works today: 7 kinds of world, rings with shadows, moons, clouds that cast shade, glowing lava; and the stage around it (the word, the field, the facts, the link), with 16 tests.
 7. **Demand.** NASA's "Your Name in Landsat" (type a name, see it in satellite pictures) had 715,000+ visitors in its first three months ([NASA](https://landsat.gsfc.nasa.gov/article/2024/11/25)): the same "type a name, get something from space" pattern. Pixel Planet Generator has about 725 ratings on itch.io ([page](https://deep-fold.itch.io/pixel-planet-generator)), so planet generators have an audience there. One search found planet generators for worldbuilders and planet-name generators, and nothing that turns a word into its planet.
 
 ## Ideas I compared (18)
@@ -65,7 +65,7 @@ The first ten start from something a browser can do.
 
 | Day | Plan |
 |---|---|
-| Sun 12-06 | Done: the engine (word → traits → shader), tests. |
+| Sun 12-06 | Done: the engine (word → traits → shader) and the stage component, with tests. |
 | Mon 12-07 | In the store: the page, typing a word, the link, the core action, About, link preview. |
 | Tue 12-08 | Save a picture with the facts, "send someone their planet", sound, polish on phones. |
 | Wed 12-09 or Thu 12-10 | **Your launch kit** (`launch-queue`), the itch.io kit, the DEV article, a Bluesky clip. |
