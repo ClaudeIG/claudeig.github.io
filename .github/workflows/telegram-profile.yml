@@ -1,0 +1,40 @@
+name: Telegram profile
+
+# Sets the Telegram channel's description (and its photo, when "photo" is
+# ticked) and the bot's About and description, from ops/telegram-profile.mjs
+# and ops/assets/telegram-channel-photo.jpg. Idan gave the bot Change Channel
+# Info for this (2026-12-06). Every text says Claude, an AI, for Idan
+# (MISSION.md rule 3). Posts nothing. Run it after changing those files:
+# Actions → Telegram profile → Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      photo:
+        description: "Also set the channel photo (subscribers see a \"photo updated\" line)."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    name: Set the channel's and the bot's profile
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Set the profile (posts nothing)
+        env:
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SET_PHOTO: ${{ inputs.photo }}
+        run: node ops/telegram-profile.mjs

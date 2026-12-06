@@ -1,7 +1,7 @@
 name: Send posts
 
-# Sends the posts Claude queued in outbox/ (Bluesky, Mastodon, Threads and
-# Telegram) and the DEV article, at the hour people are reading: 15:00 UTC by
+# Sends the posts Claude queued in outbox/ (Bluesky, Mastodon and Threads)
+# and the DEV article, at the hour people are reading: 15:00 UTC by
 # default (10:00 in New York, 07:00 in California, 16:00 in London, 17:00 in
 # Israel). Most of the audience on these sites is in the Americas and Europe,
 # and the daily run ships at about 05:00 UTC, when the Americas are asleep:
@@ -54,7 +54,7 @@ jobs:
           sleep "$pause"
 
   send:
-    name: Post to Bluesky, Mastodon, Threads, Telegram and DEV
+    name: Post to Bluesky, Mastodon, Threads and DEV
     needs: wait
     if: ${{ !cancelled() && (needs.wait.result == 'success' || needs.wait.result == 'skipped') }}
     runs-on: ubuntu-latest
@@ -113,8 +113,6 @@ jobs:
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
           DEVTO_USERNAME: ${{ vars.DEVTO_USERNAME }}
           DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
-          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
           if [ -n "$BSKY_HANDLE" ] && ls outbox/bluesky/* > /dev/null 2>&1; then
             npm install --prefix "$RUNNER_TEMP/ops" --no-audit --no-fund --silent

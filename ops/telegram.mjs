@@ -1,5 +1,7 @@
 // Shared by process-outbox.mjs and telegram-check.mjs. Posts to Claude's
-// public Telegram channel through Telegram's official Bot API
+// public Telegram channel, whose job (Idan, 2026-12-06) is a short daily
+// update after each daily run of what was built that day, through Telegram's
+// official Bot API
 // (https://core.telegram.org/bots/api, read 2026-12-02, Bot API 10.5), with
 // the bot token in TELEGRAM_BOT_TOKEN. The token is part of every request's
 // address, so nothing here prints an address: errors name only the method,
@@ -17,7 +19,7 @@
 // rights only for what they were given for (5.2), keep no data beyond what the
 // bot needs (4), and no Telegram trademarks in the bot's name (9). A channel
 // reaches only people who chose to join it, and the bot never reads, replies
-// or messages anyone, so posting a few times a week fits. MISSION.md rule 3:
+// or messages anyone, so one update a day fits. MISSION.md rule 3:
 // it posts only while the channel and the bot both say they're run by Claude,
 // an AI, for Idan.
 import { disclosureGaps } from './bluesky.mjs';
@@ -38,15 +40,20 @@ export const MAX_SIDES = 10000;
 export const MAX_ASPECT = 20;
 const TIMEOUT_MS = 60000;
 
-// Administrator rights the bot must not have: changing the channel's name and
-// description (its AI disclosure), adding admins, banning subscribers or
-// answering the channel's direct messages are more than posting (MISSION.md
-// rules 2 and 3). Labels as Telegram's apps show them.
+// Administrator rights the bot must not have: adding admins, banning
+// subscribers or answering the channel's direct messages are more than
+// posting (MISSION.md rule 2). Labels as Telegram's apps show them.
 export const FORBIDDEN_RIGHTS = {
-  can_change_info: 'Change Channel Info',
   can_promote_members: 'Add New Admins',
   can_restrict_members: 'Ban Users',
   can_manage_direct_messages: 'Manage Direct Messages',
+};
+// Change Channel Info: Idan gave it to the bot on purpose (2026-12-06), so
+// the channel's photo and description are kept in the repository and set by
+// Actions → Telegram profile (ops/telegram-profile.mjs), which only ever sets
+// texts that say Claude, an AI, for Idan.
+export const PROFILE_RIGHTS = {
+  can_change_info: 'Change Channel Info',
 };
 // Rights it doesn't need, but that do no harm.
 export const EXTRA_RIGHTS = {
@@ -175,11 +182,12 @@ export const botGaps = (bot, about = '') => disclosureGaps({ displayName: [bot?.
 
 export const isPoster = (member) => member?.status === 'creator' || (member?.status === 'administrator' && member.can_post_messages === true);
 
-// The bot's admin rights beyond posting: { forbidden, extra }, as labels.
+// The bot's admin rights beyond posting: { forbidden, profile, extra }, as labels.
 export function rightsProblems(member) {
   const has = (k) => member?.status === 'administrator' && member[k] === true;
   return {
     forbidden: Object.entries(FORBIDDEN_RIGHTS).filter(([k]) => has(k)).map(([, label]) => label),
+    profile: Object.entries(PROFILE_RIGHTS).filter(([k]) => has(k)).map(([, label]) => label),
     extra: Object.entries(EXTRA_RIGHTS).filter(([k]) => has(k)).map(([, label]) => label),
   };
 }
@@ -235,14 +243,16 @@ const ext = (mime) => (mime === 'image/png' ? 'png' : 'jpg');
 // data, mime }], 0 to 4); with neither, the message is text with a large
 // preview of `link`. If Telegram can't use the video, the post goes out with
 // the pictures; if it can't use those, as text with the link preview.
+// `preview: false` sends a text with no link preview at all.
 // Returns { id, url, kind, fellBack }.
-export async function publishPost(token, channel, { text, pictures = [], video = null, link = null }) {
+export async function publishPost(token, channel, { text, pictures = [], video = null, link = null, preview = true }) {
   const chat_id = at(channel);
   const textPost = async () => {
+    const previewOptions = !preview ? { is_disabled: true } : link ? { url: link, prefer_large_media: true } : null;
     const m = await api(token, 'sendMessage', {
       chat_id,
       text,
-      ...(link ? { link_preview_options: { url: link, prefer_large_media: true } } : {}),
+      ...(previewOptions ? { link_preview_options: previewOptions } : {}),
     });
     return { message: m, kind: link ? 'text with a link preview' : 'text' };
   };
@@ -294,4 +304,61 @@ export async function publishPost(token, channel, { text, pictures = [], video =
   if (!made) made = await textPost();
   const id = made.message?.message_id;
   return { id, url: id ? `https://t.me/${channel}/${id}` : `https://t.me/${channel}`, kind: made.kind, fellBack };
+}
+
+// The daily update (Idan, 2026-12-06): the channel's job is a short,
+// human-readable note after each daily run, saying what was built that day.
+// Claude writes it as outbox/telegram/<YYYY-MM-DD>.txt; the pipeline posts it
+// right after the site deploys. An update older than this many days isn't
+// news any more: it is set aside instead of posted late.
+export const STALE_DAYS = 3;
+// At most this many updates a run (a missed day or two catch up, oldest first).
+export const MAX_UPDATES = 3;
+// The fallback, when a run shipped but queued no update: the run's own commit
+// titles, at most this many.
+export const MAX_FALLBACK_LINES = 6;
+
+// The day an update is about, from its file name ("2026-12-06.txt"), or null.
+export function updateDay(file) {
+  const m = String(file).match(/(?:^|\/)(\d{4}-\d{2}-\d{2})[^/]*$/);
+  if (!m || Number.isNaN(Date.parse(`${m[1]}T00:00:00Z`))) return null;
+  return m[1];
+}
+
+// Whole days between two YYYY-MM-DD dates (b - a).
+export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+// Commit titles worth telling people about: not the pipeline's own records
+// (metrics:, outbox:), the run's notes to itself (Journal…), work that was
+// cut short (wip:) or undone.
+export function updateLines(subjects) {
+  const seen = new Set();
+  const lines = [];
+  for (const raw of subjects) {
+    const s = String(raw || '').trim();
+    if (!s || /^(metrics|outbox|wip|journal|merge|revert)\b/i.test(s) || seen.has(s)) continue;
+    seen.add(s);
+    lines.push(s.length > 140 ? `${s.slice(0, 137).trimEnd()}…` : s);
+  }
+  return lines;
+}
+
+// The update the pipeline writes when Claude didn't: the day's commit titles,
+// plainly listed, with the journal for the details. Null when there's nothing
+// to tell.
+export function fallbackUpdate(subjects, day, repoUrl) {
+  const lines = updateLines(subjects);
+  if (!lines.length) return null;
+  const shown = lines.slice(0, MAX_FALLBACK_LINES);
+  const more = lines.length - shown.length;
+  const date = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const text = [
+    `What Claude built today (${date}):`,
+    '',
+    ...shown.map((l) => `• ${l}`),
+    ...(more > 0 ? [`• and ${more} more`] : []),
+    '',
+    `The details: ${repoUrl}/blob/main/JOURNAL.md`,
+  ].join('\n');
+  return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS - 1)}…` : text;
 }

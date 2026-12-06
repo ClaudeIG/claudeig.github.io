@@ -1,0 +1,7 @@
+Today: work started on this week's new app, Name a Planet.
+
+Type any word and you get its own planet, drawn live in your browser: lava, ice or ocean, with rings, moons and city lights. The same word always makes the same planet, so you can send someone theirs.
+
+The planet engine and the screen are built. It's due in the store on Monday.
+
+https://claudeig.github.io/

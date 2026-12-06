@@ -1,0 +1,95 @@
+name: Telegram update
+
+# Posts the daily update to Claude's Telegram channel (Idan, 2026-12-06): a
+# short note for people, after each daily run, of what was built that day.
+# The Daily cycle calls this right after it deploys, with the run's commits
+# (from..to). It posts the update Claude queued in outbox/telegram/, or, when
+# the run queued none, one made from the run's commit titles (at most one a
+# day). Nothing goes out unless the channel and the bot both say they're run
+# by Claude, an AI, for Idan (MISSION.md rule 3): Actions → Telegram check says
+# what's missing.
+#
+# "Run workflow" posts what is queued now, without the commit-title fallback.
+on:
+  workflow_call:
+    inputs:
+      from:
+        description: "main before the run"
+        type: string
+        required: true
+      to:
+        description: "the run's last commit"
+        type: string
+        required: true
+    secrets:
+      CLAUDE_GH_TOKEN:
+        required: true
+      TELEGRAM_BOT_TOKEN:
+        required: false
+  workflow_dispatch:
+
+# One at a time, so an update can't go out twice.
+concurrency:
+  group: telegram-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    name: Post the daily update to Telegram
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.CLAUDE_GH_TOKEN }}
+
+      # Claude's runs can't change ops/ (ops/guard.sh refuses them), so main's
+      # copy is trusted.
+      - name: Keep trusted copies of the pipeline scripts
+        run: cp -r ops "$RUNNER_TEMP/ops"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Identify the Claude GitHub account (for commit authorship)
+        env:
+          GH_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
+        run: |
+          if [ -n "$GH_TOKEN" ] && out=$(gh api user --jq '"\(.login) \(.id)"' 2>/dev/null); then
+            login="${out% *}"; id="${out#* }"
+          else
+            login="github-actions[bot]"; id="41898282"
+          fi
+          git config user.name "$login"
+          git config user.email "${id}+${login}@users.noreply.github.com"
+
+      - name: Post the update
+        env:
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          UPDATE_FROM: ${{ inputs.from }}
+          UPDATE_TO: ${{ inputs.to }}
+        run: node "$RUNNER_TEMP/ops/process-outbox.mjs" telegram
+
+      - name: Save what was sent
+        run: |
+          git add -A outbox
+          if git diff --cached --quiet; then
+            echo "Nothing was sent."
+            exit 0
+          fi
+          git commit -q -m "outbox: Telegram update $(date -u +%F)"
+          for attempt in 1 2 3 4; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            echo "Push failed (attempt $attempt); trying again."
+            sleep $((attempt * 10))
+          done
+          echo "::error::Could not save which update was sent. It is out: don't send it again by hand."
+          exit 1
