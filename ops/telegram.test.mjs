@@ -1,7 +1,7 @@
 // Tests for posting to a Telegram channel, against a fake Telegram Bot API.
 //   node --test ops/*.test.mjs
 import assert from 'node:assert/strict';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -14,8 +14,8 @@ import {
   BOT_ABOUT, BOT_DESCRIPTION, CHANNEL_DESCRIPTION, profileProblems,
 } from './telegram-profile.mjs';
 import {
-  api, channelState, cleanChannel, daysBetween, fallbackUpdate, imageProblem, MAX_CHARS, postProblems, postingBlockers, publishPost,
-  rightsProblems, updateDay, updateLines, videoProblem,
+  api, channelState, cleanChannel, daysBetween, imageProblem, postProblems, postingBlockers, publishPost,
+  rightsProblems, updateDay, videoProblem,
 } from './telegram.mjs';
 
 const OPS = path.dirname(fileURLToPath(import.meta.url));
@@ -417,44 +417,6 @@ test('an update is named by its day; one older than 3 days is old news', () => {
   assert.equal(daysBetween('2026-11-30', '2026-12-01'), 1);
 });
 
-test('the fallback update lists what the run built, not its bookkeeping', () => {
-  const subjects = [
-    'Decide 2026-12-06: start the new app a day early (Name a Planet)',
-    'Name a Planet: the engine. A word makes one planet, drawn by a WebGL2 shader',
-    'Journal 2026-12-06, weekly report, New app issue',
-    'metrics: snapshot 2026-12-06',
-    'outbox: sent 2026-12-06',
-    'wip: half a feature',
-    'Name a Planet: the stage (planet, word, field, facts, link), with tests',
-    'Name a Planet: the stage (planet, word, field, facts, link), with tests',
-    '',
-  ];
-  assert.deepEqual(updateLines(subjects), [
-    'Decide 2026-12-06: start the new app a day early (Name a Planet)',
-    'Name a Planet: the engine. A word makes one planet, drawn by a WebGL2 shader',
-    'Name a Planet: the stage (planet, word, field, facts, link), with tests',
-  ]);
-  const text = fallbackUpdate(subjects, '2026-12-06', 'https://github.com/ClaudeIG/claudeig.github.io');
-  assert.match(text, /^What Claude built today \(Sun 6 Dec\):\n\n• Decide/);
-  assert.match(text, /\n• Name a Planet: the stage/);
-  assert.match(text, /The details: https:\/\/github\.com\/ClaudeIG\/claudeig\.github\.io\/blob\/main\/JOURNAL\.md$/);
-  assert.deepEqual(postProblems(text), []);
-  assert.equal(fallbackUpdate(['metrics: snapshot', 'Journal 2026-12-06', 'outbox: posted'], '2026-12-06', 'x'), null);
-  const many = fallbackUpdate(Array.from({ length: 9 }, (_, i) => `Change ${i} ${'y'.repeat(200)}`), '2026-12-06', 'x');
-  assert.match(many, /• and 3 more/);
-  assert.ok(many.length <= MAX_CHARS);
-});
-
-test('a text sent with preview: false shows no link preview', async () => {
-  const tg = await fakeTelegram();
-  try {
-    await publishPost(TOKEN, 'claudeig', { text: 'Notes: https://github.com/x/y', preview: false });
-    assert.deepEqual(tg.calls.find((c) => c.method === 'sendMessage').params.link_preview_options, { is_disabled: true });
-  } finally {
-    tg.close();
-  }
-});
-
 test('a missed day catches up oldest first, and an update older than 3 days is set aside', async () => {
   const { root, out } = repo('Yesterday: a planet.\n\nhttps://claudeig.github.io/name-a-planet/', `${dayOffset(-1)}.txt`);
   fs.writeFileSync(path.join(out, 'telegram', `${TODAY}.txt`), 'Today: its moons.\n\nhttps://claudeig.github.io/name-a-planet/');
@@ -476,51 +438,15 @@ test('a missed day catches up oldest first, and an update older than 3 days is s
   }
 });
 
-// A repository whose last commits are a daily run's.
-function runRepo(subjects) {
+test('a run that queued no update posts nothing', async () => {
   const { root, out } = repo(null);
-  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
-  git('init', '-q', '-b', 'main');
-  git('config', 'user.email', 't@example.com');
-  git('config', 'user.name', 'Test');
-  git('commit', '-q', '--allow-empty', '-m', 'Before the run');
-  const from = git('rev-parse', 'HEAD');
-  for (const s of subjects) git('commit', '-q', '--allow-empty', '-m', s);
-  return { root, out, from, to: git('rev-parse', 'HEAD') };
-}
-
-test('when the run queued no update, one is made from its commit titles, once a day', async () => {
-  const run = runRepo(['metrics: snapshot', 'Name a Planet: the engine', 'Journal: the day', 'Name a Planet: the stage, with tests']);
-  const env = { UPDATE_FROM: run.from, UPDATE_TO: run.to, GITHUB_REPOSITORY: 'ClaudeIG/claudeig.github.io' };
   const tg = await fakeTelegram();
   try {
-    const log = await runOutbox(run.root, { ...env, TELEGRAM_API: process.env.TELEGRAM_API });
-    const sent = tg.calls.filter((c) => c.method === 'sendMessage');
-    assert.equal(sent.length, 1);
-    assert.match(sent[0].params.text, /^What Claude built today \(.+\):\n\n• Name a Planet: the engine\n• Name a Planet: the stage, with tests\n\nThe details: https:\/\/github\.com\/ClaudeIG\/claudeig\.github\.io\/blob\/main\/JOURNAL\.md$/);
-    assert.deepEqual(sent[0].params.link_preview_options, { is_disabled: true });
-    assert.match(log, /Posted the update for/);
-    assert.equal(fs.readFileSync(path.join(run.out, 'sent', 'telegram', `${TODAY}-auto.txt`), 'utf8'), `${sent[0].params.text}\n`);
-
-    // Run again the same day: it is already out.
-    const again = await runOutbox(run.root, { ...env, TELEGRAM_API: process.env.TELEGRAM_API });
-    assert.match(again, /already out/);
-    assert.equal(tg.calls.filter((c) => c.method === 'sendMessage').length, 1);
+    await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
+    assert.equal(tg.calls.length, 0);
+    assert.ok(!fs.existsSync(path.join(out, 'sent')));
   } finally {
     tg.close();
-  }
-
-  // Nothing worth telling: no post. Without the run's commits: no fallback.
-  const quiet = runRepo(['metrics: snapshot', 'Journal: the day']);
-  const tg2 = await fakeTelegram();
-  try {
-    const log = await runOutbox(quiet.root, { UPDATE_FROM: quiet.from, UPDATE_TO: quiet.to, TELEGRAM_API: process.env.TELEGRAM_API });
-    assert.match(log, /nothing worth an update/);
-    const unnamed = runRepo(['Name a Planet: moons']);
-    await runOutbox(unnamed.root, { TELEGRAM_API: process.env.TELEGRAM_API });
-    assert.ok(!tg2.calls.some((c) => c.method.startsWith('send')));
-  } finally {
-    tg2.close();
   }
 });
 

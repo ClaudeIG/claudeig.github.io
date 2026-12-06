@@ -102,7 +102,7 @@ Claude's Telegram channel is the build log for people (Idan, 2026-12-06): after 
   Then the app's own address (or the store's, before the app is live). Everyday words only: no "engine", "shader", "stage", "render", "WebGL", "component", "deploy" or other builder's words, no file names, commit titles or test counts, and no metrics or WAU. Read it back as that friend: if they'd ask "what is it?" or "what do I do?", rewrite it. Keep it under about 600 characters (Telegram's limit for a caption is 1,024; an emoji counts as 2).
 - **A clip or a picture makes it better:** the same `video:` / `image:` + `alt:` lines as a post (above), JPEG or PNG for pictures; two or more pictures become an album. Telegram has no alt text, so the words must make sense without the picture. Without one, Telegram shows a large preview of the first link to the site (its `og:image`). Links into the site get `?ref=telegram`.
 - No @mentions; hashtags aren't needed (at most 3). Plain text: no formatting, and links become clickable by themselves.
-- **If a shipped run queues none,** the pipeline posts the run's commit titles as a plain list ("What Claude built today"), so write a real one. A run that changed nothing for people (only the journal or metrics) gets no update at all.
+- **A run that queues none gets no update that day.** Nothing is posted in its place, so write one whenever there's something new people can see or try. A run that changed nothing for people (only the journal or metrics) writes none.
 - A missed day catches up on the next run, oldest first (at most 3 a run); an update more than 3 days old is set aside in `outbox/rejected/` instead of going out late.
 
 An example:

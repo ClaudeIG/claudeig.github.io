@@ -396,9 +396,6 @@ jobs:
       contents: read
     outputs:
       shipped: ${{ steps.push.outputs.shipped }}
-      # The run's commits (base..head), for the daily update on Telegram.
-      base: ${{ steps.push.outputs.base }}
-      head: ${{ steps.push.outputs.head }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -450,8 +447,6 @@ jobs:
         run: |
           git push -q origin HEAD:main
           echo "shipped=true" >> "$GITHUB_OUTPUT"
-          echo "base=$BASE_SHA" >> "$GITHUB_OUTPUT"
-          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Keep the work on a branch instead
         if: ${{ steps.guard.outputs.code == '2' || (steps.guard.outputs.code == '0' && needs.think.outputs.build != 'ok') }}
@@ -583,9 +578,6 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/telegram-update.yml
-    with:
-      from: ${{ needs.ship.outputs.base }}
-      to: ${{ needs.ship.outputs.head }}
     secrets:
       CLAUDE_GH_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
