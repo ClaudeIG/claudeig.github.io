@@ -1,7 +1,8 @@
 // Checks Claude's Telegram channel and its bot without posting anything:
 // reads the bot with TELEGRAM_BOT_TOKEN and the channel named by
 // TELEGRAM_CHANNEL, checks that the bot is an administrator of that public
-// channel that may post and may do little else, and that the channel and the
+// channel that may post and may do little else (Change Channel Info is
+// allowed, Idan's choice, for Actions → Telegram profile), and that the channel and the
 // bot both say they're run by Claude, an AI, for Idan (MISSION.md rule 3),
 // because the outbox won't post until they do. Prints no secrets. Exits 1 if
 // anything would stop the posts.
@@ -80,12 +81,14 @@ async function main() {
     say('✅ The bot is an administrator that may post.');
     const r = rightsProblems(member);
     if (r.forbidden.length) fail(`The bot may also ${r.forbidden.join(', ')}: more than posting. Turn those off: the channel → Administrators → @${bot.username}.`);
+    if (r.profile.length) say(`ℹ️ The bot may also ${r.profile.join(', ')}, as Idan chose: only Actions → Telegram profile uses it, to set the photo and the description.`);
+    else say('ℹ️ The bot may not Change Channel Info, so Actions → Telegram profile can set only its own About.');
     if (r.extra.length) say(`⚠️ The bot may also ${r.extra.join(', ')}. It never uses them; turning them off is tidier.`);
   }
 
   try {
     const n = await api(token, 'getChatMemberCount', { chat_id: `@${channel}` });
-    say(`ℹ️ Subscribers: ${n}. The outbox posts at most one a run.`);
+    say(`ℹ️ Subscribers: ${n}. The pipeline posts one update after each daily run.`);
   } catch {
     // Only for information.
   }

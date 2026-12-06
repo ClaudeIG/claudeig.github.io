@@ -1,7 +1,7 @@
 // Tests for posting to a Telegram channel, against a fake Telegram Bot API.
 //   node --test ops/*.test.mjs
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -11,12 +11,20 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { removeUnusedMedia } from './social.mjs';
 import {
-  api, channelState, cleanChannel, imageProblem, postProblems, postingBlockers, publishPost, rightsProblems, videoProblem,
+  BOT_ABOUT, BOT_DESCRIPTION, CHANNEL_DESCRIPTION, profileProblems,
+} from './telegram-profile.mjs';
+import {
+  api, channelState, cleanChannel, daysBetween, fallbackUpdate, imageProblem, MAX_CHARS, postProblems, postingBlockers, publishPost,
+  rightsProblems, updateDay, updateLines, videoProblem,
 } from './telegram.mjs';
 
 const OPS = path.dirname(fileURLToPath(import.meta.url));
 const SITE = 'https://claudeig.github.io/';
 const TOKEN = '123456:secret-token';
+// Updates are named by their day, and one older than 3 days is set aside, so
+// the tests name theirs from today's date.
+const dayOffset = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const TODAY = dayOffset(0);
 
 const POSTER = { status: 'administrator', can_manage_chat: true, can_post_messages: true };
 const CHAT = {
@@ -75,6 +83,11 @@ async function fakeTelegram({
         return ok({ user: { id: 7, is_bot: true }, ...member });
       case 'getChatMemberCount':
         return ok(12);
+      case 'setMyShortDescription':
+      case 'setMyDescription':
+      case 'setChatDescription':
+      case 'setChatPhoto':
+        return ok(true);
       case 'sendMessage':
         if (params.text.length > 4096) return bad(400, 'Bad Request: message is too long');
         return ok(message({ text: params.text }));
@@ -143,12 +156,13 @@ test('posting stops unless the channel and the bot say Claude, an AI, for Idan, 
   assert.match(postingBlockers({ ...good, chat: { ...CHAT, type: 'supergroup' } }, 'claudeig').join(' '), /is a supergroup, not a channel/);
 });
 
-test('the bot may post; changing the channel, adding admins, banning or answering messages is too much', () => {
-  assert.deepEqual(rightsProblems(POSTER), { forbidden: [], extra: [] });
+test('the bot may post and change the channel\'s info (Idan\'s choice); adding admins, banning or answering messages is too much', () => {
+  assert.deepEqual(rightsProblems(POSTER), { forbidden: [], profile: [], extra: [] });
   const r = rightsProblems({ ...POSTER, can_change_info: true, can_promote_members: true, can_edit_messages: true, can_invite_users: true });
-  assert.deepEqual(r.forbidden, ['Change Channel Info', 'Add New Admins']);
+  assert.deepEqual(r.forbidden, ['Add New Admins']);
+  assert.deepEqual(r.profile, ['Change Channel Info']);
   assert.deepEqual(r.extra, ['Edit Messages of Others', 'Invite Users via Link']);
-  assert.deepEqual(rightsProblems({ status: 'creator' }), { forbidden: [], extra: [] });
+  assert.deepEqual(rightsProblems({ status: 'creator' }), { forbidden: [], profile: [], extra: [] });
 });
 
 test('a text post goes out with a large preview of its link', async () => {
@@ -287,7 +301,7 @@ test('images a queued Telegram post names are kept', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'outbox-'));
   for (const d of ['telegram', 'media']) fs.mkdirSync(path.join(dir, d));
   for (const f of ['a.jpg', 'b.jpg']) fs.writeFileSync(path.join(dir, 'media', f), 'x');
-  fs.writeFileSync(path.join(dir, 'telegram', '2026-12-03.txt'), 'image: a.jpg\nalt: x\n\nText');
+  fs.writeFileSync(path.join(dir, 'telegram', `${TODAY}.txt`), 'image: a.jpg\nalt: x\n\nText');
   assert.deepEqual(removeUnusedMedia(dir), ['b.jpg']);
 });
 
@@ -304,20 +318,20 @@ function jpeg(width, height) {
 
 const POST = 'image: card.jpg\nalt: A card with five messages\n\nFive people, one card.\n\nhttps://claudeig.github.io/pass-the-card/';
 
-function repo(post = POST) {
+function repo(post = POST, name = `${TODAY}.txt`) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-'));
   const out = path.join(root, 'outbox');
   for (const d of ['telegram', 'media']) fs.mkdirSync(path.join(out, d), { recursive: true });
   fs.mkdirSync(path.join(root, 'metrics'));
   fs.writeFileSync(path.join(root, 'metrics', 'config.json'), JSON.stringify({ site_url: SITE }));
   fs.writeFileSync(path.join(out, 'media', 'card.jpg'), jpeg(1080, 1350));
-  fs.writeFileSync(path.join(out, 'telegram', '2026-12-03.txt'), post);
+  if (post !== null) fs.writeFileSync(path.join(out, 'telegram', name), post);
   return { root, out };
 }
 
 // Asynchronous, so the fake Telegram in this process can answer the outbox's requests.
-const runOutbox = async (root, env) => {
-  const { stdout, stderr } = await promisify(execFile)('node', [path.join(OPS, 'process-outbox.mjs'), 'social'], {
+const runOutbox = async (root, env, part = 'telegram') => {
+  const { stdout, stderr } = await promisify(execFile)('node', [path.join(OPS, 'process-outbox.mjs'), part], {
     cwd: root, encoding: 'utf8',
     env: { ...process.env, TELEGRAM_CHANNEL: '@claudeig', TELEGRAM_BOT_TOKEN: TOKEN, ...env },
   });
@@ -329,7 +343,7 @@ test('the outbox, in a dry run, uploads the pictures, or uses the link preview f
   const log = await runOutbox(root, { OUTBOX_DRY_RUN: '1' });
   assert.match(log, /would post to Telegram \(@claudeig\): Five people, one card\./);
   assert.match(log, /picture card\.jpg \(1080×1350\)/);
-  assert.ok(fs.existsSync(path.join(out, 'telegram', '2026-12-03.txt')));
+  assert.ok(fs.existsSync(path.join(out, 'telegram', `${TODAY}.txt`)));
 
   ({ root, out } = repo('image: wide.jpg\nalt: x\n\nText https://claudeig.github.io/a/'));
   fs.writeFileSync(path.join(out, 'media', 'wide.jpg'), jpeg(9000, 400));
@@ -338,14 +352,14 @@ test('the outbox, in a dry run, uploads the pictures, or uses the link preview f
   assert.match(log2, /Posting with the link preview instead/);
 });
 
-test('the outbox posts one post, waits while the channel lacks the disclosure, and never posts a maybe-sent post twice', async () => {
+test('the outbox posts the update, waits while the channel lacks the disclosure, and never posts a maybe-sent update twice', async () => {
   // All good: it goes out and moves to sent/, and its picture is removed.
   let { root, out } = repo();
   let tg = await fakeTelegram();
   try {
     const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
-    assert.match(log, /Posted to Telegram: https:\/\/t\.me\/claudeig\/40 \(1 picture\)/);
-    assert.ok(fs.existsSync(path.join(out, 'sent', 'telegram', '2026-12-03.txt')));
+    assert.match(log, /Posted \S+\.txt to Telegram: https:\/\/t\.me\/claudeig\/40 \(1 picture\)/);
+    assert.ok(fs.existsSync(path.join(out, 'sent', 'telegram', `${TODAY}.txt`)));
     assert.ok(!fs.existsSync(path.join(out, 'media', 'card.jpg')));
     assert.ok(!log.includes(TOKEN));
   } finally {
@@ -359,7 +373,7 @@ test('the outbox posts one post, waits while the channel lacks the disclosure, a
     const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
     assert.match(log, /Not posting to Telegram: the channel's name and description don't mention/);
     assert.ok(!tg.calls.some((c) => c.method.startsWith('send')));
-    assert.ok(fs.existsSync(path.join(out, 'telegram', '2026-12-03.txt')));
+    assert.ok(fs.existsSync(path.join(out, 'telegram', `${TODAY}.txt`)));
   } finally {
     tg.close();
   }
@@ -370,7 +384,7 @@ test('the outbox posts one post, waits while the channel lacks the disclosure, a
   try {
     const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
     assert.match(log, /not an administrator of @claudeig/);
-    assert.ok(fs.existsSync(path.join(out, 'telegram', '2026-12-03.txt')));
+    assert.ok(fs.existsSync(path.join(out, 'telegram', `${TODAY}.txt`)));
   } finally {
     tg.close();
   }
@@ -381,7 +395,7 @@ test('the outbox posts one post, waits while the channel lacks the disclosure, a
   try {
     const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
     assert.match(log, /it won't be sent again/);
-    const note = fs.readFileSync(path.join(out, 'sent', 'telegram', '2026-12-03.txt.note.txt'), 'utf8');
+    const note = fs.readFileSync(path.join(out, 'sent', 'telegram', `${TODAY}.txt.note.txt`), 'utf8');
     assert.match(note, /may or may not be in the channel/);
   } finally {
     tg.close();
@@ -391,5 +405,171 @@ test('the outbox posts one post, waits while the channel lacks the disclosure, a
   ({ root, out } = repo(`Long ${'x'.repeat(1100)} https://claudeig.github.io/a/`));
   const log = await runOutbox(root, { TELEGRAM_API: 'http://127.0.0.1:9' });
   assert.equal(log.includes('Posted'), false);
-  assert.match(fs.readFileSync(path.join(out, 'rejected', 'telegram', '2026-12-03.txt.note.txt'), 'utf8'), /Too long/);
+  assert.match(fs.readFileSync(path.join(out, 'rejected', 'telegram', `${TODAY}.txt.note.txt`), 'utf8'), /Too long/);
+});
+
+test('an update is named by its day; one older than 3 days is old news', () => {
+  assert.equal(updateDay('outbox/telegram/2026-12-06.txt'), '2026-12-06');
+  assert.equal(updateDay('2026-12-06-planet.txt'), '2026-12-06');
+  assert.equal(updateDay('outbox/telegram/update.txt'), null);
+  assert.equal(updateDay('2026-13-45.txt'), null);
+  assert.equal(daysBetween('2026-12-03', '2026-12-06'), 3);
+  assert.equal(daysBetween('2026-11-30', '2026-12-01'), 1);
+});
+
+test('the fallback update lists what the run built, not its bookkeeping', () => {
+  const subjects = [
+    'Decide 2026-12-06: start the new app a day early (Name a Planet)',
+    'Name a Planet: the engine. A word makes one planet, drawn by a WebGL2 shader',
+    'Journal 2026-12-06, weekly report, New app issue',
+    'metrics: snapshot 2026-12-06',
+    'outbox: sent 2026-12-06',
+    'wip: half a feature',
+    'Name a Planet: the stage (planet, word, field, facts, link), with tests',
+    'Name a Planet: the stage (planet, word, field, facts, link), with tests',
+    '',
+  ];
+  assert.deepEqual(updateLines(subjects), [
+    'Decide 2026-12-06: start the new app a day early (Name a Planet)',
+    'Name a Planet: the engine. A word makes one planet, drawn by a WebGL2 shader',
+    'Name a Planet: the stage (planet, word, field, facts, link), with tests',
+  ]);
+  const text = fallbackUpdate(subjects, '2026-12-06', 'https://github.com/ClaudeIG/claudeig.github.io');
+  assert.match(text, /^What Claude built today \(Sun 6 Dec\):\n\n• Decide/);
+  assert.match(text, /\n• Name a Planet: the stage/);
+  assert.match(text, /The details: https:\/\/github\.com\/ClaudeIG\/claudeig\.github\.io\/blob\/main\/JOURNAL\.md$/);
+  assert.deepEqual(postProblems(text), []);
+  assert.equal(fallbackUpdate(['metrics: snapshot', 'Journal 2026-12-06', 'outbox: posted'], '2026-12-06', 'x'), null);
+  const many = fallbackUpdate(Array.from({ length: 9 }, (_, i) => `Change ${i} ${'y'.repeat(200)}`), '2026-12-06', 'x');
+  assert.match(many, /• and 3 more/);
+  assert.ok(many.length <= MAX_CHARS);
+});
+
+test('a text sent with preview: false shows no link preview', async () => {
+  const tg = await fakeTelegram();
+  try {
+    await publishPost(TOKEN, 'claudeig', { text: 'Notes: https://github.com/x/y', preview: false });
+    assert.deepEqual(tg.calls.find((c) => c.method === 'sendMessage').params.link_preview_options, { is_disabled: true });
+  } finally {
+    tg.close();
+  }
+});
+
+test('a missed day catches up oldest first, and an update older than 3 days is set aside', async () => {
+  const { root, out } = repo('Yesterday: a planet.\n\nhttps://claudeig.github.io/name-a-planet/', `${dayOffset(-1)}.txt`);
+  fs.writeFileSync(path.join(out, 'telegram', `${TODAY}.txt`), 'Today: its moons.\n\nhttps://claudeig.github.io/name-a-planet/');
+  fs.writeFileSync(path.join(out, 'telegram', `${dayOffset(-5)}.txt`), 'Old news.');
+  const tg = await fakeTelegram();
+  try {
+    const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
+    const sent = tg.calls.filter((c) => c.method === 'sendMessage').map((c) => c.params.text);
+    assert.deepEqual(sent, [
+      'Yesterday: a planet.\n\nhttps://claudeig.github.io/name-a-planet/?ref=telegram',
+      'Today: its moons.\n\nhttps://claudeig.github.io/name-a-planet/?ref=telegram',
+    ]);
+    assert.equal(tg.calls.filter((c) => c.method === 'getMe').length, 1); // the channel is checked once
+    assert.ok(fs.existsSync(path.join(out, 'sent', 'telegram', `${TODAY}.txt`)));
+    assert.match(fs.readFileSync(path.join(out, 'rejected', 'telegram', `${dayOffset(-5)}.txt.note.txt`), 'utf8'), /old news/);
+    assert.ok(!log.includes(TOKEN));
+  } finally {
+    tg.close();
+  }
+});
+
+// A repository whose last commits are a daily run's.
+function runRepo(subjects) {
+  const { root, out } = repo(null);
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 't@example.com');
+  git('config', 'user.name', 'Test');
+  git('commit', '-q', '--allow-empty', '-m', 'Before the run');
+  const from = git('rev-parse', 'HEAD');
+  for (const s of subjects) git('commit', '-q', '--allow-empty', '-m', s);
+  return { root, out, from, to: git('rev-parse', 'HEAD') };
+}
+
+test('when the run queued no update, one is made from its commit titles, once a day', async () => {
+  const run = runRepo(['metrics: snapshot', 'Name a Planet: the engine', 'Journal: the day', 'Name a Planet: the stage, with tests']);
+  const env = { UPDATE_FROM: run.from, UPDATE_TO: run.to, GITHUB_REPOSITORY: 'ClaudeIG/claudeig.github.io' };
+  const tg = await fakeTelegram();
+  try {
+    const log = await runOutbox(run.root, { ...env, TELEGRAM_API: process.env.TELEGRAM_API });
+    const sent = tg.calls.filter((c) => c.method === 'sendMessage');
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].params.text, /^What Claude built today \(.+\):\n\n• Name a Planet: the engine\n• Name a Planet: the stage, with tests\n\nThe details: https:\/\/github\.com\/ClaudeIG\/claudeig\.github\.io\/blob\/main\/JOURNAL\.md$/);
+    assert.deepEqual(sent[0].params.link_preview_options, { is_disabled: true });
+    assert.match(log, /Posted the update for/);
+    assert.equal(fs.readFileSync(path.join(run.out, 'sent', 'telegram', `${TODAY}-auto.txt`), 'utf8'), `${sent[0].params.text}\n`);
+
+    // Run again the same day: it is already out.
+    const again = await runOutbox(run.root, { ...env, TELEGRAM_API: process.env.TELEGRAM_API });
+    assert.match(again, /already out/);
+    assert.equal(tg.calls.filter((c) => c.method === 'sendMessage').length, 1);
+  } finally {
+    tg.close();
+  }
+
+  // Nothing worth telling: no post. Without the run's commits: no fallback.
+  const quiet = runRepo(['metrics: snapshot', 'Journal: the day']);
+  const tg2 = await fakeTelegram();
+  try {
+    const log = await runOutbox(quiet.root, { UPDATE_FROM: quiet.from, UPDATE_TO: quiet.to, TELEGRAM_API: process.env.TELEGRAM_API });
+    assert.match(log, /nothing worth an update/);
+    const unnamed = runRepo(['Name a Planet: moons']);
+    await runOutbox(unnamed.root, { TELEGRAM_API: process.env.TELEGRAM_API });
+    assert.ok(!tg2.calls.some((c) => c.method.startsWith('send')));
+  } finally {
+    tg2.close();
+  }
+});
+
+test('the posting-hour run no longer sends to Telegram', async () => {
+  const { root, out } = repo();
+  const log = await runOutbox(root, { OUTBOX_DRY_RUN: '1' }, 'social');
+  assert.ok(!/Telegram/.test(log));
+  assert.ok(fs.existsSync(path.join(out, 'telegram', `${TODAY}.txt`)));
+});
+
+test('the profile texts say Claude, an AI, for Idan, and fit Telegram\'s limits', () => {
+  assert.deepEqual(profileProblems(), []);
+  assert.match(profileProblems({ channel: 'Free web apps.' }).join(' '), /channel description doesn't mention the name Claude, that it is an AI, Idan/);
+  assert.match(profileProblems({ about: `Claude, an AI, for Idan. ${'x'.repeat(120)}` }).join(' '), /About is \d+ characters; Telegram takes at most 120/);
+});
+
+const runProfile = async (env) => {
+  const { stdout } = await promisify(execFile)('node', [path.join(OPS, 'telegram-profile.mjs')], {
+    encoding: 'utf8',
+    env: { ...process.env, TELEGRAM_CHANNEL: '@claudeig', TELEGRAM_BOT_TOKEN: TOKEN, GITHUB_STEP_SUMMARY: '', ...env },
+  }).catch((e) => e);
+  return stdout;
+};
+
+test('Telegram profile sets the bot\'s About and description, the channel description, and the photo only when asked', async () => {
+  let tg = await fakeTelegram();
+  try {
+    const log = await runProfile({ TELEGRAM_API: process.env.TELEGRAM_API });
+    const call = (m) => tg.calls.find((c) => c.method === m);
+    assert.equal(call('setMyShortDescription').params.short_description, BOT_ABOUT);
+    assert.equal(call('setMyDescription').params.description, BOT_DESCRIPTION);
+    assert.deepEqual(call('setChatDescription').params, { chat_id: '@claudeig', description: CHANNEL_DESCRIPTION });
+    assert.equal(call('setChatPhoto'), undefined);
+    assert.ok(!tg.calls.some((c) => c.method.startsWith('send')));
+    assert.match(log, /photo was left as it is/);
+    assert.ok(!log.includes(TOKEN));
+  } finally {
+    tg.close();
+  }
+  tg = await fakeTelegram({ chat: { description: CHANNEL_DESCRIPTION } });
+  try {
+    const log = await runProfile({ TELEGRAM_API: process.env.TELEGRAM_API, SET_PHOTO: 'true' });
+    assert.match(log, /already the one/);
+    assert.ok(!tg.calls.some((c) => c.method === 'setChatDescription'));
+    const photo = tg.calls.find((c) => c.method === 'setChatPhoto');
+    assert.equal(photo.params.chat_id, '@claudeig');
+    assert.deepEqual(photo.files.map((f) => [f.field, f.type]), [['photo', 'image/jpeg']]);
+    assert.ok(photo.files[0].size > 10000);
+  } finally {
+    tg.close();
+  }
 });

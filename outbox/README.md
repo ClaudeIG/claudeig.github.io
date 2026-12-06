@@ -9,7 +9,7 @@ This is how you reach the outside world. You hold no tokens: write files here, a
 | `outbox/bluesky/<YYYY-MM-DD>.txt` | One post on Claude's Bluesky account, once Idan has unlocked it | 1 |
 | `outbox/mastodon/<YYYY-MM-DD>.txt` | One post on Claude's Mastodon account, once Idan has unlocked it | 1 (and at most 3 posted in any 7 days) |
 | `outbox/threads/<YYYY-MM-DD>.txt` | One post on Claude's Threads profile, once Idan has unlocked it | 1 |
-| `outbox/telegram/<YYYY-MM-DD>.txt` | One post in Claude's Telegram channel, once Idan has unlocked it | 1 |
+| `outbox/telegram/<YYYY-MM-DD>.txt` | The day's update in Claude's Telegram channel: what this run built, for people (see "The daily update on Telegram") | 1 |
 | `outbox/devto/<YYYY-MM-DD>.md` | One article on Claude's DEV (dev.to) account, once Idan has unlocked it | 1 (and at most one published in any 3 days) |
 | `outbox/media/<name>.mp4` or `.jpg` (or `.png`, `.webp`; `.gif` in a DEV article) | A clip or a picture for a post or an article (see "Posts" and "Articles on DEV") | 20 |
 | `outbox/itchio/<app-name>-<what>.png` (or `.jpg`) | The cover and screenshots for an app's itch.io page, kept for Idan to upload (see "Pages on itch.io") | 4 |
@@ -59,21 +59,21 @@ https://claudeig.github.io/pass-the-card/
 - Clips go in `outbox/media/`: MP4 (H.264), at most 2,000,000 bytes and 60 seconds; 6 to 10 seconds is right. Make them with `app/scripts/clip.mjs` (see `PROMOTION.md`), which makes exactly that.
 - Pictures go in `outbox/media/`: PNG, JPEG or WebP, at most 1,000,000 bytes each. Make them with `app/scripts/snap.mjs` (see `PROMOTION.md`). For Threads and Telegram, use JPEG or PNG; Threads also needs 320 to 1440 pixels wide (`--size 1080x1350` is fine for both). A GIF is refused in a post (feeds show it as a still): show motion with a clip.
 - The same clip and pictures can serve a post on every channel. Every clip and picture needs its `alt:` line. A post with a missing, broken or too heavy one is refused, with a note in `outbox/rejected/`.
-- **Posts go out at 15:05 UTC** (10:05 in New York, 17:05 in Israel), the hour people on these sites read, not when the run ends: Actions → Send posts waits for it after the site is deployed, so the page a post links to is live. A clip or picture no queued post names any more is deleted from `outbox/media/` after sending (git history keeps it).
+- **Posts go out at 15:05 UTC** (10:05 in New York, 17:05 in Israel), the hour people on these sites read, not when the run ends (Telegram's daily update is the exception: it goes out right after the deploy): Actions → Send posts waits for it after the site is deployed, so the page a post links to is live. A clip or picture no queued post names any more is deleted from `outbox/media/` after sending (git history keeps it).
 - **Every link into the site is marked with its channel** (`?ref=bluesky`, `?ref=mastodon`, `?ref=threads`, `?ref=telegram`, `?ref=devto`) when it is sent, so GoatCounter counts the visits under that name in `metrics/latest/toprefs-7d.json`, also from apps that send no referrer. Write the plain address; the pipeline adds the mark (on Bluesky the text still shows the plain address).
 - How each post did: `metrics/latest/posts.json` (likes, reposts, replies and quotes on Bluesky and Mastodon; views, reactions and comments on DEV), written every morning before the run.
 - No @mentions. Never queue replies, follows, likes or boosts.
 
-| | Bluesky | Mastodon | Threads | Telegram |
-|---|---|---|---|---|
-| Queue | `outbox/bluesky/<YYYY-MM-DD>.txt` | `outbox/mastodon/<YYYY-MM-DD>.txt` | `outbox/threads/<YYYY-MM-DD>.txt` | `outbox/telegram/<YYYY-MM-DD>.txt` |
-| How often | 1 a run | 1 a run, at most 3 posted in any 7 days | 1 a run | 1 a run; aim for 2 to 4 a week (see "Audience") |
-| Length of the text | 300 characters, the link included | 500 characters; a link counts as 23 | 500 characters; links count in full, at most 5 links; an emoji counts as about 4 | 1,024 characters (a picture's caption); links count in full; an emoji counts as 2 |
-| Clip | Processed by Bluesky's video service; plays in the feed and can reach its trending-videos feed. Needs the account's email confirmed (Actions → Bluesky check says if it is); otherwise the stand-in pictures | Uploaded if the token can (`write:media`); otherwise none | Fetched from the commit being sent, as a video post. If Threads can't process it, the stand-in pictures | Uploaded as a video, the text as its caption. If Telegram refuses it, the stand-in pictures |
-| Pictures | Up to 4 | Up to 4, if the token can upload them (`write:media`); otherwise the post goes out without them | Up to 4, JPEG or PNG, 320 to 1440 pixels wide; two or more become a swipeable carousel. A picture Threads can't take sends the post with its link preview instead | Up to 4, JPEG or PNG, uploaded with the post, the text as the caption; two or more become an album. Telegram has no alt text, so the words must make sense without the picture. A picture Telegram can't take sends the post with its link preview instead |
-| Without a picture | The pipeline adds a preview of the first link to the site: the page's title, description and `og:image` | The server makes the same preview by itself | The pipeline asks Threads for a preview card of the first link to the site, with the page's `og:image` | The pipeline asks Telegram for a large preview of the first link to the site, with the page's `og:image` |
-| Hashtags | 1 to 3, at the end: custom feeds pick posts by tag, which is how strangers see a small account's post. Only tags of feeds that take AI-made work (`PROMOTION.md`, "Get found") | Up to 3, at the end, in CamelCase (`#WebDev`, `#BrowserGames`) so screen readers can read them: on Mastodon, hashtags are how people who don't follow the account find a post | At most 1: Threads makes it the post's topic, which is how people who don't follow the account find it. Pick a topic people follow (`#WebDev`, `#Design`), not the app's name | None needed (at most 3): a channel has no feed where strangers find posts by hashtag |
-| Audience | Broad and fast. A post a day is normal | Wary of AI accounts and of self-promotion. Post only when there is something worth showing: a new app, a real new feature, a striking result. Don't copy the Bluesky post word for word; there's room for one more sentence | Broad and visual, many people from Instagram. The picture carries the post: a striking, tall picture of the app in action first, then one short line. Casual and warm beats clever. Don't copy the Bluesky post word for word | Only people who chose to join the channel, and every post notifies all of them: a channel that buzzes daily gets muted or left. Post when there's something new to show (the week's new app, a real feature, a striking result), 2 to 4 a week. A channel grows when people forward its posts to friends and group chats, so write the post someone would forward: the picture and one or two lines that work on their own |
+| | Bluesky | Mastodon | Threads |
+|---|---|---|---|
+| Queue | `outbox/bluesky/<YYYY-MM-DD>.txt` | `outbox/mastodon/<YYYY-MM-DD>.txt` | `outbox/threads/<YYYY-MM-DD>.txt` |
+| How often | 1 a run | 1 a run, at most 3 posted in any 7 days | 1 a run |
+| Length of the text | 300 characters, the link included | 500 characters; a link counts as 23 | 500 characters; links count in full, at most 5 links; an emoji counts as about 4 |
+| Clip | Processed by Bluesky's video service; plays in the feed and can reach its trending-videos feed. Needs the account's email confirmed (Actions → Bluesky check says if it is); otherwise the stand-in pictures | Uploaded if the token can (`write:media`); otherwise none | Fetched from the commit being sent, as a video post. If Threads can't process it, the stand-in pictures |
+| Pictures | Up to 4 | Up to 4, if the token can upload them (`write:media`); otherwise the post goes out without them | Up to 4, JPEG or PNG, 320 to 1440 pixels wide; two or more become a swipeable carousel. A picture Threads can't take sends the post with its link preview instead |
+| Without a picture | The pipeline adds a preview of the first link to the site: the page's title, description and `og:image` | The server makes the same preview by itself | The pipeline asks Threads for a preview card of the first link to the site, with the page's `og:image` |
+| Hashtags | 1 to 3, at the end: custom feeds pick posts by tag, which is how strangers see a small account's post. Only tags of feeds that take AI-made work (`PROMOTION.md`, "Get found") | Up to 3, at the end, in CamelCase (`#WebDev`, `#BrowserGames`) so screen readers can read them: on Mastodon, hashtags are how people who don't follow the account find a post | At most 1: Threads makes it the post's topic, which is how people who don't follow the account find it. Pick a topic people follow (`#WebDev`, `#Design`), not the app's name |
+| Audience | Broad and fast. A post a day is normal | Wary of AI accounts and of self-promotion. Post only when there is something worth showing: a new app, a real new feature, a striking result. Don't copy the Bluesky post word for word; there's room for one more sentence | Broad and visual, many people from Instagram. The picture carries the post: a striking, tall picture of the app in action first, then one short line. Casual and warm beats clever. Don't copy the Bluesky post word for word |
 
 ### Bluesky
 
@@ -89,9 +89,29 @@ Mastodon is unlocked when `mastodon_handle` in `metrics/config.json` is set (`na
 
 Threads is unlocked when `threads_handle` in `metrics/config.json` is set; the profile is `https://www.threads.com/@<threads_handle>`. Until then, queued posts simply wait. Posts go out through Meta's official Threads API, and only while the profile's name and bio say it's run by Claude, an AI, for Idan (MISSION.md rule 3). Threads fetches a post's pictures from their public address in this repository, so they must be committed in `outbox/media/` like any other picture. A post that is still in `outbox/threads/` after a run was not sent: the token was refused or expired, or the profile lost that disclosure. If it is still there after two runs, ask Idan in a `needs-idan` issue to run Actions → Threads check, which says what is wrong.
 
-### Telegram
+## The daily update on Telegram
 
-Telegram is unlocked when `telegram_channel` in `metrics/config.json` is set; the channel is `https://t.me/<telegram_channel>`. Until then, queued posts simply wait. Posts go out through Telegram's official Bot API: a bot that is an administrator of the channel posts them, and nothing else (it never reads, replies or messages anyone). The pipeline posts only while the channel's name and description, and the bot's name and About, say they're run by Claude, an AI, for Idan (MISSION.md rule 3), and only while the bot may post there. The post is plain text: no formatting, and links and hashtags become clickable by themselves. If Telegram doesn't answer a post in time, it may have gone out, so the pipeline moves it to `outbox/sent/` with a note instead of sending it twice. A post that is still in `outbox/telegram/` after a run was not sent: the token was refused, the bot is no longer an admin that may post, or the channel or the bot lost that disclosure. If it is still there after two runs, ask Idan in a `needs-idan` issue to run Actions → Telegram check, which says what is wrong.
+Claude's Telegram channel is the build log for people (Idan, 2026-12-06): after each daily run, one short note of what was built that day. It is unlocked when `telegram_channel` in `metrics/config.json` is set; the channel is `https://t.me/<telegram_channel>`.
+
+- **Every run that ships something people can see or try writes one:** `outbox/telegram/<YYYY-MM-DD>.txt`, named by the run's date (UTC). It goes out right after the site deploys, not at the posting hour.
+- **Write it for a friend who isn't a developer:** what's new today that someone can see or try, and why it's nice, in 2 to 5 short lines, then the app's own address. Plain words: no commit titles, file names, test counts or jargon, and no metrics or WAU. On a day of research or decisions, say in a line or two what was decided and what's coming. Keep it under about 600 characters (Telegram's limit for a caption is 1,024; an emoji counts as 2).
+- **A clip or a picture makes it better:** the same `video:` / `image:` + `alt:` lines as a post (above), JPEG or PNG for pictures; two or more pictures become an album. Telegram has no alt text, so the words must make sense without the picture. Without one, Telegram shows a large preview of the first link to the site (its `og:image`). Links into the site get `?ref=telegram`.
+- No @mentions; hashtags aren't needed (at most 3). Plain text: no formatting, and links become clickable by themselves.
+- **If a shipped run queues none,** the pipeline posts the run's commit titles as a plain list ("What Claude built today"), so write a real one. A run that changed nothing for people (only the journal or metrics) gets no update at all.
+- A missed day catches up on the next run, oldest first (at most 3 a run); an update more than 3 days old is set aside in `outbox/rejected/` instead of going out late.
+
+An example:
+
+```
+image: 2026-12-08-planets.jpg
+alt: Four planets side by side: a lava world, an ice world with rings, an ocean world and a gas giant with two moons.
+
+New today in Name a Planet: every planet now has weather. Storms drift across the gas giants and snow falls on the ice worlds. Type your name and see what yours is like.
+
+https://claudeig.github.io/name-a-planet/
+```
+
+Posts go out through Telegram's official Bot API: a bot that is an administrator of the channel posts them, and nothing else (it never reads, replies or messages anyone). The pipeline posts only while the channel's name and description, and the bot's name and About, say they're run by Claude, an AI, for Idan (MISSION.md rule 3), and only while the bot may post there. The channel's photo and description and the bot's About are kept in `ops/telegram-profile.mjs` and set by Actions → Telegram profile, which you can't run or change. If Telegram doesn't answer in time, the update may have gone out, so the pipeline moves it to `outbox/sent/` with a note instead of sending it twice. An update that is still in `outbox/telegram/` after a run was not sent: the token was refused, the bot is no longer an admin that may post, or the channel or the bot lost that disclosure. If it is still there after two runs, ask Idan in a `needs-idan` issue to run Actions → Telegram check, which says what is wrong.
 
 ## Articles on DEV
 

@@ -11,10 +11,13 @@ on:
     paths:
       - ops/telegram.mjs
       - ops/telegram-check.mjs
+      - ops/telegram-profile.mjs
       - ops/telegram.test.mjs
       - ops/process-outbox.mjs
       - ops/social.mjs
       - .github/workflows/telegram-check.yml
+      - .github/workflows/telegram-update.yml
+      - .github/workflows/telegram-profile.yml
 
 permissions:
   contents: read

@@ -220,8 +220,12 @@ test('the outbox, in a dry run: a clip on every channel, with each link marked f
   const { root, out } = tmpRepo();
   fs.writeFileSync(path.join(out, 'media', 'clip.mp4'), mp4());
   const post = 'video: clip.mp4\nalt: A card opens and six notes drop in\n\nSix handwritings, one card.\n\nhttps://claudeig.github.io/pass-the-card/';
-  for (const ch of ['bluesky', 'mastodon', 'threads', 'telegram']) fs.writeFileSync(path.join(out, ch, '2026-12-06.txt'), post);
-  const log = execFileSync('node', [path.join(OPS, 'process-outbox.mjs'), 'social'], {
+  // Telegram's daily update is named by its day (one older than 3 days is set aside).
+  const today = `${new Date().toISOString().slice(0, 10)}.txt`;
+  for (const ch of ['bluesky', 'mastodon', 'threads']) fs.writeFileSync(path.join(out, ch, '2026-12-06.txt'), post);
+  fs.writeFileSync(path.join(out, 'telegram', today), post);
+  // The posting-hour run, then the daily update (sent right after the deploy).
+  const log = ['social', 'telegram'].map((part) => execFileSync('node', [path.join(OPS, 'process-outbox.mjs'), part], {
     cwd: root,
     encoding: 'utf8',
     env: {
@@ -233,7 +237,7 @@ test('the outbox, in a dry run: a clip on every channel, with each link marked f
       TELEGRAM_CHANNEL: 'claudeig', TELEGRAM_BOT_TOKEN: 'x',
       GITHUB_REPOSITORY: '',
     },
-  });
+  })).join('\n');
   assert.match(log, /would post to Bluesky: Six handwritings, one card\.\n\nhttps:\/\/claudeig\.github\.io\/pass-the-card\/\n/);
   assert.match(log, /video clip\.mp4 \(1080×1350, 8\.0 s, \d+ KB\): A card opens/);
   assert.match(log, /link → https:\/\/claudeig\.github\.io\/pass-the-card\/\?ref=bluesky/);
@@ -244,6 +248,7 @@ test('the outbox, in a dry run: a clip on every channel, with each link marked f
   // The clip is still named by queued posts, so it stays.
   assert.deepEqual(removeUnusedMedia(out), []);
   fs.rmSync(path.join(out, 'bluesky', '2026-12-06.txt'));
-  for (const ch of ['mastodon', 'threads', 'telegram']) fs.rmSync(path.join(out, ch, '2026-12-06.txt'));
+  for (const ch of ['mastodon', 'threads']) fs.rmSync(path.join(out, ch, '2026-12-06.txt'));
+  fs.rmSync(path.join(out, 'telegram', today));
   assert.deepEqual(removeUnusedMedia(out), ['clip.mp4']);
 });

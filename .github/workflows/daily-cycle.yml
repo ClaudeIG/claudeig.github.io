@@ -396,6 +396,9 @@ jobs:
       contents: read
     outputs:
       shipped: ${{ steps.push.outputs.shipped }}
+      # The run's commits (base..head), for the daily update on Telegram.
+      base: ${{ steps.push.outputs.base }}
+      head: ${{ steps.push.outputs.head }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -447,6 +450,8 @@ jobs:
         run: |
           git push -q origin HEAD:main
           echo "shipped=true" >> "$GITHUB_OUTPUT"
+          echo "base=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Keep the work on a branch instead
         if: ${{ steps.guard.outputs.code == '2' || (steps.guard.outputs.code == '0' && needs.think.outputs.build != 'ok') }}
@@ -568,6 +573,23 @@ jobs:
         if: ${{ steps.app.outputs.exists == 'true' && steps.deployment.outcome == 'failure' }}
         uses: actions/deploy-pages@v5
 
+  # The daily update on Telegram goes out right after the deploy (Idan,
+  # 2026-12-06): a short note of what this run built, for the channel's
+  # readers. See telegram-update.yml.
+  telegram:
+    name: Telegram update
+    needs: [ship, deploy]
+    if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' && needs.deploy.result == 'success' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/telegram-update.yml
+    with:
+      from: ${{ needs.ship.outputs.base }}
+      to: ${{ needs.ship.outputs.head }}
+    secrets:
+      CLAUDE_GH_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+
   # Posts and articles go out later in the day, at the hour people read them
   # (Send posts, send-posts.yml: 15:00 UTC unless POST_HOUR_UTC says
   # otherwise), once the site is live, so the page a post links to exists and
@@ -605,11 +627,10 @@ jobs:
           BSKY: ${{ vars.BSKY_HANDLE }}
           MASTODON: ${{ vars.MASTODON_HANDLE }}
           THREADS: ${{ vars.THREADS_HANDLE }}
-          TELEGRAM: ${{ vars.TELEGRAM_CHANNEL }}
           DEVTO: ${{ vars.DEVTO_USERNAME }}
         run: |
           waiting=""
-          for pair in "bluesky:$BSKY" "mastodon:$MASTODON" "threads:$THREADS" "telegram:$TELEGRAM" "devto:$DEVTO"; do
+          for pair in "bluesky:$BSKY" "mastodon:$MASTODON" "threads:$THREADS" "devto:$DEVTO"; do
             channel="${pair%%:*}"; handle="${pair#*:}"
             if [ -n "$handle" ] && ls "outbox/$channel"/* > /dev/null 2>&1; then waiting="$waiting $channel"; fi
           done
