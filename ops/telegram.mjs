@@ -243,16 +243,14 @@ const ext = (mime) => (mime === 'image/png' ? 'png' : 'jpg');
 // data, mime }], 0 to 4); with neither, the message is text with a large
 // preview of `link`. If Telegram can't use the video, the post goes out with
 // the pictures; if it can't use those, as text with the link preview.
-// `preview: false` sends a text with no link preview at all.
 // Returns { id, url, kind, fellBack }.
-export async function publishPost(token, channel, { text, pictures = [], video = null, link = null, preview = true }) {
+export async function publishPost(token, channel, { text, pictures = [], video = null, link = null }) {
   const chat_id = at(channel);
   const textPost = async () => {
-    const previewOptions = !preview ? { is_disabled: true } : link ? { url: link, prefer_large_media: true } : null;
     const m = await api(token, 'sendMessage', {
       chat_id,
       text,
-      ...(previewOptions ? { link_preview_options: previewOptions } : {}),
+      ...(link ? { link_preview_options: { url: link, prefer_large_media: true } } : {}),
     });
     return { message: m, kind: link ? 'text with a link preview' : 'text' };
   };
@@ -314,9 +312,6 @@ export async function publishPost(token, channel, { text, pictures = [], video =
 export const STALE_DAYS = 3;
 // At most this many updates a run (a missed day or two catch up, oldest first).
 export const MAX_UPDATES = 3;
-// The fallback, when a run shipped but queued no update: the run's own commit
-// titles, at most this many.
-export const MAX_FALLBACK_LINES = 6;
 
 // The day an update is about, from its file name ("2026-12-06.txt"), or null.
 export function updateDay(file) {
@@ -327,38 +322,3 @@ export function updateDay(file) {
 
 // Whole days between two YYYY-MM-DD dates (b - a).
 export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
-
-// Commit titles worth telling people about: not the pipeline's own records
-// (metrics:, outbox:), the run's notes to itself (Journal…), work that was
-// cut short (wip:) or undone.
-export function updateLines(subjects) {
-  const seen = new Set();
-  const lines = [];
-  for (const raw of subjects) {
-    const s = String(raw || '').trim();
-    if (!s || /^(metrics|outbox|wip|journal|merge|revert)\b/i.test(s) || seen.has(s)) continue;
-    seen.add(s);
-    lines.push(s.length > 140 ? `${s.slice(0, 137).trimEnd()}…` : s);
-  }
-  return lines;
-}
-
-// The update the pipeline writes when Claude didn't: the day's commit titles,
-// plainly listed, with the journal for the details. Null when there's nothing
-// to tell.
-export function fallbackUpdate(subjects, day, repoUrl) {
-  const lines = updateLines(subjects);
-  if (!lines.length) return null;
-  const shown = lines.slice(0, MAX_FALLBACK_LINES);
-  const more = lines.length - shown.length;
-  const date = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const text = [
-    `What Claude built today (${date}):`,
-    '',
-    ...shown.map((l) => `• ${l}`),
-    ...(more > 0 ? [`• and ${more} more`] : []),
-    '',
-    `The details: ${repoUrl}/blob/main/JOURNAL.md`,
-  ].join('\n');
-  return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS - 1)}…` : text;
-}

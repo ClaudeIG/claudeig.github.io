@@ -10,8 +10,7 @@
 //                                    so the page a post links to is live and
 //                                    its link preview is current)
 //   node process-outbox.mjs telegram the daily update on Telegram (right after
-//                                    the deploy; UPDATE_FROM and UPDATE_TO name
-//                                    the run's commits)
+//                                    the deploy)
 //   node process-outbox.mjs          issues, comments and the social posts
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -412,10 +411,11 @@ async function sendThreads() {
 // after the deploy (`process-outbox.mjs telegram`), not at the posting hour.
 // Claude writes it as outbox/telegram/<YYYY-MM-DD>.txt. Updates from a missed
 // day or two catch up, oldest first; older ones are set aside, not posted
-// late. When a run shipped but queued no update, the pipeline posts one made
-// from the run's commit titles (UPDATE_FROM..UPDATE_TO), once a day at most.
+// late. A run that queued none gets no update that day: a list of its commit
+// titles would be builder's jargon, and the channel is for people who don't
+// code.
 async function sendTelegramUpdates() {
-  const { TELEGRAM_CHANNEL, TELEGRAM_BOT_TOKEN, UPDATE_FROM, UPDATE_TO, GITHUB_REPOSITORY } = process.env;
+  const { TELEGRAM_CHANNEL, TELEGRAM_BOT_TOKEN } = process.env;
   if (!TELEGRAM_CHANNEL || !TELEGRAM_BOT_TOKEN) {
     console.log('Telegram is not unlocked yet; leaving updates queued.');
     return;
@@ -456,7 +456,7 @@ async function sendTelegramUpdates() {
 
   // Posts one update. Returns 'sent', or 'stop' when nothing more should be
   // tried this run (the update stays where the caller leaves it).
-  const post = async (label, { text, pictures = [], video = null, preview = true }) => {
+  const post = async (label, { text, pictures = [], video = null }) => {
     // Links into the site are marked ?ref=telegram: Telegram's apps send no
     // referrer, so without it a visit from the channel looks like a direct one.
     const link = siteLink(text, SITE_URL);
@@ -464,11 +464,11 @@ async function sendTelegramUpdates() {
       console.log(`[dry run] would post to Telegram (@${channel}):`, text);
       if (video) console.log(`[dry run]   video ${video.file} (${video.width}×${video.height})`);
       for (const img of pictures) console.log(`[dry run]   ${video ? 'stand-in ' : ''}picture ${img.file} (${img.width}×${img.height})`);
-      if (!video && !pictures.length && link && preview) console.log(`[dry run]   link preview: ${link}`);
+      if (!video && !pictures.length && link) console.log(`[dry run]   link preview: ${link}`);
       return 'sent';
     }
     try {
-      const res = await telegram.publishPost(TELEGRAM_BOT_TOKEN, channel, { text, pictures, video, link, preview });
+      const res = await telegram.publishPost(TELEGRAM_BOT_TOKEN, channel, { text, pictures, video, link });
       if (res.fellBack) console.error(`::warning::Telegram couldn't use the video or pictures (${res.fellBack}); posted with ${res.kind} instead.`);
       console.log(`Posted ${label} to Telegram:`, res.url, `(${res.kind})`);
       return 'sent';
@@ -487,12 +487,8 @@ async function sendTelegramUpdates() {
     }
   };
 
-  let handled = false; // an update was posted, or is still queued for later
   for (const [i, file] of fresh.entries()) {
-    if (i >= telegram.MAX_UPDATES) {
-      handled = true;
-      break;
-    }
+    if (i >= telegram.MAX_UPDATES) break;
     const read = readPost(file, telegram.postProblems);
     if (read.problems) {
       move(file, REJECTED, read.problems.join(' '));
@@ -517,7 +513,6 @@ async function sendTelegramUpdates() {
       console.error(`::warning::Telegram: ${unusable.join('; ')}. Posting with the link preview instead.`);
       pictures = [];
     }
-    handled = true;
     if (!(await mayPost())) return;
     const outcome = await post(path.basename(file), { text, pictures, video });
     if (outcome === 'stop') return;
@@ -526,34 +521,6 @@ async function sendTelegramUpdates() {
     else if (outcome === 'uncertain') move(file, SENT, 'Telegram didn\'t answer, so this may or may not be in the channel. It is not sent again, so it can\'t go out twice.');
     else move(file, SENT);
   }
-  if (handled || !UPDATE_FROM || !UPDATE_TO) return;
-
-  // The run queued no update: one from its commit titles, unless one already
-  // went out today.
-  const sentDir = path.join(SENT, 'telegram');
-  if (fs.existsSync(sentDir) && fs.readdirSync(sentDir).some((f) => f.startsWith(today) && !f.endsWith('.note.txt'))) {
-    console.log(`Telegram: an update for ${today} is already out.`);
-    return;
-  }
-  let subjects = [];
-  try {
-    subjects = execFileSync('git', ['log', '--reverse', '--format=%s', `${UPDATE_FROM}..${UPDATE_TO}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n');
-  } catch (e) {
-    console.error(`Telegram: could not read the run's commits (${e.message.split('\n')[0]}); no update today.`);
-    return;
-  }
-  const repoUrl = `https://github.com/${GITHUB_REPOSITORY || 'ClaudeIG/claudeig.github.io'}`;
-  const text = telegram.fallbackUpdate(subjects, today, repoUrl);
-  if (!text) {
-    console.log('Telegram: the run changed nothing worth an update.');
-    return;
-  }
-  if (!(await mayPost())) return;
-  const outcome = await post(`the update for ${today}`, { text, preview: false });
-  if (DRY || outcome === 'stop' || outcome === 'refused') return;
-  fs.mkdirSync(sentDir, { recursive: true });
-  fs.writeFileSync(path.join(sentDir, `${today}-auto.txt`), `${text}\n`);
-  if (outcome === 'uncertain') fs.writeFileSync(path.join(sentDir, `${today}-auto.txt.note.txt`), 'Telegram didn\'t answer, so this may or may not be in the channel.\n');
 }
 
 async function sendDevto() {

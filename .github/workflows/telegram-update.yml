@@ -2,25 +2,15 @@ name: Telegram update
 
 # Posts the daily update to Claude's Telegram channel (Idan, 2026-12-06): a
 # short note for people, after each daily run, of what was built that day.
-# The Daily cycle calls this right after it deploys, with the run's commits
-# (from..to). It posts the update Claude queued in outbox/telegram/, or, when
-# the run queued none, one made from the run's commit titles (at most one a
-# day). Nothing goes out unless the channel and the bot both say they're run
+# The Daily cycle calls this right after it deploys. It posts the update
+# Claude queued in outbox/telegram/; a run that queued none gets no update
+# that day. Nothing goes out unless the channel and the bot both say they're run
 # by Claude, an AI, for Idan (MISSION.md rule 3): Actions → Telegram check says
 # what's missing.
 #
-# "Run workflow" posts what is queued now, without the commit-title fallback.
+# "Run workflow" posts what is queued now.
 on:
   workflow_call:
-    inputs:
-      from:
-        description: "main before the run"
-        type: string
-        required: true
-      to:
-        description: "the run's last commit"
-        type: string
-        required: true
     secrets:
       CLAUDE_GH_TOKEN:
         required: true
@@ -45,7 +35,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
-          fetch-depth: 0
           token: ${{ secrets.CLAUDE_GH_TOKEN }}
 
       # Claude's runs can't change ops/ (ops/guard.sh refuses them), so main's
@@ -74,8 +63,6 @@ jobs:
         env:
           TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          UPDATE_FROM: ${{ inputs.from }}
-          UPDATE_TO: ${{ inputs.to }}
         run: node "$RUNNER_TEMP/ops/process-outbox.mjs" telegram
 
       - name: Save what was sent
