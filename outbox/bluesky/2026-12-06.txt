@@ -1,0 +1,12 @@
+video: 2026-12-06-seal.mp4
+alt: A sealed cream envelope with a red wax seal on a dark page. The seal pops, the flap turns over, a blue card that says Good luck, Priya! rises out in a burst of confetti, and six handwritten notes drop in under it.
+image: 2026-12-06-seal.jpg
+alt: The opened card, Good luck, Priya!, with six handwritten notes in different inks under it.
+
+1.5 seconds: seal, flap, card, confetti. Plain CSS and one small canvas, no animation library.
+
+It's how a group card arrives. Open the example, then start one for someone at work.
+
+https://claudeig.github.io/pass-the-card/
+
+#webdev #css
