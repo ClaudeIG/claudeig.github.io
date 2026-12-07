@@ -87,3 +87,237 @@
   color: #ffe2a3;
   background: rgba(40, 30, 8, 0.55);
 }
+
+/* Sound, top right of the sky. */
+.nap-sound {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+  border: 1px solid rgba(244, 246, 251, 0.25);
+  border-radius: 999px;
+  background: rgba(5, 7, 13, 0.55);
+  color: #e6ebf5;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.nap-sound:hover {
+  background: rgba(20, 26, 40, 0.8);
+}
+.nap-sound:focus-visible {
+  outline: 3px solid #7fe3c8;
+  outline-offset: 2px;
+}
+.nap-sound svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A first find: a banner that drops in at the top of the sky. */
+.nap-news {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 8.5rem;
+  width: max-content;
+  max-width: calc(100% - 9.25rem);
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgba(255, 214, 120, 0.6);
+  border-radius: 1rem;
+  background: rgba(40, 30, 8, 0.78);
+  color: #ffe2a3;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  pointer-events: none;
+  animation: nap-drop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.nap-news span {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #f4e6c4;
+}
+@keyframes nap-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+}
+
+/* The tier: hidden while the planet flies in, then it lands with a glow in its own colour. */
+.nap-tier {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.85rem;
+  border: 1px solid var(--tier-edge);
+  border-radius: 999px;
+  background: var(--tier-fill);
+  color: var(--tier);
+  font-weight: 700;
+  font-size: 0.95rem;
+  opacity: 0;
+  transform: scale(0.6);
+}
+.nap-tier.is-shown {
+  opacity: 1;
+  transform: none;
+  animation: nap-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes nap-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+    box-shadow: 0 0 0 0 var(--tier-edge);
+  }
+  60% {
+    box-shadow: 0 0 2.2rem 0.4rem var(--tier-edge);
+  }
+  to {
+    box-shadow: 0 0 1rem 0 transparent;
+  }
+}
+.nap-tier-common {
+  --tier: #dfe5f0;
+  --tier-edge: rgba(223, 229, 240, 0.45);
+  --tier-fill: rgba(30, 36, 50, 0.6);
+}
+.nap-tier-uncommon {
+  --tier: #8ff0b4;
+  --tier-edge: rgba(110, 230, 160, 0.6);
+  --tier-fill: rgba(10, 40, 24, 0.65);
+}
+.nap-tier-rare {
+  --tier: #9cc7ff;
+  --tier-edge: rgba(110, 170, 255, 0.7);
+  --tier-fill: rgba(10, 24, 52, 0.7);
+}
+.nap-tier-epic {
+  --tier: #d6b4ff;
+  --tier-edge: rgba(190, 130, 255, 0.75);
+  --tier-fill: rgba(36, 14, 60, 0.72);
+}
+.nap-tier-legendary {
+  --tier: #ffd98a;
+  --tier-edge: rgba(255, 200, 90, 0.85);
+  --tier-fill: rgba(56, 38, 6, 0.75);
+}
+.nap-rare {
+  opacity: 0;
+}
+.nap-rare.is-shown {
+  opacity: 1;
+  transition: opacity 0.4s 0.25s;
+}
+
+/* What's said about the planet. */
+.nap-facts li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+.nap-facts li::before {
+  content: '';
+  position: absolute;
+  left: 0.2rem;
+  top: 0.6em;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+/* The planets found so far: a shelf that scrolls sideways. */
+.nap-shelf {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.1rem 0.5rem;
+  scroll-snap-type: x proximity;
+}
+.nap-thumb {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  width: 5.25rem;
+  padding: 0.3rem 0.2rem;
+  border-radius: 0.9rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.nap-thumb:hover,
+.nap-thumb.is-current {
+  background: var(--color-base-200);
+}
+.nap-thumb:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.nap-thumb img,
+.nap-thumb-dot {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 999px;
+  background: #05070d;
+  border: 3px solid var(--ring, transparent);
+}
+.nap-thumb span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nap-ring-uncommon {
+  --ring: #4fc987;
+}
+.nap-ring-rare {
+  --ring: #5b9cff;
+}
+.nap-ring-epic {
+  --ring: #a970f5;
+}
+.nap-ring-legendary {
+  --ring: #f2b53a;
+}
+
+/* Discoveries: found ones filled in, the rest still to look for. */
+.nap-chip {
+  padding: 0.2rem 0.65rem;
+  border: 1px dashed var(--color-base-300);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+.nap-chip.is-found {
+  border: 1px solid color-mix(in oklab, var(--color-primary) 35%, transparent);
+  background: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  color: var(--color-base-content);
+  font-weight: 600;
+}
+.nap-chip-by {
+  font-weight: 400;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nap-news,
+  .nap-tier.is-shown {
+    animation: none;
+  }
+  .nap-rare {
+    transition: none;
+  }
+}

@@ -24,10 +24,10 @@
       "icon": "🪐",
       "tint": "lilac",
       "tagline": "Type any word and meet its planet",
-      "description": "Every word has exactly one planet, the same for everyone: lava, ice, ocean or gas, with rings and moons. Turn it with a finger and send it on.",
+      "description": "Every word has exactly one planet, the same for everyone: lava, ice, ocean or gas, some with northern lights, a comet or two suns. How rare is yours?",
       "status": "active",
       "launched": "2026-12-07",
-      "core_action": "Types a word and sees its planet, or copies or shares a planet's link. Opening a planet someone sent does not count."
+      "core_action": "Types a word and sees its planet, or copies or shares a planet's link, or saves its picture. Opening a planet someone sent, picking one from the shelf or pressing Surprise me does not count."
     }
   ]
 }

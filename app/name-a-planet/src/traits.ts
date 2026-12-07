@@ -16,6 +16,33 @@ export interface Moon {
   speed: number;
 }
 
+export type WonderId = 'aurora' | 'glowSeas' | 'lightning' | 'comet' | 'twinSuns';
+export type Tier = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary';
+
+/** The rare sights a planet can have, in plain words. */
+export const WONDERS: Record<WonderId, { name: string; hint: string }> = {
+  aurora: { name: 'Northern lights', hint: 'Curtains of light over the poles, best seen on the night side.' },
+  glowSeas: { name: 'Glowing seas', hint: 'Seas that shine on the night side. Only worlds with water.' },
+  lightning: { name: 'Lightning storms', hint: 'Flashes in the clouds of a gas giant.' },
+  comet: { name: 'A comet', hint: 'A comet with a long tail, passing by.' },
+  twinSuns: { name: 'Two suns', hint: 'A second sun, lighting the night side in its own colour.' },
+};
+
+/** From "1 in N words": where each tier starts. */
+export const TIER_FROM: Record<Exclude<Tier, 'Common'>, number> = {
+  Uncommon: 30,
+  Rare: 200,
+  Epic: 1000,
+  Legendary: 10000,
+};
+
+export interface Comet {
+  /** Where on its path it is, in radians. */
+  phase: number;
+  /** How far its path leans, in radians. */
+  tilt: number;
+}
+
 export interface Rings {
   inner: number;
   outer: number;
@@ -68,6 +95,21 @@ export interface Planet {
   };
   /** What few planets have, in plain words. Empty for most. */
   rare: string[];
+  /** The rare sights it has, if any. */
+  wonders: WonderId[];
+  /** The colour of its northern lights. */
+  aurora: Rgb | null;
+  /** The colour its seas glow at night. */
+  seaGlow: Rgb | null;
+  lightning: boolean;
+  comet: Comet | null;
+  /** The colour of a second sun. */
+  sun2: Rgb | null;
+  /** About one word in this many makes a planet like this one. */
+  oneIn: number;
+  tier: Tier;
+  /** One line about its character. */
+  mood: string;
 }
 
 export const MAX_WORD = 24;
@@ -175,11 +217,13 @@ export function planetOf(input: string): Planet {
   let bands = 0;
   let tempC: number;
   const hueShift = between(-0.04, 0.04);
+  let strangeForests = false;
 
   if (kind === 'garden' || kind === 'ocean') {
     const sea = between(0.55, 0.64) + hueShift;
     // One garden world in eight grows something that isn't green.
     const strange = chance(0.125);
+    strangeForests = strange;
     const leaf = strange ? between(0.72, 0.95) : between(0.22, 0.36);
     if (strange) rare.push(leaf > 0.84 ? 'Crimson forests' : 'Violet forests');
     palette = [
@@ -302,31 +346,195 @@ export function planetOf(input: string): Planet {
   const gravity = Math.round(((radiusKm / 6371) * density) * 100) / 100;
   const dayHours = Math.round(giant ? between(8, 19) : between(9, 70));
   const yearDays = Math.round(giant ? between(2800, 62000) : between(70, 1900));
+  // Drawn in this order since the first planet: keep it.
+  const offset: [number, number, number] = [between(-60, 60), between(-60, 60), between(-60, 60)];
+  const detail = between(1.25, 2.3);
+  const tilt = between(-0.5, 0.5);
+  const spin = between(0.045, 0.085) * (giant ? 1.5 : 1);
+
+  // Wonders (added 2026-12-07): drawn after everything above, so no word's
+  // planet changed; a few planets only gained something rare. Every roll is
+  // drawn whether it is used or not, so a later addition can go after them.
+  const rolls = { aurora: rnd(), auroraHue: rnd(), seas: rnd(), seaHue: rnd(), storms: rnd(), comet: rnd(), cometPhase: rnd(), cometTilt: rnd(), twin: rnd(), twinHue: rnd(), mood: rnd() };
+  const odds = wonderOdds(kind);
+  const wonders: WonderId[] = [];
+  let aurora: Rgb | null = null;
+  if (rolls.aurora < odds.aurora) {
+    const h = rolls.auroraHue;
+    aurora = h < 0.55 ? hsl(0.37, 0.95, 0.58) : h < 0.85 ? hsl(0.8, 0.85, 0.66) : hsl(0.98, 0.9, 0.6);
+    wonders.push('aurora');
+  }
+  let seaGlow: Rgb | null = null;
+  if (rolls.seas < odds.glowSeas) {
+    seaGlow = hsl(0.45 + rolls.seaHue * 0.12, 0.95, 0.55);
+    wonders.push('glowSeas');
+  }
+  const lightning = rolls.storms < odds.lightning;
+  if (lightning) wonders.push('lightning');
+  let comet: Comet | null = null;
+  if (rolls.comet < odds.comet) {
+    comet = { phase: rolls.cometPhase * Math.PI * 2, tilt: (rolls.cometTilt - 0.5) * 1.1 };
+    wonders.push('comet');
+  }
+  let sun2: Rgb | null = null;
+  if (rolls.twin < odds.twinSuns) {
+    sun2 = rolls.twinHue < 0.5 ? hsl(0.03, 0.95, 0.6) : hsl(0.58, 0.9, 0.68);
+    wonders.push('twinSuns');
+  }
+  for (const id of wonders) rare.push(WONDERS[id].name);
+
+  // How many words, on average, make a planet like this one: the same kind,
+  // rings or none, the same number of moons, and the same rare things. The
+  // rolls are independent, so the chances multiply. Honest, not a guess.
+  let chance1 = chosen.weight / KINDS.reduce((sum, k) => sum + k.weight, 0);
+  if (rings) chance1 *= giant ? 0.5 : 0.07;
+  chance1 *= [0.3, 0.38, 0.24, 0.08][moonCount];
+  if (strangeForests) chance1 *= 0.125;
+  if (lights) chance1 *= 0.1;
+  for (const id of wonders) chance1 *= odds[id];
+  const oneIn = Math.max(2, Math.round(1 / chance1));
+  const moodLines = MOODS[kind];
 
   return {
     word,
     key,
     kind,
     kindName: chosen.name,
-    offset: [between(-60, 60), between(-60, 60), between(-60, 60)],
+    offset,
     palette,
     cloudColor,
     atmosphere,
     seaLevel,
     clouds,
-    detail: between(1.25, 2.3),
+    detail,
     caps,
     glow,
     cracks: kind === 'lava' ? 1 : kind === 'ice' ? 0.75 : kind === 'desert' ? 0.4 : 0,
     lights,
     bands,
-    tilt: between(-0.5, 0.5),
-    spin: between(0.045, 0.085) * (giant ? 1.5 : 1),
+    tilt,
+    spin,
     rings,
     moons,
     facts: { radiusKm, gravity, dayHours, yearDays, tempC },
     rare,
+    wonders,
+    aurora,
+    seaGlow,
+    lightning,
+    comet,
+    sun2,
+    oneIn,
+    tier: tierOf(oneIn),
+    mood: moodLines[Math.floor(rolls.mood * moodLines.length)],
   };
+}
+
+/** The chance of each wonder, for a planet of this kind. */
+export function wonderOdds(kind: PlanetKind): Record<WonderId, number> {
+  const wet = kind === 'garden' || kind === 'ocean' || kind === 'jungle';
+  return {
+    aurora: 0.1,
+    glowSeas: wet ? 0.15 : 0,
+    lightning: kind === 'gas' ? 0.25 : 0,
+    comet: 0.06,
+    twinSuns: 0.04,
+  };
+}
+
+export const TIERS: { tier: Tier; from: number }[] = [
+  { tier: 'Legendary', from: TIER_FROM.Legendary },
+  { tier: 'Epic', from: TIER_FROM.Epic },
+  { tier: 'Rare', from: TIER_FROM.Rare },
+  { tier: 'Uncommon', from: TIER_FROM.Uncommon },
+  { tier: 'Common', from: 0 },
+];
+
+/** Common, Uncommon, Rare, Epic or Legendary, from "1 in N words". */
+export function tierOf(oneIn: number): Tier {
+  return (TIERS.find((t) => oneIn >= t.from) ?? TIERS[TIERS.length - 1]).tier;
+}
+
+const MOODS: Record<PlanetKind, string[]> = {
+  garden: [
+    'Easygoing, green and good company.',
+    'Mild weather, long walks, no drama.',
+    'The kind of world you’d move to.',
+    'Soft hills, blue seas, a bit of everything.',
+  ],
+  ocean: [
+    'Calm on top, full of secrets underneath.',
+    'Mostly sea, and happy that way.',
+    'Deep, blue and hard to read.',
+    'Every shore is a beach.',
+  ],
+  desert: [
+    'Patient, sun-baked and quietly tough.',
+    'Golden, dry and in no hurry.',
+    'Hot days, cold nights, endless dunes.',
+    'Says little, sees everything.',
+  ],
+  ice: [
+    'Cool on the outside, deep inside.',
+    'Bright, crisp and a little distant.',
+    'Frozen seas and perfect silence.',
+    'Hard to warm up to, impossible to forget.',
+  ],
+  lava: [
+    'Hot-headed, bright and impossible to ignore.',
+    'Glows in the dark, burns through everything.',
+    'Never boring, rarely calm.',
+    'All fire, no chill.',
+  ],
+  jungle: [
+    'Wild, warm and always growing.',
+    'Loud, green and full of life.',
+    'Rains every afternoon, blooms every morning.',
+    'Untamed and proud of it.',
+  ],
+  gas: [
+    'Big presence, soft centre.',
+    'Huge, stormy and secretly gentle.',
+    'No ground to stand on, all atmosphere.',
+    'Takes up space and fills the sky.',
+  ],
+};
+
+/** The planet's numbers, said the way you'd tell a friend. */
+export function funFactsOf(planet: Planet): string[] {
+  const f = planet.facts;
+  const n = (x: number) => x.toLocaleString('en-US');
+  const year =
+    f.yearDays < 365
+      ? `A year is ${n(f.yearDays)} days: ${(365.25 / f.yearDays).toFixed(1)} birthdays every Earth year.`
+      : `A year is ${n(f.yearDays)} days: a birthday every ${(f.yearDays / 365.25).toFixed(1)} Earth years.`;
+  const g = f.gravity;
+  const weight =
+    g >= 0.95 && g <= 1.05
+      ? `Gravity ${g.toFixed(2)} g: it feels just like home.`
+      : g < 1
+        ? `Gravity ${g.toFixed(2)} g: you’d jump ${(1 / g).toFixed(1)} times as high.`
+        : `Gravity ${g.toFixed(2)} g: you’d weigh ${g.toFixed(1)} times as much.`;
+  const t = f.tempC;
+  const feel =
+    t < -89
+      ? 'colder than anywhere on Earth'
+      : t < 0
+        ? 'below freezing'
+        : t < 18
+          ? 'jacket weather'
+          : t < 36
+            ? 'T-shirt weather'
+            : t < 57
+              ? 'a heatwave every day'
+              : t < 100
+                ? 'hotter than anywhere on Earth'
+                : t < 327
+                  ? 'hot enough to boil water'
+                  : t < 1085
+                    ? 'hot enough to melt lead'
+                    : 'hot enough to melt copper';
+  return [`A day lasts ${f.dayHours} hours.`, year, weight, `${n(t)} °C: ${feel}.`, `${n(f.radiusKm)} km from its centre to its ${planet.kind === 'gas' ? 'cloud tops' : 'surface'}.`];
 }
 
 /** One line about a planet, for a label or a message: "an ice world with rings and 2 moons". */
