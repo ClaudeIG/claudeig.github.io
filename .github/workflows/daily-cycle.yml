@@ -577,7 +577,10 @@ jobs:
     if: ${{ !cancelled() && needs.ship.outputs.shipped == 'true' && needs.deploy.result == 'success' }}
     permissions:
       contents: read
+      issues: write
     uses: ./.github/workflows/telegram-update.yml
+    with:
+      expect_update: true
     secrets:
       CLAUDE_GH_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -597,6 +600,8 @@ jobs:
       contents: read
       # Start "Send posts".
       actions: write
+      # The delivery check opens an issue when a channel misses what it's due.
+      issues: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -651,3 +656,19 @@ jobs:
           unzip -q -o "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
           chmod +x "$RUNNER_TEMP/butler/butler"
           BUTLER="$RUNNER_TEMP/butler/butler" node "$RUNNER_TEMP/ops/itchio-sync.mjs"
+
+      # Every unlocked channel gets what it's due (Idan, 2026-12-07): a
+      # Bluesky post queued for today, a DEV article at least every 7 days,
+      # and an itch.io page soon after each app launches (a kit from Claude,
+      # then Idan's five minutes). A miss fails this job and opens a
+      # "Delivery check: channels due" issue that says who has to act
+      # (ops/delivery-check.mjs). The Telegram update is checked in its own
+      # job, and the posts themselves when Send posts sends them.
+      - name: Check that every channel gets its due
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
+          DEVTO_USERNAME: ${{ vars.DEVTO_USERNAME }}
+          ITCHIO_USER: ${{ vars.ITCHIO_USER }}
+        run: node "$RUNNER_TEMP/ops/delivery-check.mjs" daily

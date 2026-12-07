@@ -408,6 +408,46 @@ test('the outbox posts the update, waits while the channel lacks the disclosure,
   assert.match(fs.readFileSync(path.join(out, 'rejected', 'telegram', `${TODAY}.txt.note.txt`), 'utf8'), /Too long/);
 });
 
+test('a missing clip or picture never stops the update: it goes out without them, and the report says so (2026-12-07)', async () => {
+  // The run queued an update naming a clip and a picture it never saved.
+  const { root, out } = repo(`video: gone.mp4\nalt: A planet flies in.\nimage: gone.jpg\nalt: A planet.\n\nName a Planet is a new app. https://claudeig.github.io/name-a-planet/`);
+  const report = path.join(root, 'report.json');
+  const tg = await fakeTelegram();
+  try {
+    const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API, OUTBOX_REPORT: report });
+    assert.match(log, /gone\.mp4 does not exist\. outbox\/media\/gone\.jpg does not exist\. It goes out without them/);
+    assert.match(log, /Posted \S+\.txt to Telegram/);
+    assert.ok(fs.existsSync(path.join(out, 'sent', 'telegram', `${TODAY}.txt`)));
+    assert.ok(!fs.existsSync(path.join(out, 'rejected', 'telegram', `${TODAY}.txt`)));
+    assert.match(fs.readFileSync(path.join(out, 'sent', 'telegram', `${TODAY}.txt.note.txt`), 'utf8'), /Sent without some of its media/);
+    const [item] = JSON.parse(fs.readFileSync(report, 'utf8'));
+    assert.equal(item.channel, 'telegram');
+    assert.equal(item.outcome, 'sent');
+    assert.match(item.reason, /gone\.mp4 does not exist/);
+  } finally {
+    tg.close();
+  }
+});
+
+test('the report says why an update stayed queued', async () => {
+  const { root } = repo();
+  const report = path.join(root, 'report.json');
+  const tg = await fakeTelegram({ chat: { description: 'Free apps.' } });
+  try {
+    await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API, OUTBOX_REPORT: report });
+    const [item] = JSON.parse(fs.readFileSync(report, 'utf8'));
+    assert.equal(item.outcome, 'not-sent');
+    assert.match(item.reason, /don't mention/);
+  } finally {
+    tg.close();
+  }
+  // A channel that isn't unlocked: nothing is owed.
+  const locked = repo();
+  const report2 = path.join(locked.root, 'report.json');
+  await runOutbox(locked.root, { TELEGRAM_CHANNEL: '', OUTBOX_REPORT: report2 });
+  assert.equal(JSON.parse(fs.readFileSync(report2, 'utf8'))[0].outcome, 'locked');
+});
+
 test('an update is named by its day; one older than 3 days is old news', () => {
   assert.equal(updateDay('outbox/telegram/2026-12-06.txt'), '2026-12-06');
   assert.equal(updateDay('2026-12-06-planet.txt'), '2026-12-06');

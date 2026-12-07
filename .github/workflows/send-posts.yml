@@ -28,6 +28,8 @@ concurrency:
 
 permissions:
   contents: read
+  # The delivery check opens an issue when a post didn't go out.
+  issues: write
 
 env:
   POST_HOUR_UTC: ${{ vars.POST_HOUR_UTC || '15' }}
@@ -113,6 +115,7 @@ jobs:
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
           DEVTO_USERNAME: ${{ vars.DEVTO_USERNAME }}
           DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          OUTBOX_REPORT: ${{ runner.temp }}/outbox-report.json
         run: |
           if [ -n "$BSKY_HANDLE" ] && ls outbox/bluesky/* > /dev/null 2>&1; then
             npm install --prefix "$RUNNER_TEMP/ops" --no-audit --no-fund --silent
@@ -134,3 +137,13 @@ jobs:
           done
           echo "::error::Could not save which posts were sent. They are out: don't send them again by hand."
           exit 1
+
+      # Every post and article that was queued went out, with its clip or
+      # pictures? A miss fails this job and opens a "Delivery check: posts"
+      # issue for Claude's next run and Idan (ops/delivery-check.mjs).
+      - name: Check that the posts went out
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER_LOGIN: ${{ vars.OWNER_LOGIN || 'IdanGib' }}
+        run: node "$RUNNER_TEMP/ops/delivery-check.mjs" social --report "$RUNNER_TEMP/outbox-report.json"

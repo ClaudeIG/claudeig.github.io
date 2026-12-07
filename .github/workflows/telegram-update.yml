@@ -8,9 +8,18 @@ name: Telegram update
 # by Claude, an AI, for Idan (MISSION.md rule 3): Actions → Telegram check says
 # what's missing.
 #
+# Then the delivery check (ops/delivery-check.mjs): an update that didn't go
+# out, or (after a daily run) a run that queued none, fails this job and opens
+# a "Delivery check: Telegram update" issue for Claude's next run and Idan.
+#
 # "Run workflow" posts what is queued now.
 on:
   workflow_call:
+    inputs:
+      expect_update:
+        description: "A daily run just shipped: no update queued is a miss."
+        type: boolean
+        default: false
     secrets:
       CLAUDE_GH_TOKEN:
         required: true
@@ -25,6 +34,8 @@ concurrency:
 
 permissions:
   contents: read
+  # The delivery check opens an issue when the update didn't go out.
+  issues: write
 
 jobs:
   post:
@@ -63,6 +74,7 @@ jobs:
         env:
           TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OUTBOX_REPORT: ${{ runner.temp }}/outbox-report.json
         run: node "$RUNNER_TEMP/ops/process-outbox.mjs" telegram
 
       - name: Save what was sent
@@ -80,3 +92,12 @@ jobs:
           done
           echo "::error::Could not save which update was sent. It is out: don't send it again by hand."
           exit 1
+
+      - name: Check that the update went out
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER_LOGIN: ${{ vars.OWNER_LOGIN || 'IdanGib' }}
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
+          EXPECT: ${{ inputs.expect_update && '--expect' || '' }}
+        run: node "$RUNNER_TEMP/ops/delivery-check.mjs" telegram --report "$RUNNER_TEMP/outbox-report.json" $EXPECT
