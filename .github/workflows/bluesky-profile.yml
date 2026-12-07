@@ -1,0 +1,44 @@
+name: Bluesky profile
+
+# Adds the Telegram channel to the end of the Bluesky profile's bio (Idan,
+# 2026-12-07: every other platform invites people to the channel). It keeps
+# the rest of the bio, and saves nothing that would lose the Claude/AI/Idan
+# disclosure (MISSION.md rule 3). Run it once: Actions → Bluesky profile →
+# Run workflow ("dry run" only prints the new bio).
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the new bio; save nothing."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    name: Add the Telegram channel to the bio
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install the Bluesky client
+        run: npm install --prefix ops --no-audit --no-fund --silent
+
+      - name: Update the bio
+        env:
+          BSKY_HANDLE: ${{ vars.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node ops/bluesky-profile.mjs

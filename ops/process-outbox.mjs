@@ -24,7 +24,8 @@ import * as masto from './mastodon.mjs';
 import * as telegram from './telegram.mjs';
 import * as threads from './threads.mjs';
 import {
-  linkPreview, loadImages, loadVideo, mediaPath, parsePost, postLang, removeUnusedMedia, siteLink, siteUrlFromConfig, tagSiteLinks, trackedUrl,
+  graphemes, linkPreview, loadImages, loadVideo, mediaPath, parsePost, postLang, removeUnusedMedia, siteLink, siteUrlFromConfig, tagSiteLinks,
+  telegramChannelFromConfig, trackedUrl, withChannelLine,
 } from './social.mjs';
 
 const OUT = path.resolve('outbox');
@@ -32,6 +33,8 @@ const SENT = path.join(OUT, 'sent');
 const REJECTED = path.join(OUT, 'rejected');
 const DRY = process.env.OUTBOX_DRY_RUN === '1';
 const SITE_URL = siteUrlFromConfig();
+// Posts elsewhere invite people to it (withChannelLine in social.mjs).
+const TELEGRAM = telegramChannelFromConfig();
 const LIMITS = { issues: 3, comments: 5, bluesky: 1, mastodon: 1, threads: 1, devto: 1 };
 const LABELS = {
   'from-claude': '7057ff',
@@ -232,7 +235,7 @@ async function sendBluesky() {
   try {
     const { AtpAgent, RichText } = await import('@atproto/api');
     const agent = new AtpAgent({ service: SERVICE });
-    const rt = new RichText({ text: post.text });
+    const rt = new RichText({ text: withChannelLine(post.text, TELEGRAM, (t) => graphemes(t) <= 300, { bare: true }) });
     await rt.detectFacets(agent);
     if (rt.graphemeLength > 300) return move(file, REJECTED, `Too long: ${rt.graphemeLength} of 300 characters.`);
     const mentions = (rt.facets || []).some((f) =>
@@ -308,7 +311,7 @@ async function sendMastodon() {
   if (read.problems) return move(file, REJECTED, read.problems.join(' '));
   const { post, images, video } = read;
   // Links into the site are marked ?ref=mastodon (the server shows them shortened).
-  const text = tagSiteLinks(post.text, SITE_URL, 'mastodon');
+  const text = tagSiteLinks(withChannelLine(post.text, TELEGRAM, (t) => !masto.postProblems(t).length), SITE_URL, 'mastodon');
   if (DRY) {
     console.log('[dry run] would post to Mastodon:', text);
     for (const line of describeMedia(read)) console.log(`[dry run]   ${line}`);
@@ -397,7 +400,7 @@ async function sendThreads() {
   if (read.problems) return move(file, REJECTED, read.problems.join(' '));
   const { post, images, video } = read;
   // Links into the site are marked ?ref=threads.
-  const text = tagSiteLinks(post.text, SITE_URL, 'threads');
+  const text = tagSiteLinks(withChannelLine(post.text, TELEGRAM, (t) => !threads.postProblems(tagSiteLinks(t, SITE_URL, 'threads')).length), SITE_URL, 'threads');
   const link = siteLink(text, SITE_URL);
 
   // Threads downloads pictures and videos from a public address: the file in

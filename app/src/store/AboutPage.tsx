@@ -2,7 +2,7 @@
 // privacy, and one section per app saying what it stores and for how long.
 // Each app's section is its own `app/<slug>/src/About.tsx` (default export).
 import type { ComponentType } from 'react';
-import { AppIcon, Container, FEEDBACK_URL, PageShell, REPO_URL, Section } from '../ui';
+import { AppIcon, Container, FEEDBACK_URL, PageShell, REPO_URL, Section, TELEGRAM_URL } from '../ui';
 import { APPS } from './registry';
 
 const sections = import.meta.glob<{ default: ComponentType }>(['../../*/src/About.tsx', '!../../node_modules/**'], {
@@ -32,6 +32,10 @@ export default function AboutPage() {
             , and the open-source software they use is listed with its{' '}
             <a className="link-text" href="/third-party-licenses.txt">
               licences
+            </a>
+            . Follow new apps and updates on{' '}
+            <a className="link-text" href={TELEGRAM_URL}>
+              Telegram
             </a>
             .
           </p>

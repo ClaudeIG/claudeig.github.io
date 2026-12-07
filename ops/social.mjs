@@ -401,3 +401,40 @@ export function siteUrlFromConfig(file = path.resolve('metrics/config.json')) {
     return '';
   }
 }
+
+// Claude's Telegram channel, from metrics/config.json (empty until it is
+// unlocked).
+export function telegramChannelFromConfig(file = path.resolve('metrics/config.json')) {
+  try {
+    return String(JSON.parse(fs.readFileSync(file, 'utf8')).telegram_channel || '').trim().replace(/^@/, '');
+  } catch {
+    return '';
+  }
+}
+
+// Idan, 2026-12-07: invite people to the Telegram channel from every other
+// platform. A post on Bluesky, Mastodon or Threads ends with one of these
+// lines, the first that still fits the channel's length (before a closing
+// line of hashtags, so the tags stay last), unless it already links the
+// channel. `bare` writes the address without https:// (Bluesky links it
+// anyway, and it's shorter); Mastodon and Threads link only full addresses.
+export const channelLines = (channel, { bare = false } = {}) => {
+  const url = `${bare ? '' : 'https://'}t.me/${channel}`;
+  return [`Daily updates on Telegram: ${url}`, `Daily updates: ${url}`];
+};
+
+export function withChannelLine(text, channel, fits, { bare = false } = {}) {
+  const name = String(channel || '').trim().replace(/^@/, '');
+  if (!name || String(text).toLowerCase().includes(`t.me/${name.toLowerCase()}`)) return text;
+  const lines = String(text).trimEnd().split('\n');
+  const tags = lines.length > 1 && /^\s*(#[\p{L}\p{N}_]+\s*)+$/u.test(lines[lines.length - 1]) ? lines.pop() : null;
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  for (const line of channelLines(name, { bare })) {
+    const out = [...lines, '', line, ...(tags !== null ? ['', tags] : [])].join('\n');
+    if (fits(out)) return out;
+  }
+  return text;
+}
+
+// Graphemes, as Bluesky counts a post's length.
+export const graphemes = (s) => [...new Intl.Segmenter().segment(String(s))].length;
