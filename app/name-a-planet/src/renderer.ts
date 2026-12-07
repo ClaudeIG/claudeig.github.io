@@ -186,6 +186,8 @@ export interface ViewOptions {
   calm?: boolean;
   /** Called once, the first time the visitor turns the planet. */
   onTurn?: () => void;
+  /** Called when a planet given to setPlanet() has finished flying in (at once in the calm version). */
+  onLanded?: () => void;
 }
 
 interface Painter {
@@ -290,6 +292,7 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
   let lastY = 0;
   let turned = false;
   let dead = false;
+  let landed = true;
   // Two fingers on the planet: how far apart they were.
   const touches = new Map<number, { x: number; y: number }>();
   // Fewer pixels when frames come slowly, so a modest phone stays smooth.
@@ -330,6 +333,10 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
     last = now;
     if (!options.calm) time += dt;
     arrived += dt;
+    if (!landed && arrived >= ARRIVAL) {
+      landed = true;
+      options.onLanded?.();
+    }
     if (!dragging) {
       yaw += velYaw * dt;
       pitch += velPitch * dt;
@@ -409,9 +416,10 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
       time = 0;
       if (!options.calm) {
         arrived = 0;
+        landed = false;
         // It swings in as it arrives, then slows down as if let go.
         velYaw = 1.5;
-      }
+      } else options.onLanded?.();
       wake();
     },
     turn(byYaw, byPitch) {
