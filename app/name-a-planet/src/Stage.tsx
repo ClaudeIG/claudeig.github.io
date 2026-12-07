@@ -61,6 +61,8 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
   const foundRef = useRef<string[]>([]);
   const soundRef = useRef(true);
   const shownRef = useRef(planetOf(first).key);
+  // What to do when the planet in the sky has landed: the renderer says when, so a slow phone waits for it.
+  const onLanded = useRef<(() => void) | null>(null);
   const planet = planetOf(word);
 
   const later = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
@@ -76,16 +78,16 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
     }
     setWord(next.word);
     shownRef.current = next.key;
+    view.current?.setPlanet(next);
     // In the address bar, so the page can be reloaded, bookmarked or copied as it is.
     history.replaceState(null, '', wordToHash(next.word));
     timers.current.forEach(clearTimeout);
     timers.current = [];
     setNews([]);
     const loud = soundRef.current && how !== 'link';
-    const wait = calm.current ? 0 : ARRIVAL * 1000;
     setRevealed(calm.current);
     if (loud && !calm.current) whoosh(ARRIVAL);
-    later(wait, () => {
+    const land = () => {
       setRevealed(true);
       if (loud) chord(next);
       if (next.tier === 'Epic' || next.tier === 'Legendary') track(`${APP}/epic`);
@@ -94,7 +96,19 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
         if (loud) later(450, discovery);
         later(4200, () => setNews([]));
       }
-    });
+    };
+    if (view.current && !calm.current) {
+      // The renderer calls this once the new planet is in; a timer in case it never draws.
+      let done = false;
+      const once = () => {
+        if (!done) {
+          done = true;
+          land();
+        }
+      };
+      onLanded.current = once;
+      later(ARRIVAL * 1000 * 4, once);
+    } else later(calm.current ? 0 : ARRIVAL * 1000, land);
   };
 
   // A planet someone sent: the word after the #, now and whenever it changes. And what this browser kept.
@@ -122,20 +136,25 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
 
   useEffect(() => {
     if (!canvas.current) return;
-    const made = createPlanetView(canvas.current, planetOf(word), { calm: calm.current, onTurn: () => track(`${APP}/turn`) });
+    // The planet shown by now: a link's word may have arrived a moment ago.
+    const made = createPlanetView(canvas.current, planetOf(shownRef.current), {
+      calm: calm.current,
+      onTurn: () => track(`${APP}/turn`),
+      onLanded: () => {
+        const then = onLanded.current;
+        onLanded.current = null;
+        then?.();
+      },
+    });
     view.current = made;
     setDrawn(made !== null);
     return () => {
       made?.destroy();
       view.current = null;
     };
-    // Made once; later words go through setPlanet below.
+    // Made once; later planets go to it through show().
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    view.current?.setPlanet(planetOf(word));
-  }, [word]);
 
   // A small picture of each found planet, one per frame so the big one stays smooth.
   useEffect(() => {
