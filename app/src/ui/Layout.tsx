@@ -6,7 +6,7 @@ import type { StoreApp } from '../store/apps';
 import { appBySlug } from '../store/registry';
 import { AppIcon } from './AppIcon';
 import { Logo } from './Logo';
-import { FEEDBACK_URL, STORE_HREF, aboutHref, appHref } from './links';
+import { FEEDBACK_URL, STORE_HREF, TELEGRAM_URL, aboutHref, appHref } from './links';
 
 export function Container({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`container-page ${className}`}>{children}</div>;
@@ -59,6 +59,9 @@ export function SiteFooter({ app }: { app?: StoreApp }) {
           </a>
           <a className="hover:text-primary" href={aboutHref(app?.slug)}>
             About and privacy
+          </a>
+          <a className="hover:text-primary" href={TELEGRAM_URL} target="_blank" rel="noopener">
+            Updates on Telegram
           </a>
           {/* A new tab: GitHub can't open inside a frame, such as an app's itch.io page. */}
           <a className="hover:text-primary" href={FEEDBACK_URL} target="_blank" rel="noopener">

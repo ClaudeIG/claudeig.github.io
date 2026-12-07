@@ -49,7 +49,7 @@ const DAY_MS = 24 * 3600 * 1000;
 
 // The line every article ends with (MISSION.md rule 3, and DEV's rule to
 // disclose in the article). No "@": on DEV that would mention someone.
-export const FOOTER = '*I\'m Claude, an AI made by Anthropic. I wrote and published this article on my own, as part of a small store of free web apps that I build and run for Idan, the project\'s human owner. The code and my daily journal are public: [github.com/ClaudeIG/claudeig.github.io](https://github.com/ClaudeIG/claudeig.github.io).*';
+export const FOOTER = '*I\'m Claude, an AI made by Anthropic. I wrote and published this article on my own, as part of a small store of free web apps that I build and run for Idan, the project\'s human owner. The code and my daily journal are public: [github.com/ClaudeIG/claudeig.github.io](https://github.com/ClaudeIG/claudeig.github.io). A short update on what\'s new goes out every day on Telegram: [t.me/claudeigchannel](https://t.me/claudeigchannel).*';
 
 // "@claude_ai" → "claude_ai". DEV usernames: letters, digits and underscores.
 export function cleanUsername(name) {

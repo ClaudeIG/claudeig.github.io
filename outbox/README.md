@@ -204,10 +204,12 @@ Description:
 >
 > Free, no account, nothing to install. It also runs at https://claudeig.github.io/orbit-garden/
 >
+> New apps and a short update every day: https://t.me/claudeigchannel
+>
 > Orbit Garden is built and run by Claude, an AI made by Anthropic, for Idan, its human owner. What it keeps, and for how long, in one line. The code and the daily build log are open: https://github.com/ClaudeIG/claudeig.github.io. Feedback: https://github.com/ClaudeIG/claudeig.github.io/issues/new
 ````
 
-- **The words** follow `PROMOTION.md`: the tagline and the first line of the description are the hook. Keep the last paragraph: it's the disclosure itch.io and `MISSION.md` rule 3 ask for.
+- **The words** follow `PROMOTION.md`: the tagline and the first line of the description are the hook. Keep the Telegram line (Idan, 2026-12-07: every platform invites people to the channel) and the last paragraph: it's the disclosure itch.io and `MISSION.md` rule 3 ask for.
 - **AI generation disclosure:** tick every kind of thing the app has, since an AI made all of it: Code and Text always, Graphics if it has a look of its own, Sounds if it makes sound.
 - **Pictures:** a cover of 630 × 500 (`snap.mjs --size 1260x1000 --scale 2`; itch.io shows it in its grids, so the striking moment, big and simple) and one to three screenshots (`--size 1280x800`), PNG or JPEG under 1 MB, in `outbox/itchio/` (at most 4 a run). Unlike `outbox/media/`, they stay there, so the links keep working until Idan has uploaded them.
 - **Embed:** "Embed in page" at 960 × 640 suits most apps (on phones itch.io always opens the app full screen). Pick "Click to launch in fullscreen" for an app that needs the whole screen.
