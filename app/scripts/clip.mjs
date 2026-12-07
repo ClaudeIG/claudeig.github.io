@@ -126,7 +126,9 @@ if (opts.script && typeof act !== 'function') {
 
 const css = { width: Math.round(opts.width / opts.scale), height: Math.round(opts.height / opts.scale) };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'clip-'));
-const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required'] });
+// Headless Chrome has no GPU here: these let it draw WebGL and WebGL2 canvases in software.
+const WEBGL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required', ...WEBGL] });
 let frames = [];
 try {
   const page = await browser.newPage();

@@ -91,6 +91,31 @@ export function uniformsOf(planet: Planet, pose: Pose) {
   };
 }
 
+/**
+ * Where the planet sits in a canvas of this size (CSS pixels). On a tall or
+ * square stage it fills the short side; on a wide one it is a little smaller
+ * and higher, so the name under it doesn't cover its lower edge.
+ */
+export function frameOf(width: number, height: number): { zoom: number; lift: number } {
+  const aspect = Math.max(1, width) / Math.max(1, height);
+  const wide = Math.max(0, Math.min(1, (aspect - 1) * 1.5));
+  // A phone's tall stage has room above: the planet moves up into it, a little smaller.
+  const tall = Math.max(0, Math.min(1, (1 / aspect - 1) * 2));
+  return { zoom: 1 + 0.22 * wide + 0.1 * tall, lift: 0.055 + 0.11 * wide + 0.07 * tall };
+}
+
+/** How long a new planet takes to fly in, in seconds. */
+export const ARRIVAL = 1.1;
+
+/**
+ * How much farther away the camera is, `t` seconds after a planet appears:
+ * it starts small and far off and slows as it arrives (1 once it is there).
+ */
+export function arrivalOf(t: number): number {
+  const k = Math.max(0, Math.min(1, t / ARRIVAL));
+  return 1 + 2.4 * Math.pow(1 - k, 3);
+}
+
 export interface PlanetView {
   setPlanet(planet: Planet): void;
   /** Turns the view by this much, in radians (for the keyboard and for buttons). */
@@ -148,6 +173,8 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
   let velYaw = 0;
   let velPitch = 0;
   let time = 0;
+  // Seconds since this planet appeared: it flies in (not in the calm version).
+  let arrived = options.calm ? ARRIVAL : 0;
   let last = 0;
   let frame = 0;
   let dragging = false;
@@ -178,7 +205,9 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
     gl.uniformMatrix3fv(loc('uView'), false, u.uView);
     gl.uniformMatrix3fv(loc('uSpin'), false, u.uSpin);
     gl.uniform3fv(loc('uSun'), u.uSun);
-    gl.uniform1f(loc('uDist'), u.uDist);
+    gl.uniform1f(loc('uDist'), u.uDist * arrivalOf(arrived));
+    const fit = frameOf(canvas.clientWidth, canvas.clientHeight);
+    gl.uniform2f(loc('uFrame'), fit.zoom, fit.lift);
     gl.uniform3fv(loc('uOffset'), u.uOffset);
     gl.uniform3fv(loc('uPal'), u.uPal);
     gl.uniform3fv(loc('uCloudCol'), u.uCloudCol);
@@ -209,6 +238,7 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
     }
     last = now;
     if (!options.calm) time += dt;
+    arrived += dt;
     if (!dragging) {
       yaw += velYaw * dt;
       pitch += velPitch * dt;
@@ -277,6 +307,11 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
     setPlanet(next) {
       planet = next;
       time = 0;
+      if (!options.calm) {
+        arrived = 0;
+        // It swings in as it arrives, then slows down as if let go.
+        velYaw = 1.5;
+      }
       wake();
     },
     turn(byYaw, byPitch) {

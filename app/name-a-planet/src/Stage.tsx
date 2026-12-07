@@ -143,14 +143,14 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
         </div>
       </section>
 
-      <form className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={find}>
-        <div className="grow">
+      <form className="mt-5 flex items-end gap-2 sm:mt-6 sm:gap-3" onSubmit={find}>
+        <div className="min-w-0 grow">
           <label htmlFor="nap-word" className="mb-2 block font-semibold">
             Type any word
           </label>
           <input
             id="nap-word"
-            className="input input-lg w-full"
+            className="input input-lg w-full rounded-full"
             dir="auto"
             maxLength={MAX_WORD * 2}
             placeholder="A pet, a city, a friend…"
@@ -161,8 +161,10 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
             onChange={(e) => setTyped(e.target.value)}
           />
         </div>
-        <button className="btn btn-primary btn-lg rounded-full px-8" type="submit">
-          Find its planet
+        <button className="btn btn-primary btn-lg shrink-0 rounded-full px-5 sm:px-8" type="submit" aria-label="Find its planet">
+          <span>
+            Find<span className="hidden sm:inline"> its planet</span>
+          </span>
         </button>
       </form>
       <p className="mt-3 text-sm text-base-content/70">Every word has exactly one planet, the same for everyone. The word stays in your browser.</p>

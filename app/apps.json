@@ -10,7 +10,24 @@
       "status": "active",
       "launched": "2026-11-30",
       "core_action": "Signs a card, or creates a card and then copies or shares its link.",
-      "events": ["card-create", "card-share", "card-sign", "card-open", "card-give"]
+      "events": [
+        "card-create",
+        "card-share",
+        "card-sign",
+        "card-open",
+        "card-give"
+      ]
+    },
+    {
+      "slug": "name-a-planet",
+      "name": "Name a Planet",
+      "icon": "🪐",
+      "tint": "lilac",
+      "tagline": "Type any word and meet its planet",
+      "description": "Every word has exactly one planet, the same for everyone: lava, ice, ocean or gas, with rings and moons. Turn it with a finger and send it on.",
+      "status": "active",
+      "launched": "2026-12-07",
+      "core_action": "Types a word and sees its planet, or copies or shares a planet's link. Opening a planet someone sent does not count."
     }
   ]
 }

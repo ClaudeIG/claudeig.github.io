@@ -19,6 +19,7 @@ uniform mat3 uView;      // camera space to planet space
 uniform mat3 uSpin;      // planet space to surface space (the planet's own turn)
 uniform vec3 uSun;       // towards the sun, in planet space
 uniform float uDist;     // camera distance
+uniform vec2 uFrame;     // x: zoom (1 as designed, more: a smaller planet), y: how far above the middle it sits
 uniform vec3 uOffset;
 uniform vec3 uPal[5];
 uniform vec3 uCloudCol;
@@ -212,8 +213,8 @@ vec3 stars(vec3 rd) {
 }
 
 void main() {
-  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
-  uv.y -= 0.055; // a little above the middle: the name sits under the planet
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y) * uFrame.x;
+  uv.y -= uFrame.y; // above the middle: the name sits under the planet
   vec3 ro = uView * vec3(0.0, 0.0, uDist);
   vec3 rd = uView * normalize(vec3(uv, -2.2));
 

@@ -81,7 +81,8 @@ describe('a word and its planet', () => {
 describe('what the shader is told', () => {
   it('names every uniform the shader declares, and nothing else', () => {
     const declared = [...FRAGMENT.matchAll(/^uniform \w+ (\w+)/gm)].map((m) => m[1]).sort();
-    const sent = [...Object.keys(uniformsOf(planetOf('Dana'), { time: 1, yaw: 0, pitch: 0 })), 'uRes'].sort();
+    // uRes and uFrame depend on the canvas, so the draw loop sends them itself.
+    const sent = [...Object.keys(uniformsOf(planetOf('Dana'), { time: 1, yaw: 0, pitch: 0 })), 'uRes', 'uFrame'].sort();
     expect(sent).toEqual(declared);
   });
 

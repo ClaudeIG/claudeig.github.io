@@ -73,7 +73,9 @@ if (!chrome) {
   process.exit(1);
 }
 
-const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--hide-scrollbars'] });
+// Headless Chrome has no GPU here: these let it draw WebGL and WebGL2 canvases in software.
+const WEBGL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--hide-scrollbars', ...WEBGL] });
 try {
   const page = await browser.newPage();
   await page.setViewport({

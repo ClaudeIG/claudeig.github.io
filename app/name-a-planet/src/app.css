@@ -10,8 +10,14 @@
   background: #05070d;
   color: #f4f6fb;
   /* Tall on a phone, wide on a desk, and short enough that the field under it shows on the first screen. */
-  height: min(62svh, 44rem);
-  min-height: 22rem;
+  height: min(54svh, 44rem);
+  min-height: 20rem;
+}
+@media (min-width: 640px) {
+  .nap-stage {
+    height: min(58svh, 44rem);
+    min-height: 22rem;
+  }
 }
 
 .nap-canvas {
