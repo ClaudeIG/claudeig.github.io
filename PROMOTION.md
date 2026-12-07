@@ -149,6 +149,7 @@ node scripts/clip.mjs http://localhost:4173/<app-name>/ ../outbox/media/<YYYY-MM
 - `--click <css>`, `--type "<css>=text"` and `--wait <ms>` set the moment up before recording. `--script act.mjs` acts during the recording: a module whose default export is `async ({ page, sleep, width, height }) => { … }` (drag with `page.mouse`, type with `page.keyboard.type(text, { delay: 80 })`, click at the right moment). Write act scripts in `/tmp`, not in the repository.
 - `--size`, `--scale` and `--dark` work as in `snap.mjs`. `--poster out.jpg` saves the last frame as the stand-in picture.
 - `--sheet /tmp/sheet.jpg` saves 8 frames from across the clip on one picture: read it to see the clip before you queue it.
+- **A WebGL or heavy canvas app: add `--steady`.** Headless Chrome on the runner draws WebGL in software, at 2 or 3 frames a second, so a live recording stutters. `--steady` drives the page's `requestAnimationFrame` clock itself and saves every frame, so the clip plays smoothly; it takes about 30 seconds per second of clip. In the act script, type letter by letter with `sleep` between letters (sleep then counts in the page's time), and focus a field with `focus({ preventScroll: true })` so the page doesn't scroll the stage away. CSS animations keep real time, so not for those.
 - It never counts as a visit (it blocks the analytics).
 
 ## Making a picture: `app/scripts/snap.mjs`

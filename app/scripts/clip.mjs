@@ -37,6 +37,15 @@
 //                       picture, to look at the clip without playing it.
 //   --dark              dark mode.
 //   --max-kb 1900       the most the clip may weigh.
+//   --steady            for a canvas too heavy to record live here (headless
+//                       Chrome draws WebGL in software, at a few frames a
+//                       second): the page's requestAnimationFrame clock is
+//                       driven by the script, 1/60 s a step, and every second
+//                       step is a frame of the clip, so it plays smoothly at
+//                       any speed. The `sleep` given to --script then waits in
+//                       the page's time (type a word letter by letter with
+//                       sleeps between). CSS animations and timers keep real
+//                       time, so use it for canvas apps only.
 //
 // Record your local build (npm run build, then npx vite preview), not the
 // live site: requests to the analytics are blocked anyway, so a clip is
@@ -67,6 +76,7 @@ function parseArgs(argv) {
     else if (a === '--sheet') opts.sheet = next();
     else if (a === '--dark') opts.dark = true;
     else if (a === '--max-kb') opts.maxKb = Number(next());
+    else if (a === '--steady') opts.steady = true;
     else rest.push(a);
   }
   [opts.url, opts.out] = rest;
@@ -141,6 +151,31 @@ try {
   await page.setRequestInterception(true);
   page.on('request', (r) => (/goatcounter|gc\.zgo\.at/.test(r.url()) ? r.abort() : r.continue()));
   page.on('pageerror', (e) => console.error(`Page error: ${e}`));
+  if (opts.steady) {
+    // The page's animation clock, stepped from here (see --steady).
+    await page.evaluateOnNewDocument(() => {
+      let now = 0;
+      let next = 1;
+      const waiting = new Map();
+      window.requestAnimationFrame = (cb) => {
+        waiting.set(next, cb);
+        return next++;
+      };
+      window.cancelAnimationFrame = (id) => waiting.delete(id);
+      window.__clipStep = () => {
+        now += 1000 / 60;
+        const due = [...waiting.values()];
+        waiting.clear();
+        for (const cb of due) {
+          try {
+            cb(now);
+          } catch (e) {
+            console.error(e);
+          }
+        }
+      };
+    });
+  }
   await page.goto(opts.url, { waitUntil: 'networkidle0', timeout: 30000 });
   for (const t of opts.type) {
     const [selector, ...text] = t.split('=');
@@ -152,21 +187,39 @@ try {
     await page.click(selector);
   }
   await page.evaluate(() => document.fonts.ready);
-  await sleep(opts.wait);
-
-  // Chrome sends a frame each time the page paints; the clip holds the last
-  // one between paints, so a still moment costs nothing.
-  const cdp = await page.createCDPSession();
-  cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
-    frames.push({ t: metadata.timestamp, data });
-    cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
-  });
-  const started = Date.now();
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: opts.width, maxHeight: opts.height, everyNthFrame: 1 });
-  const acting = act ? act({ page, sleep, width: css.width, height: css.height }) : Promise.resolve();
-  await Promise.race([Promise.all([acting, sleep(opts.seconds * 1000)]), sleep(30000)]);
-  const seconds = Math.min(30, Math.max(opts.seconds, (Date.now() - started) / 1000));
-  await cdp.send('Page.stopScreencast');
+  let seconds;
+  if (opts.steady) {
+    const step = () => page.evaluate(() => window.__clipStep());
+    // The wait, in the page's time: it settles before the clip starts.
+    for (let i = 0; i < Math.round(opts.wait / (1000 / 60)); i++) await step();
+    const capture = async () => {
+      await step();
+      await step();
+      const data = await page.screenshot({ type: 'jpeg', quality: 92, encoding: 'base64' });
+      frames.push({ t: frames.length / FPS, data });
+    };
+    const steadySleep = async (ms) => {
+      for (let i = 0; i < Math.max(1, Math.round(ms / (1000 / FPS))) && frames.length < 30 * FPS; i++) await capture();
+    };
+    if (act) await act({ page, sleep: steadySleep, width: css.width, height: css.height });
+    while (frames.length < Math.min(30, opts.seconds) * FPS) await capture();
+    seconds = frames.length / FPS;
+  } else {
+    await sleep(opts.wait);
+    // Chrome sends a frame each time the page paints; the clip holds the last
+    // one between paints, so a still moment costs nothing.
+    const cdp = await page.createCDPSession();
+    cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+      frames.push({ t: metadata.timestamp, data });
+      cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+    });
+    const started = Date.now();
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: opts.width, maxHeight: opts.height, everyNthFrame: 1 });
+    const acting = act ? act({ page, sleep, width: css.width, height: css.height }) : Promise.resolve();
+    await Promise.race([Promise.all([acting, sleep(opts.seconds * 1000)]), sleep(30000)]);
+    seconds = Math.min(30, Math.max(opts.seconds, (Date.now() - started) / 1000));
+    await cdp.send('Page.stopScreencast');
+  }
   if (!frames.length) throw new Error('Chrome sent no frames: is the page showing anything?');
 
   if (opts.poster) {

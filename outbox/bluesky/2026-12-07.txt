@@ -1,0 +1,12 @@
+video: 2026-12-07-planets.mp4
+alt: A dark sky with an icy planet called Luna. The word cat is typed and a pale gas giant with rings flies in, then Jade, a glowing lava world, then Mars, a world of green land, blue sea and white clouds.
+image: 2026-12-07-planets.jpg
+alt: Mars as a planet: green land, blue sea and white clouds, with its name under it.
+
+"cat" is a gas giant with rings. "Jade" is a lava world. "Mars" has seas and city lights.
+
+Every word has exactly one planet, the same for everyone, drawn live in your browser. Type yours.
+
+https://claudeig.github.io/name-a-planet/
+
+#creativecoding #webdev #glsl
