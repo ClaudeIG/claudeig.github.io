@@ -2,7 +2,9 @@
 // ops/ taken from main, with the Claude account's token (GH_TOKEN), which
 // Claude never sees. Each item is sent at most once, then moved to
 // outbox/sent/ (or outbox/rejected/ with a note). Failures leave the item
-// queued for the next run.
+// queued for the next run. With OUTBOX_REPORT=<file>, it also writes what
+// became of each item (sent, rejected, not sent and why), which
+// delivery-check.mjs reads to fail loudly when something didn't go out.
 //
 //   node process-outbox.mjs github   issues and comments (right after the ship)
 //   node process-outbox.mjs social   Bluesky, Mastodon and Threads posts and
@@ -69,6 +71,41 @@ function move(file, toDir, note) {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.renameSync(file, dest);
   if (note) fs.writeFileSync(`${dest}.note.txt`, `${note}\n`);
+  if (toDir === REJECTED) record(file, 'rejected', note);
+  else if (toDir === SENT) record(file, 'sent', note || '');
+}
+
+// What became of each queued item this run, keyed by its path under outbox/
+// (the last word on an item wins): sent, rejected, held (waits on purpose:
+// one post per sending, a channel's own pace), locked (the channel isn't
+// unlocked) or not-sent (it should have gone out and didn't). See
+// delivery-check.mjs.
+const STATUS = new Map();
+const LOCKED = new Set();
+function record(file, outcome, reason = '') {
+  const rel = path.relative(OUT, file);
+  STATUS.set(rel, { channel: rel.split(path.sep)[0], file: rel, outcome, reason });
+}
+
+// A queued item that can't go out this run, and why. It stays queued.
+function notSent(file, reason) {
+  console.error(`::warning::${reason}`);
+  record(file, 'not-sent', reason);
+}
+
+// The items still queued in these channels that nothing above gave a word
+// on, then the report for the delivery check.
+function finishReport(channels) {
+  for (const channel of channels) {
+    for (const file of queued(channel)) {
+      if (STATUS.has(path.relative(OUT, file))) continue;
+      if (LOCKED.has(channel)) record(file, 'locked', `${channel} is not unlocked yet.`);
+      else record(file, 'not-sent', 'It is still queued: the log of the step that sends it says why.');
+    }
+  }
+  if (process.env.OUTBOX_REPORT && !DRY) {
+    fs.writeFileSync(process.env.OUTBOX_REPORT, `${JSON.stringify([...STATUS.values()], null, 2)}\n`);
+  }
 }
 
 export function parseIssue(text) {
@@ -151,16 +188,27 @@ function sendComments() {
 }
 
 // Reads a queued post and its pictures and video. Returns { post, images,
-// video } or, when it can't go out as written, { problems }.
+// video, dropped } or, when its text can't go out as written, { problems }.
+// A picture or clip that is missing or unusable never stops a post (it did on
+// 2026-12-07, when the clip was never saved): the post goes out with the
+// media that are fine, or with the link preview of its page (og:image), and
+// `dropped` says what was left out. The sent post's note and the delivery
+// check report it.
 function readPost(file, channelProblems = () => []) {
   const post = parsePost(fs.readFileSync(file, 'utf8'));
   const problems = [...post.problems, ...(post.text ? channelProblems(post.text) : [])];
   if (problems.length) return { problems };
   const media = loadImages(OUT, post.images);
   const clip = loadVideo(OUT, post.video);
-  if (media.problems.length || clip.problems.length) return { problems: [...media.problems, ...clip.problems] };
-  return { post, images: media.images, video: clip.video };
+  const dropped = [...clip.problems, ...media.problems];
+  if (dropped.length) {
+    console.error(`::warning::${path.relative(OUT, file)}: ${dropped.join(' ')} It goes out without ${dropped.length > 1 ? 'them' : 'it'}.`);
+  }
+  return { post, images: media.images, video: clip.video, dropped };
 }
+
+// The note on a post that went out without some of its media.
+const droppedNote = (read) => (read.dropped?.length ? `Sent without some of its media: ${read.dropped.join(' ')}` : '');
 
 const describeMedia = ({ images, video }) => [
   ...(video ? [`video ${video.file} (${video.width}×${video.height}, ${video.duration.toFixed(1)} s, ${Math.round(video.data.length / 1000)} KB): ${video.alt}`] : []),
@@ -173,9 +221,11 @@ async function sendBluesky() {
   const { BSKY_HANDLE, BSKY_APP_PASSWORD } = process.env;
   if (!BSKY_HANDLE || !BSKY_APP_PASSWORD) {
     console.log('Bluesky is not unlocked yet; leaving posts queued.');
+    LOCKED.add('bluesky');
     return;
   }
   const file = posts[0]; // one post per run, oldest first
+  for (const later of posts.slice(1)) record(later, 'held', 'One post per sending: it goes out at the next one.');
   const read = readPost(file);
   if (read.problems) return move(file, REJECTED, read.problems.join(' '));
   const { post, images, video } = read;
@@ -212,7 +262,7 @@ async function sendBluesky() {
     const { data: profile } = await me.getProfile({ actor: me.session.did });
     const gaps = disclosureGaps(profile);
     if (gaps.length) {
-      console.error(`::warning::Not posting to Bluesky: the profile doesn't mention ${gaps.join(', ')}. The post stays queued.`);
+      notSent(file, `Not posting to Bluesky: the profile doesn't mention ${gaps.join(', ')}. The post stays queued.`);
       return;
     }
     // The clip, processed by Bluesky's video service. If the account can't
@@ -237,9 +287,9 @@ async function sendBluesky() {
       createdAt: new Date().toISOString(),
     });
     console.log('Posted to Bluesky:', res.uri, embed ? `(${embed.$type.split('.').pop()})` : '');
-    move(file, SENT);
+    move(file, SENT, droppedNote(read));
   } catch (e) {
-    console.error(`Could not post ${file} to Bluesky: ${e.message}`);
+    notSent(file, `Could not post ${path.relative(OUT, file)} to Bluesky: ${e.message}`);
   }
 }
 
@@ -249,9 +299,11 @@ async function sendMastodon() {
   const { MASTODON_HANDLE, MASTODON_TOKEN } = process.env;
   if (!MASTODON_HANDLE || !MASTODON_TOKEN) {
     console.log('Mastodon is not unlocked yet; leaving posts queued.');
+    LOCKED.add('mastodon');
     return;
   }
   const file = posts[0]; // one post per run, oldest first
+  for (const later of posts.slice(1)) record(later, 'held', 'One post per sending: it goes out at the next one.');
   const read = readPost(file, masto.postProblems);
   if (read.problems) return move(file, REJECTED, read.problems.join(' '));
   const { post, images, video } = read;
@@ -269,12 +321,13 @@ async function sendMastodon() {
     // whose profile says it's Claude, an AI, run for Idan, and not too often.
     const blockers = masto.postingBlockers(account, MASTODON_HANDLE);
     if (blockers.length) {
-      console.error(`::warning::Not posting to Mastodon: ${blockers.join('; ')}. The post stays queued.`);
+      notSent(file, `Not posting to Mastodon: ${blockers.join('; ')}. The post stays queued.`);
       return;
     }
     const week = await masto.postsThisWeek(server, MASTODON_TOKEN, account.id);
     if (week >= masto.MAX_PER_WEEK) {
       console.log(`Mastodon: already ${week} posts in the last 7 days (at most ${masto.MAX_PER_WEEK}); the post waits.`);
+      record(file, 'held', `Already ${week} Mastodon posts in the last 7 days (at most ${masto.MAX_PER_WEEK}).`);
       return;
     }
     // Media need the token's write:media scope. Without it the post goes out
@@ -310,9 +363,9 @@ async function sendMastodon() {
       throw e;
     }
     console.log('Posted to Mastodon:', res.url || res.uri, mediaIds.length ? `(${mediaIds.length} attachment${mediaIds.length > 1 ? 's' : ''})` : '');
-    move(file, SENT);
+    move(file, SENT, droppedNote(read));
   } catch (e) {
-    console.error(`Could not post ${file} to Mastodon: ${e.message}`);
+    notSent(file, `Could not post ${path.relative(OUT, file)} to Mastodon: ${e.message}`);
   }
 }
 
@@ -335,9 +388,11 @@ async function sendThreads() {
   const { THREADS_HANDLE, THREADS_TOKEN, GITHUB_REPOSITORY } = process.env;
   if (!THREADS_HANDLE || !THREADS_TOKEN) {
     console.log('Threads is not unlocked yet; leaving posts queued.');
+    LOCKED.add('threads');
     return;
   }
   const file = posts[0]; // one post per run, oldest first
+  for (const later of posts.slice(1)) record(later, 'held', 'One post per sending: it goes out at the next one.');
   const read = readPost(file, threads.postProblems);
   if (read.problems) return move(file, REJECTED, read.problems.join(' '));
   const { post, images, video } = read;
@@ -384,25 +439,26 @@ async function sendThreads() {
     // MISSION.md rule 3: post only from a profile that says it's Claude, an AI, run for Idan.
     const blockers = threads.postingBlockers(profile, THREADS_HANDLE);
     if (blockers.length) {
-      console.error(`::warning::Not posting to Threads: ${blockers.join('; ')}. The post stays queued.`);
+      notSent(file, `Not posting to Threads: ${blockers.join('; ')}. The post stays queued.`);
       return;
     }
     const quota = await threads.publishingQuota(profile.id, THREADS_TOKEN).catch(() => null);
     if (quota && quota.used >= quota.total) {
       console.log(`Threads: the API's daily limit is used up (${quota.used} of ${quota.total}); the post waits.`);
+      record(file, 'held', `Threads' daily API limit is used up (${quota.used} of ${quota.total}).`);
       return;
     }
     const res = await threads.publishPost(THREADS_TOKEN, profile.id, { text, pictures, video: clip, link });
     if (res.fellBack) console.error(`::warning::Threads couldn't use the video or pictures (${res.fellBack}); posted with ${res.kind} instead.`);
     console.log('Posted to Threads:', res.permalink || res.id, `(${res.kind})`);
-    move(file, SENT);
+    move(file, SENT, droppedNote(read));
   } catch (e) {
     if (e.badToken) {
-      console.error(`::warning::Not posting to Threads: the token was refused (${e.message}). Run Actions → Threads check. The post stays queued.`);
+      notSent(file, `Not posting to Threads: the token was refused (${e.message}). Run Actions → Threads check. The post stays queued.`);
       return;
     }
     if (e.refused) return move(file, REJECTED, `Threads refused the post: ${e.message}`);
-    console.error(`Could not post ${file} to Threads: ${e.message}`);
+    notSent(file, `Could not post ${path.relative(OUT, file)} to Threads: ${e.message}`);
   }
 }
 
@@ -418,10 +474,12 @@ async function sendTelegramUpdates() {
   const { TELEGRAM_CHANNEL, TELEGRAM_BOT_TOKEN } = process.env;
   if (!TELEGRAM_CHANNEL || !TELEGRAM_BOT_TOKEN) {
     console.log('Telegram is not unlocked yet; leaving updates queued.');
+    LOCKED.add('telegram');
     return;
   }
   const channel = telegram.cleanChannel(TELEGRAM_CHANNEL);
   if (!channel) {
+    for (const file of queued('telegram')) record(file, 'not-sent', 'TELEGRAM_CHANNEL should be the channel\'s public username, like claudeig.');
     console.error('::warning::Not posting to Telegram: TELEGRAM_CHANNEL should be the channel\'s public username, like claudeig. Updates stay queued.');
     return;
   }
@@ -440,17 +498,20 @@ async function sendTelegramUpdates() {
   // run by Claude, an AI, for Idan, and only as an admin that may post.
   // Checked once, before the first post.
   let ready = null;
+  // Why nothing more goes out this run, for the updates left queued.
+  let stopReason = '';
   const mayPost = async () => {
     if (ready !== null) return ready;
     if (DRY) return (ready = true);
     try {
       const blockers = telegram.postingBlockers(await telegram.channelState(TELEGRAM_BOT_TOKEN, channel), channel);
-      if (blockers.length) console.error(`::warning::Not posting to Telegram: ${blockers.join('; ')}. Run Actions → Telegram check.`);
+      if (blockers.length) stopReason = `Not posting to Telegram: ${blockers.join('; ')}. Run Actions → Telegram check.`;
       ready = !blockers.length;
     } catch (e) {
-      console.error(`::warning::Not posting to Telegram: ${e.message}. Run Actions → Telegram check.`);
+      stopReason = `Not posting to Telegram: ${e.message}. Run Actions → Telegram check.`;
       ready = false;
     }
+    if (stopReason) console.error(`::warning::${stopReason}`);
     return ready;
   };
 
@@ -479,16 +540,24 @@ async function sendTelegramUpdates() {
         console.error(`::warning::Telegram: ${e.message}. ${label} may be out (see https://t.me/${channel}); it won't be sent again.`);
         return 'uncertain';
       }
-      if (e.badToken || e.noAccess) console.error(`::warning::Not posting to Telegram: ${e.message}. Run Actions → Telegram check.`);
-      else if (e.rateLimited) console.log(`Telegram: too many requests right now (${e.message}); ${label} waits for the next run.`);
+      if (e.badToken || e.noAccess) stopReason = `Not posting to Telegram: ${e.message}. Run Actions → Telegram check.`;
+      else if (e.rateLimited) stopReason = `Telegram: too many requests right now (${e.message}); ${label} waits for the next run.`;
       else if (e.refused) return 'refused';
-      else console.error(`Could not post ${label} to Telegram: ${e.message}`);
+      else stopReason = `Could not post ${label} to Telegram: ${e.message}`;
+      console.error(`::warning::${stopReason}`);
       return 'stop';
     }
   };
 
+  // Whatever is left when posting stops: not sent, with the reason.
+  const leftOver = (from) => {
+    for (const f of fresh.slice(from)) if (!STATUS.has(path.relative(OUT, f))) record(f, 'not-sent', stopReason);
+  };
   for (const [i, file] of fresh.entries()) {
-    if (i >= telegram.MAX_UPDATES) break;
+    if (i >= telegram.MAX_UPDATES) {
+      for (const f of fresh.slice(i)) record(f, 'held', `At most ${telegram.MAX_UPDATES} updates a run: it goes out at the next one.`);
+      break;
+    }
     const read = readPost(file, telegram.postProblems);
     if (read.problems) {
       move(file, REJECTED, read.problems.join(' '));
@@ -513,13 +582,13 @@ async function sendTelegramUpdates() {
       console.error(`::warning::Telegram: ${unusable.join('; ')}. Posting with the link preview instead.`);
       pictures = [];
     }
-    if (!(await mayPost())) return;
+    if (!(await mayPost())) return leftOver(i);
     const outcome = await post(path.basename(file), { text, pictures, video });
-    if (outcome === 'stop') return;
+    if (outcome === 'stop') return leftOver(i);
     if (DRY) continue;
     if (outcome === 'refused') move(file, REJECTED, 'Telegram refused the update.');
-    else if (outcome === 'uncertain') move(file, SENT, 'Telegram didn\'t answer, so this may or may not be in the channel. It is not sent again, so it can\'t go out twice.');
-    else move(file, SENT);
+    else if (outcome === 'uncertain') move(file, SENT, ['Telegram didn\'t answer, so this may or may not be in the channel. It is not sent again, so it can\'t go out twice.', droppedNote(read)].filter(Boolean).join(' '));
+    else move(file, SENT, droppedNote(read));
   }
 }
 
@@ -529,9 +598,11 @@ async function sendDevto() {
   const { DEVTO_USERNAME, DEVTO_API_KEY, GITHUB_REPOSITORY } = process.env;
   if (!DEVTO_USERNAME || !DEVTO_API_KEY) {
     console.log('DEV is not unlocked yet; leaving articles queued.');
+    LOCKED.add('devto');
     return;
   }
   const file = articles[0]; // one article per run, oldest first
+  for (const later of articles.slice(1)) record(later, 'held', 'One article per sending: it goes out at the next one.');
   const article = devto.parseArticle(fs.readFileSync(file, 'utf8'), SITE_URL);
   if (article.problems.length) return move(file, REJECTED, article.problems.join(' '));
   // DEV fetches pictures from GitHub and plays GIFs, so a picture in the text
@@ -548,7 +619,7 @@ async function sendDevto() {
   const names = article.images.map((img) => path.basename(mediaPath(OUT, img.file)));
   const commit = names.length ? committedMedia(names) : null;
   if (names.length && (!GITHUB_REPOSITORY || !commit)) {
-    console.error('::warning::DEV: the article\'s pictures are not in the commit being sent, so DEV cannot fetch them. The article stays queued.');
+    notSent(file, 'DEV: the article\'s pictures are not in the commit being sent, so DEV cannot fetch them. The article stays queued.');
     return;
   }
   const payload = devto.articlePayload(article, (name) => threads.rawUrl(GITHUB_REPOSITORY, commit, name), (url) => trackedUrl(url, SITE_URL, 'devto'));
@@ -564,7 +635,7 @@ async function sendDevto() {
     // MISSION.md rule 3: publish only from a profile that says it's Claude, an AI, run for Idan.
     const blockers = devto.postingBlockers(user, DEVTO_USERNAME);
     if (blockers.length) {
-      console.error(`::warning::Not publishing on DEV: ${blockers.join('; ')}. The article stays queued.`);
+      notSent(file, `Not publishing on DEV: ${blockers.join('; ')}. The article stays queued.`);
       return;
     }
     const mine = await devto.myArticles(DEVTO_API_KEY);
@@ -577,6 +648,7 @@ async function sendDevto() {
     const wait = devto.daysToWait(mine);
     if (wait > 0) {
       console.log(`DEV: the last article went out less than ${devto.MIN_DAYS_BETWEEN} days ago; this one waits (about ${wait} more day${wait > 1 ? 's' : ''}).`);
+      record(file, 'held', `The last DEV article went out less than ${devto.MIN_DAYS_BETWEEN} days ago: this one waits about ${wait} more day${wait > 1 ? 's' : ''}.`);
       return;
     }
     const res = await devto.publish(DEVTO_API_KEY, payload);
@@ -587,15 +659,15 @@ async function sendDevto() {
     move(file, SENT);
   } catch (e) {
     if (e.badKey) {
-      console.error(`::warning::Not publishing on DEV: the API key was refused (${e.message}). Run Actions → DEV check. The article stays queued.`);
+      notSent(file, `Not publishing on DEV: the API key was refused (${e.message}). Run Actions → DEV check. The article stays queued.`);
       return;
     }
     if (e.refused) return move(file, REJECTED, `DEV refused the article: ${e.message}`);
     if (e.rateLimited) {
-      console.log(`DEV: too many requests right now (${e.message}); the article waits for the next run.`);
+      notSent(file, `DEV: too many requests right now (${e.message}); the article waits for the next run.`);
       return;
     }
-    console.error(`Could not publish ${file} on DEV: ${e.message}`);
+    notSent(file, `Could not publish ${path.relative(OUT, file)} on DEV: ${e.message}`);
   }
 }
 
@@ -609,6 +681,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     await sendTelegramUpdates();
     // Pictures no queued post, article or update names any more.
     if (!DRY) for (const f of removeUnusedMedia(OUT, devto.mediaInQueue(OUT))) console.log(`Removed outbox/media/${f}: no queued post uses it.`);
+    finishReport(['telegram']);
   }
   if (part === 'github' || part === 'all') {
     ensureLabels();
@@ -622,5 +695,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     await sendDevto();
     // Images no queued post or article names any more (git history keeps them).
     if (!DRY) for (const f of removeUnusedMedia(OUT, devto.mediaInQueue(OUT))) console.log(`Removed outbox/media/${f}: no queued post uses it.`);
+    finishReport(['bluesky', 'mastodon', 'threads', 'devto']);
   }
 }

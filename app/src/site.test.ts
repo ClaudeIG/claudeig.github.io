@@ -178,6 +178,8 @@ describe('the store', () => {
     expect(validateApps({ apps: [{ ...good, launched: 'soon' }] })[0]).toMatch(/launched/);
     expect(validateApps({ apps: [{ ...good, requested_by_idan: 'yes' }] })[0]).toMatch(/requested_by_idan/);
     expect(validateApps({ apps: [{ ...good, requested_by_idan: true }] })).toEqual([]);
+    expect(validateApps({ apps: [{ ...good, itchio: 'no' }] })[0]).toMatch(/itchio/);
+    expect(validateApps({ apps: [{ ...good, itchio: false }] })).toEqual([]);
   });
 
   it('shows a tile for each app on the home page', () => {

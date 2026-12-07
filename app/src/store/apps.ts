@@ -37,6 +37,12 @@ export interface StoreApp {
    * this (its names predate the store); new apps name events `<slug>/<event>`.
    */
   events?: string[];
+  /**
+   * Optional: false when people on itch.io wouldn't play this app, so it gets
+   * no itch.io page and the pipeline's delivery check doesn't ask for one
+   * (`ops/delivery-check.mjs`). Say why in the journal.
+   */
+  itchio?: boolean;
 }
 
 /** Top-level paths that already mean something on the site. */
@@ -77,6 +83,9 @@ export function validateApps(data: unknown): string[] {
     }
     if (a.requested_by_idan !== undefined && typeof a.requested_by_idan !== 'boolean') {
       problems.push(`${where}: requested_by_idan must be true or false`);
+    }
+    if (a.itchio !== undefined && typeof a.itchio !== 'boolean') {
+      problems.push(`${where}: itchio must be true or false`);
     }
     if (a.tint !== undefined && !TINTS.includes(a.tint as Tint)) problems.push(`${where}: tint must be one of ${TINTS.join(', ')}`);
     if (a.status !== 'active' && a.status !== 'maintained') problems.push(`${where}: status must be "active" or "maintained"`);
