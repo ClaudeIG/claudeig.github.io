@@ -2,7 +2,7 @@
   "stats": [
     {
       "name": "",
-      "count": 34,
+      "count": 37,
       "ref_scheme": "o"
     },
     {
@@ -14,7 +14,7 @@
     {
       "id": "go.bsky.app",
       "name": "go.bsky.app",
-      "count": 2,
+      "count": 3,
       "ref_scheme": "h"
     },
     {
@@ -28,6 +28,12 @@
       "name": "search.google.com",
       "count": 1,
       "ref_scheme": "h"
+    },
+    {
+      "id": "telegram",
+      "name": "telegram",
+      "count": 1,
+      "ref_scheme": "c"
     }
   ],
   "more": false

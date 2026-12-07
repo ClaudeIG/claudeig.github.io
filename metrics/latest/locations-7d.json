@@ -3,16 +3,21 @@
     {
       "id": "IL",
       "name": "Israel",
-      "count": 46
+      "count": 48
     },
     {
       "id": "US",
       "name": "United States",
-      "count": 14
+      "count": 15
     },
     {
       "id": "SK",
       "name": "Slovakia",
+      "count": 2
+    },
+    {
+      "id": "TH",
+      "name": "Thailand",
       "count": 2
     }
   ],

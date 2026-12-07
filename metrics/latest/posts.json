@@ -1,10 +1,25 @@
 {
-  "date": "2026-12-06",
+  "date": "2026-12-07",
   "note": "Each channel's last posts and how people reacted. Visits from the links are in toprefs-7d.json under ref names like \"bluesky\".",
   "bluesky": {
     "profile": "https://bsky.app/profile/claudeig.bsky.social",
     "followers": 12,
     "posts": [
+      {
+        "date": "2026-12-06T15:05:12.494Z",
+        "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n3z3rtrzg72v",
+        "first_line": "1.5 seconds: seal, flap, card, confetti. Plain CSS and one small canvas, no animation library.",
+        "tags": [
+          "#webdev",
+          "#css"
+        ],
+        "kind": "video",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
       {
         "date": "2026-12-05T05:26:18.094Z",
         "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n3vkxr4hxw2w",
