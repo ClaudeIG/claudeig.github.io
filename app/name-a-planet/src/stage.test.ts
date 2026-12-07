@@ -2,8 +2,9 @@
 import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { linkTo, Stage } from './Stage';
+import { likeThis, linkTo, shareText, Stage } from './Stage';
 import { planetOf, summaryOf } from './traits';
+import { RANDOM_WORDS } from './words';
 
 let root: Root | undefined;
 let events: string[] = [];
@@ -32,6 +33,7 @@ const shown = (app: HTMLElement) => app.querySelector('.nap-word')?.textContent;
 beforeEach(() => {
   events = [];
   sessionStorage.clear();
+  localStorage.clear();
   (window as unknown as { goatcounter: unknown }).goatcounter = { count: (v: { path: string }) => events.push(v.path) };
 });
 
@@ -99,5 +101,73 @@ describe('the stage of Name a Planet', () => {
     expect(linkTo('Dana')).not.toContain('no-analytics');
     expect(summaryOf(planetOf('Luna'))).toBe('an ice world with rings and 2 moons');
     expect(summaryOf(planetOf('Dana'))).toBe('a lava world with 1 moon');
+  });
+});
+
+describe('finding, keeping and comparing planets', () => {
+  it('shows how rare a typed word is once it lands, and puts it on the shelf', async () => {
+    const app = await open();
+    type(app.querySelector('#nap-word') as HTMLInputElement, 'Tel Aviv');
+    submit(app);
+    await vi.waitFor(() => expect(shown(app)).toBe('Tel Aviv'));
+    const tier = app.querySelector('.nap-tier') as HTMLElement;
+    expect(tier.className).toContain('nap-tier-legendary');
+    await vi.waitFor(() => expect(tier.className).toContain('is-shown'), { timeout: 3000 });
+    expect(tier.textContent).toContain('1 in 73,099 words');
+    await vi.waitFor(() => expect(app.querySelector('.nap-news')?.textContent).toContain('Two suns'));
+    expect(JSON.parse(localStorage.getItem('nap.found') ?? '[]')).toEqual(['Tel Aviv']);
+    expect(app.querySelectorAll('.nap-shelf li').length).toBe(1);
+    expect(app.textContent).toContain('4 of 16');
+    expect(app.textContent).toContain('Wild, warm and always growing');
+    expect(events).toContain('name-a-planet/epic');
+  });
+
+  it('remembers the shelf on the next visit, and forgets it on request', async () => {
+    localStorage.setItem('nap.found', JSON.stringify(['Mars', 'Luna']));
+    let app = await open();
+    await vi.waitFor(() => expect(app.querySelectorAll('.nap-shelf li').length).toBe(2));
+    (app.querySelector('.nap-shelf button') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(shown(app)).toBe('Mars'));
+    expect(events).toEqual([]);
+    const forget = [...app.querySelectorAll('button')].find((b) => b.textContent === 'Forget my planets') as HTMLButtonElement;
+    forget.click();
+    await vi.waitFor(() => expect(app.querySelector('.nap-shelf')).toBeNull());
+    expect(localStorage.getItem('nap.found')).toBeNull();
+    root?.unmount();
+    app = await open();
+    expect(app.textContent).toContain('0 of 16');
+  });
+
+  it('keeps a planet someone sent on the shelf too, without counting it as a find', async () => {
+    const app = await open('#Mars');
+    await vi.waitFor(() => expect(shown(app)).toBe('Mars'));
+    await vi.waitFor(() => expect(app.querySelectorAll('.nap-shelf li').length).toBe(1));
+    expect(events.filter((e) => e.startsWith('core-action'))).toEqual([]);
+  });
+
+  it('surprises with a word from its list, not counted as typing one', async () => {
+    const app = await open();
+    const dice = [...app.querySelectorAll('button')].find((b) => b.textContent?.includes('Surprise me')) as HTMLButtonElement;
+    dice.click();
+    await vi.waitFor(() => expect(shown(app)).not.toBe('Luna'));
+    expect(RANDOM_WORDS).toContain(shown(app));
+    expect(events).toEqual(['name-a-planet/random']);
+  });
+
+  it('turns the sound off and remembers it', async () => {
+    const app = await open();
+    const button = app.querySelector('.nap-sound') as HTMLButtonElement;
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    button.click();
+    await vi.waitFor(() => expect(button.getAttribute('aria-pressed')).toBe('false'));
+    expect(localStorage.getItem('nap.sound')).toBe('off');
+    expect(events).toEqual(['name-a-planet/sound-off']);
+  });
+
+  it('says in a message how rare the planet is, and asks for theirs', () => {
+    expect(shareText(planetOf('Tel Aviv'))).toBe("Planet Tel Aviv is a Legendary world: about 1 in 73,099 words makes one like it. What's yours?");
+    expect(shareText(planetOf('Mars'))).toContain('an Epic world');
+    expect(likeThis(planetOf('Tel Aviv'))).toBe('a jungle world with 1 moon, glowing seas, a comet and two suns');
+    expect(likeThis(planetOf('Idan'))).toBe(summaryOf(planetOf('Idan')));
   });
 });

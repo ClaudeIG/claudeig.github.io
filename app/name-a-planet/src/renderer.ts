@@ -2,7 +2,7 @@
 // arrow keys turn it. No library. The numbers the shader needs are worked out
 // in uniformsOf(), a plain function, so they can be tested without a browser.
 import { FRAGMENT, VERTEX } from './shader';
-import type { Planet } from './traits';
+import type { Planet, Rgb, Tier } from './traits';
 
 export type Mat3 = [number, number, number, number, number, number, number, number, number];
 
@@ -41,7 +41,30 @@ export interface Pose {
   /** How far the visitor has turned the view, in radians. */
   yaw: number;
   pitch: number;
+  /** 0 to 1: stars streaking past as the planet arrives. */
+  warp?: number;
+  /** 0 to 1: how far the ring of light after a find has gone (0: none). */
+  shock?: number;
 }
+
+/** The colour of each tier's ring of light; a common planet has none. */
+export const TIER_LIGHT: Record<Tier, Rgb | null> = {
+  Common: null,
+  Uncommon: [0.35, 0.8, 0.55],
+  Rare: [0.4, 0.68, 1.0],
+  Epic: [0.78, 0.5, 1.0],
+  Legendary: [1.0, 0.78, 0.35],
+};
+
+const unit = (v: [number, number, number]): [number, number, number] => {
+  const l = Math.hypot(...v) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+// Where the sights of the sky sit on the screen when nobody has turned the view.
+const SUN2_LIGHT = unit([0.75, 0.35, -0.55]);
+const SUN2_SKY = unit([0.3, 0.33, -2.2]);
+const COMET_SKY = unit([-0.25, 0.37, -2.2]);
+const COMET_TAIL: [number, number, number] = [-0.8, -0.6, 0];
 
 // The sun sits up and to the left of the camera, a little in front: a planet
 // is always lit as a fat crescent with a night side to look at.
@@ -52,8 +75,13 @@ export function uniformsOf(planet: Planet, pose: Pose) {
   const view = viewMatrix(pose.yaw, pose.pitch + 0.22, planet.tilt);
   const angle = pose.time * planet.spin;
   const spin: Mat3 = [Math.cos(angle), 0, Math.sin(angle), 0, 1, 0, -Math.sin(angle), 0, Math.cos(angle)];
-  const length = Math.hypot(...SUN_IN_VIEW);
-  const sun = apply(view, [SUN_IN_VIEW[0] / length, SUN_IN_VIEW[1] / length, SUN_IN_VIEW[2] / length]);
+  const sun = apply(view, unit(SUN_IN_VIEW));
+  // The comet is far off in the sky, and stays in sight however the planet is turned.
+  const rest = view;
+  const comet = planet.comet;
+  const cometAt = comet ? apply(rest, unit([COMET_SKY[0] + Math.sin(comet.phase) * 0.06, COMET_SKY[1] + comet.tilt * 0.05, COMET_SKY[2]])) : [0, 0, 0];
+  const shockColor = TIER_LIGHT[planet.tier];
+  const shock = pose.shock ?? 0;
   // Far enough to keep the planet, or its rings, inside the short side of the screen.
   const reach = planet.rings ? planet.rings.outer * 0.92 : 1.25;
   const dist = reach * 4.6;
@@ -88,8 +116,22 @@ export function uniformsOf(planet: Planet, pose: Pose) {
     uRing: planet.rings ? [planet.rings.inner, planet.rings.outer, planet.rings.grain, 1] : [0, 0, 0, 0],
     uRingCol: planet.rings ? planet.rings.color : [0, 0, 0],
     uMoons: moons,
+    uAurora: planet.aurora ? [...planet.aurora, 1] : [0, 0, 0, 0],
+    uSeaGlow: planet.seaGlow ? [...planet.seaGlow, 1] : [0, 0, 0, 0],
+    uLightning: planet.lightning ? 1 : 0,
+    uComet: comet ? [...cometAt, 1] : [0, 0, 0, 0],
+    uCometTail: apply(rest, unit(COMET_TAIL)),
+    uSun2: planet.sun2 ? [...apply(view, SUN2_LIGHT), 1] : [0, 0, 0, 0],
+    uSun2Col: planet.sun2 ?? [0, 0, 0],
+    uSun2Sky: apply(view, SUN2_SKY),
+    uWarp: pose.warp ?? 0,
+    uShock: shockColor && shock > 0 && shock < 1 ? [...shockColor.map((c) => c * (planet.tier === 'Uncommon' ? 0.6 : 1)), shock] : [0, 0, 0, 0],
   };
 }
+
+type Uniforms = ReturnType<typeof uniformsOf>;
+const VEC4 = new Set(['uRing', 'uMoons', 'uAurora', 'uSeaGlow', 'uComet', 'uSun2', 'uShock']);
+const MAT3 = new Set(['uView', 'uSpin']);
 
 /**
  * Where the planet sits in a canvas of this size (CSS pixels). On a tall or
@@ -105,7 +147,23 @@ export function frameOf(width: number, height: number): { zoom: number; lift: nu
 }
 
 /** How long a new planet takes to fly in, in seconds. */
-export const ARRIVAL = 1.1;
+export const ARRIVAL = 1.4;
+
+/** How strongly the stars streak past, `t` seconds after a planet appears (0 once it is there). */
+export function warpOf(t: number): number {
+  const k = Math.max(0, Math.min(1, t / ARRIVAL));
+  return Math.pow(1 - k, 1.5);
+}
+
+/** When the ring of light starts, after a planet appears, and how long it runs, in seconds. */
+export const SHOCK_AT = ARRIVAL * 0.85;
+export const SHOCK_FOR = 1.8;
+
+/** How far the ring of light has gone, `t` seconds after a planet appears (0: not yet or over). */
+export function shockOf(t: number): number {
+  const s = (t - SHOCK_AT) / SHOCK_FOR;
+  return s > 0 && s < 1 ? s : 0;
+}
 
 /**
  * How much farther away the camera is, `t` seconds after a planet appears:
@@ -124,15 +182,20 @@ export interface PlanetView {
 }
 
 export interface ViewOptions {
-  /** No turning by itself; the visitor can still turn it. */
+  /** No turning by itself and no streaks or rings of light; the visitor can still turn it. */
   calm?: boolean;
   /** Called once, the first time the visitor turns the planet. */
   onTurn?: () => void;
 }
 
-/** Starts drawing. Returns null where WebGL2 isn't available: show a still picture instead. */
-export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, options: ViewOptions = {}): PlanetView | null {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+interface Painter {
+  paint(planet: Planet, pose: Pose, fit: { zoom: number; lift: number }, distScale?: number): void;
+  lose(): void;
+}
+
+/** Compiles the shader into a canvas. Null where WebGL2 isn't available. */
+function makePainter(canvas: HTMLCanvasElement, keep = false): Painter | null {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: keep });
   if (!gl) return null;
 
   const compile = (type: number, source: string) => {
@@ -167,6 +230,51 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
     return where.get(name)!;
   };
 
+  return {
+    paint(planet, pose, fit, distScale = 1) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      const u: Uniforms = uniformsOf(planet, pose);
+      gl.uniform2f(loc('uRes'), canvas.width, canvas.height);
+      gl.uniform2f(loc('uFrame'), fit.zoom, fit.lift);
+      for (const [name, value] of Object.entries(u)) {
+        const place = loc(name);
+        if (typeof value === 'number') gl.uniform1f(place, name === 'uDist' ? value * distScale : value);
+        else if (MAT3.has(name)) gl.uniformMatrix3fv(place, false, value as number[]);
+        else if (VEC4.has(name)) gl.uniform4fv(place, value as number[]);
+        else gl.uniform3fv(place, value as number[]);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+    lose() {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
+  };
+}
+
+let still: { canvas: HTMLCanvasElement; painter: Painter } | null | undefined;
+
+/**
+ * Draws one still frame of a planet in a canvas of its own, kept for the next
+ * still: use the canvas at once (drawImage, toDataURL). Null without WebGL2.
+ */
+export function paintStill(planet: Planet, width: number, height: number, options: { zoom?: number; lift?: number; time?: number } = {}): HTMLCanvasElement | null {
+  if (still === undefined) {
+    const canvas = document.createElement('canvas');
+    const painter = makePainter(canvas, true);
+    still = painter ? { canvas, painter } : null;
+  }
+  if (!still) return null;
+  still.canvas.width = width;
+  still.canvas.height = height;
+  still.painter.paint(planet, { time: options.time ?? 4, yaw: 0, pitch: 0 }, { zoom: options.zoom ?? 1, lift: options.lift ?? 0 });
+  return still.canvas;
+}
+
+/** Starts drawing. Returns null where WebGL2 isn't available: show a still picture instead. */
+export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, options: ViewOptions = {}): PlanetView | null {
+  const painter = makePainter(canvas);
+  if (!painter) return null;
+
   let planet = first;
   let yaw = 0;
   let pitch = 0;
@@ -174,7 +282,7 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
   let velPitch = 0;
   let time = 0;
   // Seconds since this planet appeared: it flies in (not in the calm version).
-  let arrived = options.calm ? ARRIVAL : 0;
+  let arrived = options.calm ? ARRIVAL + SHOCK_FOR + 1 : 0;
   let last = 0;
   let frame = 0;
   let dragging = false;
@@ -182,6 +290,8 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
   let lastY = 0;
   let turned = false;
   let dead = false;
+  // Two fingers on the planet: how far apart they were.
+  const touches = new Map<number, { x: number; y: number }>();
   // Fewer pixels when frames come slowly, so a modest phone stays smooth.
   let quality = 1;
   let slow = 0;
@@ -194,36 +304,17 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
       canvas.width = width;
       canvas.height = height;
     }
-    gl.viewport(0, 0, canvas.width, canvas.height);
   };
 
   const draw = () => {
     resize();
-    const u = uniformsOf(planet, { time, yaw, pitch });
-    gl.uniform2f(loc('uRes'), canvas.width, canvas.height);
-    gl.uniform1f(loc('uTime'), u.uTime);
-    gl.uniformMatrix3fv(loc('uView'), false, u.uView);
-    gl.uniformMatrix3fv(loc('uSpin'), false, u.uSpin);
-    gl.uniform3fv(loc('uSun'), u.uSun);
-    gl.uniform1f(loc('uDist'), u.uDist * arrivalOf(arrived));
-    const fit = frameOf(canvas.clientWidth, canvas.clientHeight);
-    gl.uniform2f(loc('uFrame'), fit.zoom, fit.lift);
-    gl.uniform3fv(loc('uOffset'), u.uOffset);
-    gl.uniform3fv(loc('uPal'), u.uPal);
-    gl.uniform3fv(loc('uCloudCol'), u.uCloudCol);
-    gl.uniform3fv(loc('uAtmo'), u.uAtmo);
-    gl.uniform1f(loc('uSea'), u.uSea);
-    gl.uniform1f(loc('uClouds'), u.uClouds);
-    gl.uniform1f(loc('uDetail'), u.uDetail);
-    gl.uniform1f(loc('uCaps'), u.uCaps);
-    gl.uniform1f(loc('uGlow'), u.uGlow);
-    gl.uniform1f(loc('uLights'), u.uLights);
-    gl.uniform1f(loc('uCracks'), u.uCracks);
-    gl.uniform1f(loc('uBands'), u.uBands);
-    gl.uniform4fv(loc('uRing'), u.uRing);
-    gl.uniform3fv(loc('uRingCol'), u.uRingCol);
-    gl.uniform4fv(loc('uMoons'), u.uMoons);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const calm = options.calm === true;
+    painter.paint(
+      planet,
+      { time, yaw, pitch, warp: calm ? 0 : warpOf(arrived), shock: calm ? 0 : shockOf(arrived) },
+      frameOf(canvas.clientWidth, canvas.clientHeight),
+      arrivalOf(arrived),
+    );
   };
 
   const tick = (now: number) => {
@@ -265,6 +356,7 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
     }
   };
   const down = (e: PointerEvent) => {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
@@ -275,6 +367,8 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
   };
   const move = (e: PointerEvent) => {
     if (!dragging) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size > 1) return;
     const scale = 3.2 / Math.max(120, Math.min(canvas.clientWidth, canvas.clientHeight));
     const dx = (e.clientX - lastX) * scale;
     const dy = (e.clientY - lastY) * scale;
@@ -286,8 +380,14 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
     velPitch = -dy * 60 * 0.5 + velPitch * 0.5;
     if (Math.abs(dx) + Math.abs(dy) > 0.01) noteTurn();
   };
-  const up = () => {
-    dragging = false;
+  const up = (e: PointerEvent) => {
+    touches.delete(e.pointerId);
+    if (touches.size === 0) dragging = false;
+    else {
+      const rest = [...touches.values()][0];
+      lastX = rest.x;
+      lastY = rest.y;
+    }
   };
   const hidden = () => {
     if (document.hidden) {
@@ -329,7 +429,7 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
       canvas.removeEventListener('pointercancel', up);
       document.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('resize', wake);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      painter.lose();
     },
   };
 }

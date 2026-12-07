@@ -1,11 +1,16 @@
-// The app's stage: a planet in a dark sky, the word it belongs to, and one
-// field to type another. The page (App.tsx) wraps this in the site's frame.
+// The app's stage: a planet in a dark sky, the word it belongs to and how rare
+// it is, one field to type another, and the planets found so far with the
+// discoveries they add up to. The page (App.tsx) wraps this in the site's frame.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { coreAction, track } from '../../src/shared/analytics';
 import { copyText, toast } from '../../src/shared/dom';
-import { CopyIcon, ShareIcon } from '../../src/ui';
-import { createPlanetView, type PlanetView } from './renderer';
-import { cleanWord, MAX_WORD, planetOf, summaryOf, wordFromHash, wordToHash, type Planet } from './traits';
+import { CopyIcon, ImageIcon, ShareIcon, ShuffleIcon } from '../../src/ui';
+import { addFound, DISCOVERIES, discoveredBy, discoveriesOf, forgetFound, loadFound, rarestOf } from './found';
+import { makePicture, pictureName } from './picture';
+import { ARRIVAL, createPlanetView, paintStill, type PlanetView } from './renderer';
+import { chord, discovery, setSoundWanted, soundWanted, whoosh } from './sound';
+import { cleanWord, funFactsOf, MAX_WORD, planetOf, summaryOf, WONDERS, wordFromHash, wordToHash, type Planet } from './traits';
+import { RANDOM_WORDS } from './words';
 
 const APP = 'name-a-planet';
 const ADDRESS = 'https://claudeig.github.io/name-a-planet/';
@@ -15,44 +20,109 @@ export function linkTo(word: string): string {
   return ADDRESS + wordToHash(word);
 }
 
-function factsOf(planet: Planet): { term: string; detail: string }[] {
-  const f = planet.facts;
-  return [
-    { term: 'Radius', detail: `${f.radiusKm.toLocaleString('en-US')} km` },
-    { term: 'Gravity', detail: `${f.gravity.toFixed(2)} g` },
-    { term: 'A day', detail: `${f.dayHours} hours` },
-    { term: 'A year', detail: `${f.yearDays.toLocaleString('en-US')} days` },
-    { term: 'Temperature', detail: `${f.tempC.toLocaleString('en-US')} °C` },
-    { term: 'Moons', detail: planet.moons.length ? String(planet.moons.length) : 'None' },
+/** Everything a planet has, in one phrase: "a garden world with 1 moon, crimson forests and a comet". */
+export function likeThis(planet: Planet): string {
+  const extras = [
+    ...planet.rare.filter((r) => r.endsWith('forests')).map((r) => r.toLowerCase()),
+    ...(planet.lights ? ['city lights'] : []),
+    ...planet.wonders.map((id) => WONDERS[id].name.toLowerCase()),
   ];
+  if (!extras.length) return summaryOf(planet);
+  const list = extras.length === 1 ? extras[0] : `${extras.slice(0, -1).join(', ')} and ${extras[extras.length - 1]}`;
+  return `${summaryOf(planet)}, ${list}`;
 }
 
+/** What a message says about a planet: its tier and how rare it is, and an invitation. */
+export function shareText(planet: Planet): string {
+  return `Planet ${planet.word} is ${/^[AEIOU]/.test(planet.tier) ? 'an' : 'a'} ${planet.tier} world: about 1 in ${planet.oneIn.toLocaleString('en-US')} words makes one like it. What's yours?`;
+}
+
+const n = (x: number) => x.toLocaleString('en-US');
+const thumbs = new Map<string, string>();
+
+type How = 'typed' | 'random' | 'link' | 'pick';
+
 export function Stage({ first = 'Luna' }: { first?: string }) {
-  // The same word at build time and in the browser; the link's word arrives in an effect.
+  // The same at build time and in the browser; what lives in the browser arrives in effects.
   const [word, setWord] = useState(first);
   const [typed, setTyped] = useState('');
   const [drawn, setDrawn] = useState(true);
+  const [revealed, setRevealed] = useState(true);
+  const [news, setNews] = useState<string[]>([]);
+  const [found, setFound] = useState<string[]>([]);
+  const [sound, setSound] = useState(true);
   const [canShare, setCanShare] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [, setThumbsReady] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<PlanetView | null>(null);
+  const calm = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const foundRef = useRef<string[]>([]);
+  const soundRef = useRef(true);
+  const shownRef = useRef(planetOf(first).key);
   const planet = planetOf(word);
 
-  // A planet someone sent: the word after the #, now and whenever it changes.
+  const later = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
+
+  /** Brings a planet in: the fly-in, then its tier, its chord and anything found for the first time. */
+  const show = (raw: string, how: How) => {
+    const next = planetOf(raw);
+    const before = discoveredBy(foundRef.current);
+    const fresh = discoveriesOf(next).filter((id) => !before.has(id));
+    if (how !== 'pick') {
+      foundRef.current = addFound(foundRef.current, next.word);
+      setFound(foundRef.current);
+    }
+    setWord(next.word);
+    shownRef.current = next.key;
+    // In the address bar, so the page can be reloaded, bookmarked or copied as it is.
+    history.replaceState(null, '', wordToHash(next.word));
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setNews([]);
+    const loud = soundRef.current && how !== 'link';
+    const wait = calm.current ? 0 : ARRIVAL * 1000;
+    setRevealed(calm.current);
+    if (loud && !calm.current) whoosh(ARRIVAL);
+    later(wait, () => {
+      setRevealed(true);
+      if (loud) chord(next);
+      if (next.tier === 'Epic' || next.tier === 'Legendary') track(`${APP}/epic`);
+      if (fresh.length && how !== 'pick') {
+        setNews(fresh.map((id) => DISCOVERIES.find((d) => d.id === id)?.name ?? id));
+        if (loud) later(450, discovery);
+        later(4200, () => setNews([]));
+      }
+    });
+  };
+
+  // A planet someone sent: the word after the #, now and whenever it changes. And what this browser kept.
   useEffect(() => {
+    calm.current = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    foundRef.current = loadFound();
+    setFound(foundRef.current);
+    soundRef.current = soundWanted();
+    setSound(soundRef.current);
     const read = () => {
       const sent = wordFromHash(location.hash);
-      if (sent) setWord(sent);
+      // Only a word that isn't already shown (some browsers report our own replaceState).
+      if (sent && planetOf(sent).key !== shownRef.current) show(sent, 'link');
     };
     read();
     setCanShare(typeof navigator.share === 'function');
     window.addEventListener('hashchange', read);
-    return () => window.removeEventListener('hashchange', read);
+    return () => {
+      window.removeEventListener('hashchange', read);
+      timers.current.forEach(clearTimeout);
+    };
+    // Once: later words come through show().
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!canvas.current) return;
-    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const made = createPlanetView(canvas.current, planetOf(word), { calm, onTurn: () => track(`${APP}/turn`) });
+    const made = createPlanetView(canvas.current, planetOf(word), { calm: calm.current, onTurn: () => track(`${APP}/turn`) });
     view.current = made;
     setDrawn(made !== null);
     return () => {
@@ -67,15 +137,45 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
     view.current?.setPlanet(planetOf(word));
   }, [word]);
 
+  // A small picture of each found planet, one per frame so the big one stays smooth.
+  useEffect(() => {
+    if (!drawn) return;
+    let frame = 0;
+    const next = () => {
+      const missing = found.find((w) => !thumbs.has(w.toLowerCase()));
+      if (!missing) return;
+      const shot = paintStill(planetOf(missing), 144, 144, { zoom: 1.05 });
+      thumbs.set(missing.toLowerCase(), shot ? shot.toDataURL('image/png') : '');
+      setThumbsReady((x) => x + 1);
+      frame = requestAnimationFrame(next);
+    };
+    frame = requestAnimationFrame(next);
+    return () => cancelAnimationFrame(frame);
+  }, [found, drawn]);
+
   const find = (e: FormEvent) => {
     e.preventDefault();
     const next = cleanWord(typed);
     if (!next) return;
-    setWord(next);
     setTyped('');
-    // In the address bar, so the page can be reloaded, bookmarked or copied as it is.
-    history.replaceState(null, '', wordToHash(next));
+    show(next, 'typed');
     coreAction(APP);
+  };
+
+  const surprise = () => {
+    const seen = new Set(foundRef.current.map((w) => w.toLowerCase()));
+    const fresh = RANDOM_WORDS.filter((w) => !seen.has(w.toLowerCase()));
+    const pool = fresh.length ? fresh : RANDOM_WORDS;
+    show(pool[Math.floor(Math.random() * pool.length)], 'random');
+    track(`${APP}/random`);
+  };
+
+  const toggleSound = () => {
+    const on = !soundRef.current;
+    soundRef.current = on;
+    setSound(on);
+    setSoundWanted(on);
+    if (!on) track(`${APP}/sound-off`);
   };
 
   const copy = async () => {
@@ -89,12 +189,53 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
 
   const share = async () => {
     try {
-      await navigator.share({ title: `Planet ${planet.word}`, text: `This is planet ${planet.word}: ${summaryOf(planet)}.`, url: linkTo(planet.word) });
+      await navigator.share({ title: `Planet ${planet.word}`, text: shareText(planet), url: linkTo(planet.word) });
       track(`${APP}/share`);
       coreAction(APP);
     } catch {
       // Closed the share sheet: nothing to do.
     }
+  };
+
+  const savePicture = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const blob = await makePicture(planet);
+      if (!blob) {
+        toast('This browser can’t draw the picture');
+        return;
+      }
+      const file = new File([blob], pictureName(planet), { type: 'image/png' });
+      const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+      if (touch && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], text: `${shareText(planet)} ${linkTo(planet.word)}` });
+        } catch {
+          return;
+        }
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        toast('Picture saved');
+      }
+      track(`${APP}/save`);
+      coreAction(APP);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const forget = () => {
+    foundRef.current = forgetFound();
+    setFound([]);
+    toast('Your planets are forgotten');
   };
 
   const keys = (e: KeyboardEvent) => {
@@ -110,6 +251,9 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
     view.current.turn(step[0], step[1]);
   };
 
+  const discovered = discoveredBy(found);
+  const rarest = rarestOf(found);
+
   return (
     <div className="nap">
       <section className="nap-stage" aria-label="A planet">
@@ -119,22 +263,37 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
             className="nap-canvas"
             role="img"
             tabIndex={0}
-            aria-label={`Planet ${planet.word}: ${summaryOf(planet)}. Drag, or use the arrow keys, to turn it.`}
+            aria-label={`Planet ${planet.word}: ${likeThis(planet)}. Drag, or use the arrow keys, to turn it.`}
             onKeyDown={keys}
           />
         ) : (
           <div className="nap-still">
-            <img src="/og/name-a-planet.jpg" alt="Three planets: a lava world, an ice world with rings and an ocean world" width={1200} height={630} />
+            <img src="/og/name-a-planet.jpg" alt="A planet: a green jungle world lit by two suns, with a comet" width={1200} height={630} />
             <p>This browser can't draw the planet live (it needs WebGL 2). Its facts are below.</p>
           </div>
+        )}
+        <button type="button" className="nap-sound" aria-pressed={sound} onClick={toggleSound}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M11 5 6 9H3v6h3l5 4z" />
+            {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 6 6m0-6-6 6" />}
+          </svg>
+          {sound ? 'Sound on' : 'Sound off'}
+        </button>
+        {news.length > 0 && (
+          <p className="nap-news" role="status">
+            <span>New discovery</span> {news.join(' · ')}
+          </p>
         )}
         <div className="nap-name" aria-live="polite">
           <p className="nap-kind">{planet.kindName}</p>
           <h2 className="nap-word" dir="auto">
             {planet.word}
           </h2>
+          <p className={`nap-tier nap-tier-${planet.tier.toLowerCase()}${revealed ? ' is-shown' : ''}`} aria-hidden={!revealed}>
+            {planet.tier} <span aria-hidden="true">·</span> 1 in {n(planet.oneIn)} words
+          </p>
           {planet.rare.length > 0 && (
-            <ul className="nap-rare" aria-label="What few planets have">
+            <ul className={`nap-rare${revealed ? ' is-shown' : ''}`} aria-label="What few planets have">
               {planet.rare.map((trait) => (
                 <li key={trait}>{trait}</li>
               ))}
@@ -167,27 +326,107 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
           </span>
         </button>
       </form>
-      <p className="mt-3 text-sm text-base-content/70">Every word has exactly one planet, the same for everyone. The word stays in your browser.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button type="button" className="btn btn-sm rounded-full" onClick={surprise}>
+          <ShuffleIcon className="size-4" /> Surprise me
+        </button>
+        <p className="text-sm text-base-content/70">One planet per word, the same for everyone. Some are 1 in 100,000 or rarer.</p>
+      </div>
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-[1fr_auto] sm:items-start">
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-          {factsOf(planet).map((fact) => (
-            <div key={fact.term}>
-              <dt className="text-sm text-base-content/70">{fact.term}</dt>
-              <dd className="text-lg font-semibold">{fact.detail}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn rounded-full" type="button" onClick={copy}>
-            <CopyIcon /> Copy this planet's link
-          </button>
-          {canShare && (
-            <button className="btn rounded-full" type="button" onClick={share}>
-              <ShareIcon /> Send it to someone
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:items-start">
+        <section className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" aria-labelledby="nap-about">
+          <h3 id="nap-about" className="font-sans text-sm font-normal text-base-content/70">
+            Planet <span dir="auto">{planet.word}</span>
+          </h3>
+          <p className="mt-1 font-display text-2xl font-bold leading-tight sm:text-3xl">“{planet.mood.replace(/\.$/, '')}”</p>
+          <p className="mt-3 text-base-content/75">
+            {planet.tier}: about 1 in {n(planet.oneIn)} words makes {likeThis(planet)}.
+          </p>
+          <ul className="nap-facts mt-4 grid gap-2">
+            {funFactsOf(planet).map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
+          </ul>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button className="btn rounded-full" type="button" onClick={savePicture} disabled={saving || !drawn}>
+              <ImageIcon /> {saving ? 'Drawing…' : 'Save its picture'}
+            </button>
+            {canShare && (
+              <button className="btn rounded-full" type="button" onClick={share}>
+                <ShareIcon /> Send it
+              </button>
+            )}
+            <button className="btn rounded-full" type="button" onClick={copy}>
+              <CopyIcon /> Copy link
+            </button>
+          </div>
+        </section>
+
+        <section className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" aria-labelledby="nap-yours">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="nap-yours" className="text-lg font-bold">
+              Your planets
+            </h3>
+            <p className="text-sm text-base-content/70">
+              {found.length === 1 ? '1 found' : `${n(found.length)} found`}
+              {rarest && ` · rarest: ${rarest.tier}`}
+            </p>
+          </div>
+          {found.length === 0 ? (
+            <p className="mt-2 text-sm text-base-content/70">Every planet you find lands here, in this browser. Try a pet, a city, your favourite food.</p>
+          ) : (
+            <ul className="nap-shelf mt-3" aria-label="Planets you found">
+              {found.map((w) => {
+                const p = planetOf(w);
+                const pic = thumbs.get(w.toLowerCase());
+                return (
+                  <li key={w.toLowerCase()}>
+                    <button
+                      type="button"
+                      className={`nap-thumb nap-ring-${p.tier.toLowerCase()}${p.word === planet.word ? ' is-current' : ''}`}
+                      onClick={() => show(w, 'pick')}
+                      aria-label={`${p.word}: ${p.tier} ${p.kindName.toLowerCase()}`}
+                    >
+                      {pic ? <img src={pic} alt="" width={72} height={72} /> : <span className="nap-thumb-dot" aria-hidden="true" />}
+                      <span dir="auto">{p.word}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className="mt-5 flex items-baseline justify-between gap-3">
+            <h4 className="font-bold">Discoveries</h4>
+            <p className="text-sm text-base-content/70">
+              {discovered.size} of {DISCOVERIES.length}
+            </p>
+          </div>
+          <progress className="progress progress-primary mt-2 w-full" value={discovered.size} max={DISCOVERIES.length} aria-label="Discoveries found" />
+          <ul className="mt-3 flex flex-wrap gap-1.5">
+            {DISCOVERIES.map((d) => {
+              const by = discovered.get(d.id);
+              return (
+                <li key={d.id} title={d.hint} className={`nap-chip${by ? ' is-found' : ''}`}>
+                  {by ? '✓ ' : ''}
+                  {d.name}
+                  {by && (
+                    <span className="nap-chip-by" dir="auto">
+                      {' '}
+                      · {by}
+                    </span>
+                  )}
+                  <span className="sr-only">{by ? ', found' : `, not found yet. ${d.hint}`}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {found.length > 0 && (
+            <button type="button" className="btn btn-ghost btn-sm mt-4 rounded-full" onClick={forget}>
+              Forget my planets
             </button>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

@@ -35,6 +35,18 @@ uniform float uBands;    // 0: a rocky world
 uniform vec4 uRing;      // inner, outer, grain, on
 uniform vec3 uRingCol;
 uniform vec4 uMoons[3];  // xyz in planet space, w radius (0: none)
+// Wonders: rare sights a few planets have. w is 1 when the planet has it.
+uniform vec4 uAurora;    // the colour of its northern lights
+uniform vec4 uSeaGlow;   // the colour its seas glow at night
+uniform float uLightning;
+uniform vec4 uComet;     // xyz: where the comet's head is in the sky (a direction)
+uniform vec3 uCometTail; // which way its tail points, across the sky
+uniform vec4 uSun2;      // xyz: towards a second sun, in planet space
+uniform vec3 uSun2Col;
+uniform vec3 uSun2Sky;   // where that second sun is seen in the sky (a direction)
+// The arrival of a planet: stars streak past (0 to 1), then a ring of light for a rare one.
+uniform float uWarp;
+uniform vec4 uShock;     // rgb, w: how far the ring has gone (0 to 1; 0: none)
 
 const float PI = 3.14159265;
 
@@ -129,6 +141,13 @@ vec3 rocky(vec3 n, vec3 rd, float sunAmount, out float nightGlow, out vec3 glowC
       nightGlow = uGlow * smoothstep(0.08, 0.6, heat);
     } else {
       spec = 1.0 - ice;
+      if (uSeaGlow.w > 0.5) {
+        // Living light in the water: patches that drift, and a bright line along the shore.
+        float bloom = fbm(q * 13.0 + uOffset.zxy + vec3(uTime * 0.02), 4);
+        float shore = smoothstep(0.07, 0.0, depth);
+        nightGlow = smoothstep(0.52, 0.8, bloom) * 0.5 + smoothstep(0.64, 0.82, bloom) * 0.5 + shore * 0.8;
+        glowCol = uSeaGlow.rgb;
+      }
     }
   } else {
     float up = (h - uSea) / max(1.0 - uSea, 0.001);
@@ -162,6 +181,7 @@ vec3 rocky(vec3 n, vec3 rd, float sunAmount, out float nightGlow, out vec3 glowC
   float diffuse = max(dot(normal, uSun), 0.0);
   float light = smoothstep(-0.1, 0.2, sunAmount) * (0.1 + 0.9 * diffuse);
   vec3 lit = col * light;
+  if (uSun2.w > 0.5) lit += col * uSun2Col * smoothstep(-0.1, 0.2, dot(n, uSun2.xyz)) * max(dot(normal, uSun2.xyz), 0.0) * 0.8;
   vec3 halfway = normalize(uSun - rd);
   lit += spec * pow(max(dot(n, halfway), 0.0), 140.0) * 0.7 * smoothstep(0.0, 0.2, sunAmount);
   return lit;
@@ -187,7 +207,12 @@ vec3 gasGiant(vec3 n, float sunAmount) {
   col = mix(col, uPal[4], storm * 0.75);
   col *= 1.0 - 0.25 * smoothstep(0.75, 1.0, abs(q.y));
   float light = smoothstep(-0.1, 0.3, sunAmount) * (0.3 + 0.7 * max(sunAmount, 0.0));
-  return col * light;
+  vec3 lit = col * light;
+  if (uSun2.w > 0.5) {
+    float s2 = dot(n, uSun2.xyz);
+    lit += col * uSun2Col * smoothstep(-0.1, 0.3, s2) * (0.3 + 0.7 * max(s2, 0.0)) * 0.8;
+  }
+  return lit;
 }
 
 vec3 stars(vec3 rd) {
@@ -209,6 +234,27 @@ vec3 stars(vec3 rd) {
   float cloud = fbm(rd * 2.2 + uOffset * 0.1, 4);
   col += uAtmo * 0.07 * smoothstep(0.45, 0.8, cloud);
   col += vec3(0.02, 0.025, 0.05) * cloud;
+
+  if (uComet.w > 0.5) {
+    // A bright head and a long tail that widens and fades, pointing away from the sun.
+    vec3 v = rd - uComet.xyz;
+    float along = dot(v, uCometTail);
+    float side = length(v - uCometTail * along);
+    float len = 0.42;
+    float k = clamp(along / len, 0.0, 1.0);
+    float width = 0.004 + 0.03 * k;
+    float shimmer = 0.75 + 0.25 * noise(vec3(along * 40.0 - uTime * 0.8, side * 30.0, 1.0));
+    float tail = step(0.0, along) * step(along, len) * exp(-side * side / (width * width)) * pow(1.0 - k, 1.6) * shimmer;
+    float head = exp(-dot(v, v) / 0.00004) + 0.35 * exp(-dot(v, v) / 0.0008);
+    col += vec3(0.75, 0.9, 1.0) * (tail * 0.9 + head * 1.6);
+  }
+  if (uSun2.w > 0.5) {
+    float d = length(rd - uSun2Sky);
+    col += uSun2Col * (exp(-d * d / 0.00006) * 3.0 + exp(-d * 14.0) * 0.35);
+    // A faint cross of light, as a camera would see it.
+    vec3 v = rd - uSun2Sky;
+    col += uSun2Col * 0.25 * (exp(-abs(v.x) * 220.0) + exp(-abs(v.y) * 220.0)) * exp(-length(v) * 20.0);
+  }
   return col;
 }
 
@@ -220,6 +266,20 @@ void main() {
 
   vec3 col = stars(rd);
   float tSolid = 1e9;
+
+  if (uWarp > 0.0) {
+    // Stars streak past, out from the middle, as the planet comes in.
+    float r = length(uv);
+    float a = atan(uv.y, uv.x) / (2.0 * PI) + 0.5;
+    float lanes = 150.0;
+    float lane = floor(a * lanes);
+    float h = hash2(vec2(lane, 3.1));
+    float across = abs(fract(a * lanes) - 0.5) * r * 2.0 * PI / lanes;
+    float head = fract(h * 13.0 + uTime * (0.5 + h)) * 1.8;
+    float len = 0.08 + 0.5 * uWarp;
+    float streak = smoothstep(head - len, head, r) * step(r, head) * smoothstep(0.0025, 0.0, across) * step(0.45, h);
+    col += mix(vec3(0.7, 0.82, 1.0), uAtmo, 0.35) * streak * uWarp * smoothstep(0.02, 0.2, r) * 1.4;
+  }
 
   // The planet.
   float tp = sphere(ro, rd, vec3(0.0), 1.0);
@@ -246,6 +306,29 @@ void main() {
       surface = mix(surface, uCloudCol * (0.08 + 0.92 * day * (0.45 + 0.55 * max(sunAmount, 0.0))), cloud * 0.92);
     }
 
+    if (uLightning > 0.5) {
+      // Flashes in the clouds: a few cells light up for a moment, then fade.
+      vec3 q = uSpin * n;
+      vec2 g = vec2(atan(q.z, q.x) * 5.0, q.y * 9.0);
+      vec2 cell = floor(g);
+      float seed = hash2(cell);
+      float beat = uTime * 2.2 + seed * 9.0;
+      float flash = step(0.9, hash2(cell + floor(beat) * 1.37));
+      float fade = pow(1.0 - fract(beat), 3.0);
+      float blob = smoothstep(0.5, 0.05, length(fract(g) - 0.5));
+      surface += vec3(0.78, 0.86, 1.0) * flash * fade * blob * (0.3 + 1.3 * (1.0 - day));
+    }
+    if (uAurora.w > 0.5) {
+      // Curtains of light around both poles, waving; brightest on the night side.
+      vec3 q = uSpin * n;
+      float lat = abs(q.y);
+      float lon = atan(q.z, q.x);
+      float band = smoothstep(0.68, 0.79, lat) * smoothstep(0.96, 0.84, lat);
+      float wave = noise(vec3(lon * 3.0, lat * 7.0, uTime * 0.3));
+      float curtain = pow(0.5 + 0.5 * sin(lon * 24.0 + wave * 7.0 + uTime * 0.5), 2.0);
+      surface += uAurora.rgb * band * (0.3 + 0.7 * curtain) * (0.45 + 0.55 * wave) * (0.35 + 1.5 * (1.0 - day));
+    }
+
     // The ring's shadow on the ground.
     if (uRing.w > 0.5 && abs(uSun.y) > 0.001) {
       float ts = -n.y / uSun.y;
@@ -258,6 +341,7 @@ void main() {
     // Air: brighter towards the edge of the disc, on the sunlit side.
     float rim = pow(1.0 - max(dot(n, -rd), 0.0), 2.6);
     surface += uAtmo * rim * (0.12 + 0.95 * smoothstep(-0.25, 0.5, sunAmount));
+    if (uSun2.w > 0.5) surface += uSun2Col * rim * 0.9 * smoothstep(-0.25, 0.5, dot(n, uSun2.xyz));
     col = surface;
   } else {
     // The glow of the air just outside the disc.
@@ -266,6 +350,17 @@ void main() {
     vec3 near = normalize(ro - b * rd);
     float halo = exp(-(closest - 1.0) * 26.0) * (0.1 + 0.9 * smoothstep(-0.35, 0.45, dot(near, uSun)));
     if (b < 0.0) col += uAtmo * halo * 0.85;
+    if (b < 0.0 && uAurora.w > 0.5) {
+      // Seen at the edge of the disc, northern lights stand up off the ground like a crown.
+      vec3 q = uSpin * near;
+      float lat = abs(q.y);
+      float lon = atan(q.z, q.x);
+      float band = smoothstep(0.62, 0.78, lat) * smoothstep(0.98, 0.84, lat);
+      float rise = smoothstep(1.0, 1.012, closest) * exp(-(closest - 1.0) * 14.0);
+      float curtain = pow(0.5 + 0.5 * sin(lon * 24.0 + noise(vec3(lon * 3.0, lat * 7.0, uTime * 0.3)) * 7.0 + uTime * 0.5), 2.0);
+      col += uAurora.rgb * band * rise * (0.4 + 0.6 * curtain) * 1.3;
+    }
+    if (b < 0.0 && uSun2.w > 0.5) col += uSun2Col * exp(-(closest - 1.0) * 26.0) * 0.8 * smoothstep(-0.35, 0.45, dot(near, uSun2.xyz));
   }
 
   // The moons.
@@ -283,6 +378,7 @@ void main() {
       grey = mix(grey, uPal[3], 0.12);
       float light = max(dot(n, uSun), 0.0) * planetShadow(m.xyz);
       col = grey * (0.03 + light) + uAtmo * 0.04 * max(dot(n, normalize(-m.xyz)), 0.0);
+      if (uSun2.w > 0.5) col += grey * uSun2Col * max(dot(n, uSun2.xyz), 0.0) * 0.7;
     }
   }
 
@@ -299,6 +395,17 @@ void main() {
         col = mix(col, ringCol * (0.04 + lit * through), density * 0.88);
       }
     }
+  }
+
+  if (uShock.w > 0.0 && uShock.w < 1.0) {
+    // A ring of light that runs out from the planet when it is a rare one.
+    float s = uShock.w;
+    float edge = 2.2 / sqrt(max(uDist * uDist - 1.0, 0.01));
+    float r = length(uv);
+    float at = edge * (1.04 + 2.4 * s);
+    float wide = 0.008 + 0.05 * s;
+    col += uShock.rgb * exp(-pow((r - at) / wide, 2.0)) * pow(1.0 - s, 1.5) * 1.6;
+    col += uShock.rgb * 0.25 * pow(1.0 - s, 3.0) * smoothstep(edge * 3.0, edge, r);
   }
 
   // To the screen: a soft shoulder, gamma, a faint vignette and grain against banding.

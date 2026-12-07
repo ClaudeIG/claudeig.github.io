@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apply, uniformsOf, viewMatrix } from './renderer';
 import { FRAGMENT } from './shader';
-import { cleanWord, MAX_WORD, planetOf, wordFromHash, wordKey, wordToHash } from './traits';
+import { cleanWord, funFactsOf, MAX_WORD, planetOf, TIER_FROM, tierOf, wonderOdds, wordFromHash, wordKey, wordToHash, type Tier } from './traits';
 
 const WORDS = ['Dana', 'Idan', 'Mochi', 'Tel Aviv', 'Luna', 'Claude', 'pizza', 'Noa', 'שלום', 'Zoë', '東京', '🙂', 'a', '42'];
 
@@ -75,6 +75,66 @@ describe('a word and its planet', () => {
     expect(wordToHash('  ')).toBe('');
     expect(wordFromHash('')).toBe('');
     expect(wordFromHash('#%E0%A4%A')).toBe('%E0%A4%A');
+  });
+});
+
+describe('how rare a planet is, and its wonders', () => {
+  // Wonders came after the first links were out: they are drawn after every
+  // earlier roll, so the words pinned above kept their planets.
+  it('keeps what every word makes, wonders and tier included', () => {
+    const telAviv = planetOf('Tel Aviv');
+    expect([telAviv.kind, telAviv.tier, telAviv.oneIn]).toEqual(['jungle', 'Legendary', 73099]);
+    expect(telAviv.wonders).toEqual(['glowSeas', 'comet', 'twinSuns']);
+    const mars = planetOf('Mars');
+    expect([mars.kind, mars.tier, mars.wonders]).toEqual(['garden', 'Epic', ['glowSeas']]);
+    expect([planetOf('Luna').tier, planetOf('Dana').tier, planetOf('Idan').tier]).toEqual(['Rare', 'Uncommon', 'Common']);
+    expect(planetOf('Rome').wonders).toEqual(['aurora']);
+  });
+
+  it('works out "1 in N" from the real chances, and the tiers follow from it', () => {
+    // Dana: a lava world (8 in 100) with one moon (38 in 100), nothing else.
+    expect(planetOf('Dana').oneIn).toBe(Math.round(1 / (0.08 * 0.38)));
+    expect(tierOf(TIER_FROM.Uncommon - 1)).toBe('Common');
+    expect(tierOf(TIER_FROM.Uncommon)).toBe('Uncommon');
+    expect(tierOf(TIER_FROM.Epic)).toBe('Epic');
+    expect(tierOf(10 ** 7)).toBe('Legendary');
+  });
+
+  it('gives each tier about the share of words its name promises, and wonders as often as their odds', () => {
+    const tiers: Record<string, number> = {};
+    const wonders: Record<string, number> = {};
+    const N = 20000;
+    for (let i = 0; i < N; i++) {
+      const p = planetOf(`tier test ${i}`);
+      tiers[p.tier] = (tiers[p.tier] ?? 0) + 1;
+      for (const w of p.wonders) wonders[w] = (wonders[w] ?? 0) + 1;
+      expect(p.tier).toBe(tierOf(p.oneIn));
+      expect(p.oneIn).toBeGreaterThanOrEqual(2);
+      expect(p.mood.length).toBeGreaterThan(5);
+      if (p.wonders.includes('lightning')) expect(p.kind).toBe('gas');
+      if (p.wonders.includes('glowSeas')) expect(['garden', 'ocean', 'jungle']).toContain(p.kind);
+      expect(p.rare.length).toBeGreaterThanOrEqual(p.wonders.length);
+    }
+    const share = (t: Tier) => (tiers[t] ?? 0) / N;
+    expect(share('Common')).toBeGreaterThan(0.3);
+    expect(share('Uncommon')).toBeGreaterThan(0.3);
+    expect(share('Rare')).toBeGreaterThan(0.1);
+    expect(share('Rare')).toBeLessThan(0.25);
+    expect(share('Epic')).toBeGreaterThan(0.03);
+    expect(share('Epic')).toBeLessThan(0.1);
+    expect(share('Legendary')).toBeGreaterThan(0.004);
+    expect(share('Legendary')).toBeLessThan(0.025);
+    // Any kind gets a comet 6 times in 100; across all kinds, about that.
+    expect(wonders.comet / N).toBeCloseTo(wonderOdds('ice').comet, 1);
+    expect(wonders.aurora / N).toBeCloseTo(0.1, 1);
+  });
+
+  it('says its numbers the way you would tell a friend', () => {
+    const facts = funFactsOf(planetOf('Luna'));
+    expect(facts[0]).toMatch(/^A day lasts \d+ hours\.$/);
+    expect(facts.join(' ')).toContain('Gravity');
+    expect(funFactsOf(planetOf('Dana')).join(' ')).toMatch(/hot enough to melt (lead|copper)/);
+    expect(funFactsOf(planetOf('cat')).join(' ')).toContain('cloud tops');
   });
 });
 

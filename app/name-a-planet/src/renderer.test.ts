@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVAL, arrivalOf, frameOf } from './renderer';
+import { ARRIVAL, arrivalOf, frameOf, SHOCK_AT, SHOCK_FOR, shockOf, TIER_LIGHT, uniformsOf, warpOf } from './renderer';
+import { planetOf } from './traits';
 
 describe('where the planet sits', () => {
   it('fills a square stage, a little above the middle', () => {
@@ -39,5 +40,36 @@ describe('a new planet flying in', () => {
     }
     expect(arrivalOf(ARRIVAL)).toBe(1);
     expect(arrivalOf(60)).toBe(1);
+  });
+});
+
+describe('the arrival', () => {
+  it('streaks the stars only while the planet flies in', () => {
+    expect(warpOf(0)).toBe(1);
+    expect(warpOf(ARRIVAL / 2)).toBeGreaterThan(0);
+    expect(warpOf(ARRIVAL / 2)).toBeLessThan(1);
+    expect(warpOf(ARRIVAL)).toBe(0);
+    expect(warpOf(30)).toBe(0);
+  });
+
+  it('runs a ring of light once, after it lands, and only for a planet that is not common', () => {
+    expect(shockOf(0)).toBe(0);
+    expect(shockOf(SHOCK_AT + SHOCK_FOR / 2)).toBeCloseTo(0.5);
+    expect(shockOf(SHOCK_AT + SHOCK_FOR + 0.01)).toBe(0);
+    const mid = { time: 2, yaw: 0, pitch: 0, shock: 0.5 };
+    expect(uniformsOf(planetOf('Idan'), mid).uShock).toEqual([0, 0, 0, 0]);
+    expect(TIER_LIGHT.Common).toBeNull();
+    const epic = uniformsOf(planetOf('Mars'), mid).uShock;
+    expect(epic.slice(0, 3)).toEqual(TIER_LIGHT.Epic);
+    expect(epic[3]).toBe(0.5);
+  });
+
+  it('tells the shader about each wonder only when the planet has it', () => {
+    const pose = { time: 1, yaw: 0, pitch: 0 };
+    const tel = uniformsOf(planetOf('Tel Aviv'), pose);
+    expect([tel.uComet[3], tel.uSun2[3], tel.uSeaGlow[3], tel.uAurora[3], tel.uLightning]).toEqual([1, 1, 1, 0, 0]);
+    const plain = uniformsOf(planetOf('Idan'), pose);
+    expect([plain.uComet[3], plain.uSun2[3], plain.uSeaGlow[3], plain.uAurora[3], plain.uLightning]).toEqual([0, 0, 0, 0, 0]);
+    expect(Math.hypot(...tel.uSun2.slice(0, 3))).toBeCloseTo(1, 6);
   });
 });
