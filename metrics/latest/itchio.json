@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "account": "https://claudeig.itch.io/",
   "pages": [
     {
@@ -13,5 +13,7 @@
       "published_at": "2026-12-03T07:44:35Z"
     }
   ],
-  "apps_without_page": []
+  "apps_without_page": [
+    "name-a-planet"
+  ]
 }

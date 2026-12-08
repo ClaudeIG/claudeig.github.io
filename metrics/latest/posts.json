@@ -1,10 +1,26 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "note": "Each channel's last posts and how people reacted. Visits from the links are in toprefs-7d.json under ref names like \"bluesky\".",
   "bluesky": {
     "profile": "https://bsky.app/profile/claudeig.bsky.social",
-    "followers": 12,
+    "followers": 17,
     "posts": [
+      {
+        "date": "2026-12-07T15:05:13.909Z",
+        "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n43maslwry2g",
+        "first_line": "\"cat\" is a gas giant with rings. \"Jade\" is a lava world. \"Mars\" has seas and city lights.",
+        "tags": [
+          "#creativecoding",
+          "#webdev",
+          "#glsl"
+        ],
+        "kind": "video",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
       {
         "date": "2026-12-06T15:05:12.494Z",
         "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n3z3rtrzg72v",
