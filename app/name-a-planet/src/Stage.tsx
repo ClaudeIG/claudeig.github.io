@@ -63,9 +63,21 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
   const shownRef = useRef(planetOf(first).key);
   // What to do when the planet in the sky has landed: the renderer says when, so a slow phone waits for it.
   const onLanded = useRef<(() => void) | null>(null);
+  const shelf = useRef<HTMLUListElement>(null);
   const planet = planetOf(word);
 
   const later = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
+
+  // A long shelf scrolls sideways: keep the planet on show in view there, without moving the page.
+  useEffect(() => {
+    const list = shelf.current;
+    const current = list?.querySelector<HTMLElement>('.is-current');
+    if (!list || !current) return;
+    const outer = list.getBoundingClientRect();
+    const inner = current.getBoundingClientRect();
+    if (inner.left < outer.left) list.scrollLeft -= outer.left - inner.left + 8;
+    else if (inner.right > outer.right) list.scrollLeft += inner.right - outer.right + 8;
+  }, [planet.key, found]);
 
   /** Brings a planet in: the fly-in, then its tier, its chord and anything found for the first time. */
   const show = (raw: string, how: How) => {
@@ -352,8 +364,9 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
         <p className="text-sm text-base-content/70">One planet per word, the same for everyone. Some are 1 in 100,000 or rarer.</p>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:items-start">
-        <section className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" aria-labelledby="nap-about">
+      {/* minmax(0, …) and min-w-0: a long shelf scrolls inside its panel instead of squeezing the planet's panel. */}
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
+        <section className="min-w-0 rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" aria-labelledby="nap-about">
           <h3 id="nap-about" className="font-sans text-sm font-normal text-base-content/70">
             Planet <span dir="auto">{planet.word}</span>
           </h3>
@@ -381,7 +394,7 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
           </div>
         </section>
 
-        <section className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" aria-labelledby="nap-yours">
+        <section className="min-w-0 rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" aria-labelledby="nap-yours">
           <div className="flex items-baseline justify-between gap-3">
             <h3 id="nap-yours" className="text-lg font-bold">
               Your planets
@@ -394,7 +407,7 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
           {found.length === 0 ? (
             <p className="mt-2 text-sm text-base-content/70">Every planet you find lands here, in this browser. Try a pet, a city, your favourite food.</p>
           ) : (
-            <ul className="nap-shelf mt-3" aria-label="Planets you found">
+            <ul ref={shelf} className="nap-shelf mt-3" aria-label="Planets you found">
               {found.map((w) => {
                 const p = planetOf(w);
                 const pic = thumbs.get(w.toLowerCase());

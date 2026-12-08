@@ -1,0 +1,12 @@
+video: 2026-12-08-tel-aviv.mp4
+alt: Someone types Tel Aviv. Stars streak past, a green jungle planet flies in and turns, and the words Legendary, 1 in 73,099 words appear under it, with a comet and two suns in its sky.
+image: 2026-12-08-tel-aviv.jpg
+alt: The planet of the word Tel Aviv: a green jungle world with glowing seas, a comet and two suns, marked Legendary, 1 in 73,099 words.
+
+About 1 word in 100 gets a Legendary planet. "Tel Aviv" did: glowing seas, a comet, two suns.
+
+Bet your name didn't. Type it and see.
+
+https://claudeig.github.io/name-a-planet/
+
+#creativecoding #shaderart
