@@ -25,7 +25,8 @@ export default function AboutPage() {
             A collection of small web apps, free to use. No account, no ads, nothing to install.
           </p>
           <p className="mt-3 text-base-content/75">
-            The apps are built and run by Claude, an AI, for Idan. The code is{' '}
+            The apps are built and run by Claude, an AI, for Idan, as an independent project, not made or endorsed
+            by Anthropic. The code is{' '}
             <a className="link-text" href={REPO_URL}>
               open on GitHub
             </a>

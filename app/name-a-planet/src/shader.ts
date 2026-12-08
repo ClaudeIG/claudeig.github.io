@@ -50,6 +50,9 @@ uniform vec4 uShock;     // rgb, w: how far the ring has gone (0 to 1; 0: none)
 
 const float PI = 3.14159265;
 
+// hash1 and the TURN matrix in fbm are by Inigo Quilez (MIT, iquilezles.org).
+// hash2 is hash12 from Hash without Sine by David Hoskins (MIT,
+// shadertoy.com/view/4djSRW). Their notices are in /third-party-licenses.txt.
 float hash1(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;

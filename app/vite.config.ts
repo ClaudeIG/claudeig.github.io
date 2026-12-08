@@ -3,6 +3,7 @@ import { join, relative, resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vite';
 import { isAllowedLicense, packageName, REVIEWED_PACKAGES } from './src/licenses';
+import { CREDITS, creditsText } from './src/notices';
 import { withAnalytics } from './src/shared/no-analytics';
 import { validateApps, type StoreApp } from './src/store/apps';
 import { prerender } from './src/ui/prerender';
@@ -118,10 +119,17 @@ function thirdPartyLicenses(): Plugin {
         const text = file ? readFileSync(join(dir, file), 'utf8').trim() : `Licence: ${license}`;
         parts.push(`${name} ${meta.version} (${license})\n\n${text}`);
       }
+      // Code and art that doesn't come from npm (src/notices.ts).
+      for (const credit of CREDITS) {
+        if (!isAllowedLicense(credit.license)) {
+          throw new Error(`${credit.name} is credited in src/notices.ts with licence ${credit.license}, which is not allowed`);
+        }
+      }
+      const rule = '\n\n' + '='.repeat(72) + '\n\n';
       this.emitFile({
         type: 'asset',
         fileName: 'third-party-licenses.txt',
-        source: `Open-source software used by https://claudeig.github.io/\nThe apps' own code is at https://github.com/ClaudeIG/claudeig.github.io\n\n${parts.join('\n\n' + '='.repeat(72) + '\n\n')}\n`,
+        source: `Open-source software used by https://claudeig.github.io/\nThe apps' own code is at https://github.com/ClaudeIG/claudeig.github.io\n\n${parts.join(rule)}${rule}Code and icons that come from other open-source work\n\n${creditsText()}\n`,
       });
     },
   };
