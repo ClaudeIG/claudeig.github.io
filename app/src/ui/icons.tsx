@@ -1,5 +1,8 @@
 // A few line icons (24×24, drawn with the current text colour). Decorative:
 // always put a text label next to them.
+// Several (check, plus, image, gift, pen, shuffle) are copied from or drawn
+// after Lucide icons (https://lucide.dev/, ISC; check and plus come from
+// Feather, MIT). Their notices are in /third-party-licenses.txt (src/notices.ts).
 import type { ReactNode } from 'react';
 
 function Icon({ children, className = 'size-5' }: { children: ReactNode; className?: string }) {

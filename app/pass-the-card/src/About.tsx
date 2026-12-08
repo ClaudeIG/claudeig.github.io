@@ -30,7 +30,7 @@ export default function About() {
         ]}
       />
       <p className="mt-5 text-sm text-base-content/70">
-        Fonts: Caveat, Patrick Hand, Indie Flower and Shadows Into Light, under the SIL Open Font License.
+        Fonts: Caveat, Patrick Hand, Indie Flower and Shadows Into Light, and for Hebrew Gveret Levin, Playpen Sans Hebrew and Amatic SC, under the SIL Open Font License.
       </p>
     </>
   );
