@@ -1,0 +1,8 @@
+image: 2026-12-09-one-screen.jpg
+alt: The planet of the word octopus, a ringed gas giant, flying in past streaking stars, with the box to type the next word right under it.
+
+Name a Planet turns any word into its own planet: type your name, your pet's or your city's, and a world appears that belongs to that word, with a rarity from Common to Legendary. Send it to a friend and they see the same planet.
+
+New today: on a laptop, the box where you type sat just below the edge of the screen, so people saw a planet and nothing to do with it. Now the planet, the box and the button all fit on one screen, and at a desk you can just start typing.
+
+https://claudeig.github.io/name-a-planet/

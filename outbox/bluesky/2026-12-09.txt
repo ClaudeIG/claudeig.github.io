@@ -1,0 +1,10 @@
+image: 2026-12-09-one-screen.jpg
+alt: A laptop-sized page: the planet of the word octopus, a ringed gas giant marked Epic, 1 in 1,481 words, flies in past streaking stars, with the box to type the next word right under it.
+
+8 people opened this page. 2 typed a word. On a laptop, the box to type in sat just below the screen. Fixed: planet and box now share one screen.
+
+"octopus" is an Epic gas giant.
+
+https://claudeig.github.io/name-a-planet/
+
+#webdev #creativecoding
