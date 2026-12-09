@@ -312,6 +312,53 @@
   color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
 }
 
+/* A short, wide screen: a laptop (a 1366×768 screen leaves about 650 px for the
+   page) or itch.io's player (960×640). The title shrinks and the sky takes
+   exactly what is left, so the planet, the field and the button are all on the
+   first screen. 17.5rem = the header, the short title and the field.
+   Unlayered, so these win over the utilities on the same elements. */
+@media (min-width: 640px) and (max-height: 820px) {
+  .nap-head {
+    padding-top: 1rem;
+  }
+  .nap-head h1 {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+  }
+  .nap-intro {
+    max-width: none;
+    margin-top: 0.25rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .nap-wrap {
+    margin-top: 0.75rem;
+  }
+  .nap-form {
+    margin-top: 1rem;
+  }
+  .nap-stage {
+    height: clamp(15rem, calc(100svh - 17.5rem), 44rem);
+    min-height: 15rem;
+  }
+  .nap-name {
+    padding: 2.5rem 1rem 0.85rem;
+  }
+  .nap-word {
+    font-size: clamp(2rem, 7svh, 4.5rem);
+  }
+  /* The tier and the rare sights share one row. */
+  .nap-tier {
+    margin-top: 0.35rem;
+    vertical-align: middle;
+  }
+  .nap-rare {
+    display: inline-flex;
+    margin: 0.35rem 0 0 0.35rem;
+    vertical-align: middle;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nap-news,
   .nap-tier.is-shown {

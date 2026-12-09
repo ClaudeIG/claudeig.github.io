@@ -64,6 +64,15 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
   // What to do when the planet in the sky has landed: the renderer says when, so a slow phone waits for it.
   const onLanded = useRef<(() => void) | null>(null);
   const shelf = useRef<HTMLUListElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+
+  // At a desk the next thing to do is type, so the field is ready for it.
+  // Not on a touch screen: focus there opens the keyboard over the planet.
+  useEffect(() => {
+    if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+      field.current?.focus({ preventScroll: true });
+    }
+  }, []);
   const planet = planetOf(word);
 
   const later = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
@@ -334,13 +343,14 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
         </div>
       </section>
 
-      <form className="mt-5 flex items-end gap-2 sm:mt-6 sm:gap-3" onSubmit={find}>
+      <form className="nap-form mt-5 flex items-end gap-2 sm:mt-6 sm:gap-3" onSubmit={find}>
         <div className="min-w-0 grow">
           <label htmlFor="nap-word" className="mb-2 block font-semibold">
             Type any word
           </label>
           <input
             id="nap-word"
+            ref={field}
             className="input input-lg w-full rounded-full"
             dir="auto"
             maxLength={MAX_WORD * 2}

@@ -7,12 +7,12 @@ export default function App() {
   return (
     <PageShell app="name-a-planet">
       <Container>
-        <section className="pt-6 sm:pt-10">
+        <section className="nap-head pt-6 sm:pt-10">
           <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">Every word has a planet</h1>
-          <p className="mt-2 max-w-2xl text-base-content/75 sm:mt-3 sm:text-lg">
+          <p className="nap-intro mt-2 max-w-2xl text-base-content/75 sm:mt-3 sm:text-lg">
             Type a name, a pet or a city and meet the one world that belongs to it. Some are 1 in 100,000.
           </p>
-          <div className="mt-5 sm:mt-7">
+          <div className="nap-wrap mt-5 sm:mt-7">
             <Stage />
           </div>
         </section>

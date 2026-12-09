@@ -67,6 +67,20 @@ describe('the stage of Name a Planet', () => {
     expect(events.length).toBe(2);
   });
 
+  it('has the field ready to type in at a desk, and leaves it alone on a touch screen', async () => {
+    try {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      const touch = await open();
+      expect(document.activeElement).not.toBe(touch.querySelector('#nap-word'));
+      root?.unmount();
+      vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('pointer: fine') }));
+      const desk = await open();
+      await vi.waitFor(() => expect(document.activeElement).toBe(desk.querySelector('#nap-word')));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does nothing for an empty word', async () => {
     const app = await open();
     type(app.querySelector('#nap-word') as HTMLInputElement, '   ');
