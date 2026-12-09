@@ -1,3 +1,5 @@
+video: 2026-12-09-one-screen.mp4
+alt: On a laptop-sized page, someone types the word octopus in the box under a planet; stars streak past and a new planet, a ringed gas giant, flies in with its rarity under its name.
 image: 2026-12-09-one-screen.jpg
 alt: The planet of the word octopus, a ringed gas giant, flying in past streaking stars, with the box to type the next word right under it.
 

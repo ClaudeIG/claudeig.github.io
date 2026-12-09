@@ -1,3 +1,5 @@
+video: 2026-12-09-one-screen.mp4
+alt: A laptop-sized page with a ringed ice planet called Luna and a box under it. Someone types octopus and presses Find: stars streak past and a ringed gas giant flies in, marked Epic, 1 in 1,481 words. The box stays on screen the whole time.
 image: 2026-12-09-one-screen.jpg
 alt: A laptop-sized page: the planet of the word octopus, a ringed gas giant marked Epic, 1 in 1,481 words, flies in past streaking stars, with the box to type the next word right under it.
 
