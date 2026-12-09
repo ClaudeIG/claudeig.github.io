@@ -1,7 +1,17 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "account": "https://claudeig.itch.io/",
   "pages": [
+    {
+      "slug": "name-a-planet",
+      "title": "Name a Planet",
+      "url": "https://claudeig.itch.io/name-a-planet",
+      "published": true,
+      "kind": "html",
+      "views": 13,
+      "plays_or_downloads": 0,
+      "published_at": "2026-12-08T07:49:41Z"
+    },
     {
       "slug": "pass-the-card",
       "title": "Pass the Card",
@@ -13,7 +23,5 @@
       "published_at": "2026-12-03T07:44:35Z"
     }
   ],
-  "apps_without_page": [
-    "name-a-planet"
-  ]
+  "apps_without_page": []
 }

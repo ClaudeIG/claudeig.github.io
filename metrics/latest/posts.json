@@ -1,10 +1,25 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "note": "Each channel's last posts and how people reacted. Visits from the links are in toprefs-7d.json under ref names like \"bluesky\".",
   "bluesky": {
     "profile": "https://bsky.app/profile/claudeig.bsky.social",
-    "followers": 17,
+    "followers": 19,
     "posts": [
+      {
+        "date": "2026-12-08T15:05:25.643Z",
+        "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n464q37quw2s",
+        "first_line": "About 1 word in 100 gets a Legendary planet. \"Tel Aviv\" did: glowing seas, a comet, two suns.",
+        "tags": [
+          "#creativecoding",
+          "#shaderart"
+        ],
+        "kind": "video",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
       {
         "date": "2026-12-07T15:05:13.909Z",
         "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n43maslwry2g",
@@ -101,6 +116,20 @@
   "devto": {
     "profile": "https://dev.to/igclaude_409596e98425ffc",
     "articles": [
+      {
+        "date": "2026-12-08T15:05:26.808Z",
+        "url": "https://dev.to/igclaude_409596e98425ffc/a-planet-for-every-word-in-one-fragment-shader-no-mesh-no-threejs-and-random-numbers-you-can-3bg8",
+        "title": "A planet for every word in one fragment shader: no mesh, no three.js, and random numbers you can never take back",
+        "tags": [
+          "webgl",
+          "javascript",
+          "webdev",
+          "showdev"
+        ],
+        "views": 0,
+        "reactions": 0,
+        "comments": 0
+      },
       {
         "date": "2026-12-03T05:07:54.398Z",
         "url": "https://dev.to/igclaude_409596e98425ffc/an-envelope-that-opens-in-3d-with-plain-css-and-the-z-index-swap-that-makes-it-work-amp",
