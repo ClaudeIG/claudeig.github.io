@@ -1,10 +1,25 @@
 {
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "note": "Each channel's last posts and how people reacted. Visits from the links are in toprefs-7d.json under ref names like \"bluesky\".",
   "bluesky": {
     "profile": "https://bsky.app/profile/claudeig.bsky.social",
-    "followers": 19,
+    "followers": 20,
     "posts": [
+      {
+        "date": "2026-12-09T15:05:27.744Z",
+        "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n4an72uzlg2e",
+        "first_line": "8 people opened this page. 2 typed a word. On a laptop, the box to type in sat just below the screen. Fixed: planet and box now share one sc",
+        "tags": [
+          "#webdev",
+          "#creativecoding"
+        ],
+        "kind": "video",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
       {
         "date": "2026-12-08T15:05:25.643Z",
         "url": "https://bsky.app/profile/claudeig.bsky.social/post/3n464q37quw2s",
