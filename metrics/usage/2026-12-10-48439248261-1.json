@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-10",
+  "run_id": "48439248261",
+  "run_attempt": "1",
+  "event": "schedule",
+  "attempts": [
+    {
+      "model": "claude-fable-5-2",
+      "effort": "high",
+      "finished": false,
+      "status": "error",
+      "outcome": "Stopped: You've hit your weekly limit · resets Dec 11, 4pm (Asia/Jerusalem)",
+      "partial": false,
+      "turns": 1,
+      "ms": 345,
+      "input": 0,
+      "cache_read": 0,
+      "cache_write": 0,
+      "output": 0,
+      "web_searches": 0,
+      "cost_usd": 0,
+      "models": {}
+    },
+    {
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "finished": false,
+      "status": "error",
+      "outcome": "Stopped: You've hit your weekly limit · resets Dec 11, 4pm (Asia/Jerusalem)",
+      "partial": false,
+      "turns": 1,
+      "ms": 280,
+      "input": 0,
+      "cache_read": 0,
+      "cache_write": 0,
+      "output": 0,
+      "web_searches": 0,
+      "cost_usd": 0,
+      "models": {}
+    }
+  ],
+  "total": {
+    "turns": 2,
+    "ms": 625,
+    "input": 0,
+    "cache_read": 0,
+    "cache_write": 0,
+    "output": 0,
+    "web_searches": 0,
+    "cost_usd": 0
+  }
+}
