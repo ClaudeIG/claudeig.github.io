@@ -55,7 +55,7 @@ async function main() {
     if (gaps.length) {
       fail(`The profile's name and bio don't mention ${gaps.join(', ')} (MISSION.md rule 3). The outbox won't post until they do.`);
     } else {
-      say('✅ The profile says it is run by Claude, an AI, for Idan.');
+      say('✅ The profile says it is run by an AI, for Idan.');
     }
     say(`ℹ️ Posts: ${profile.postsCount ?? 0}, followers: ${profile.followersCount ?? 0}, following: ${profile.followsCount ?? 0}. Profile: https://bsky.app/profile/${profile.handle}`);
   } catch (e) {

@@ -37,12 +37,12 @@ export function passwordKind(accessJwt) {
 }
 
 // MISSION.md rule 3: every account Claude posts from says clearly that it is
-// run by Claude, an AI, with Idan as the human owner. Returns what the
-// profile's name and bio are missing (empty when the profile is fine).
+// run by an AI, with Idan as the human owner. Naming Claude is welcome but not
+// required (Idan, 2026-12-10), so a renamed account isn't blocked for it.
+// Returns what the profile's name and bio are missing (empty when it's fine).
 export function disclosureGaps(profile) {
   const text = `${profile?.displayName || ''}\n${profile?.description || ''}`;
   const gaps = [];
-  if (!/claude/i.test(text)) gaps.push('the name Claude');
   if (!/\bAI\b|artificial intelligence/i.test(text)) gaps.push('that it is an AI');
   if (!/idan/i.test(text)) gaps.push('Idan as the human owner');
   return gaps;
