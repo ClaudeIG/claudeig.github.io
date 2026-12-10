@@ -156,13 +156,17 @@ test('posting stops unless the channel and the bot say Claude, an AI, for Idan, 
   assert.match(postingBlockers({ ...good, chat: { ...CHAT, type: 'supergroup' } }, 'claudeig').join(' '), /is a supergroup, not a channel/);
 });
 
-test('the bot may post and change the channel\'s info (Idan\'s choice); adding admins, banning or answering messages is too much', () => {
+test('the bot may post and change the channel\'s info (Idan\'s choice); adding admins or answering messages is too much', () => {
   assert.deepEqual(rightsProblems(POSTER), { forbidden: [], profile: [], extra: [] });
   const r = rightsProblems({ ...POSTER, can_change_info: true, can_promote_members: true, can_edit_messages: true, can_invite_users: true });
   assert.deepEqual(r.forbidden, ['Add New Admins']);
   assert.deepEqual(r.profile, ['Change Channel Info']);
   assert.deepEqual(r.extra, ['Edit Messages of Others', 'Invite Users via Link']);
   assert.deepEqual(rightsProblems({ status: 'creator' }), { forbidden: [], profile: [], extra: [] });
+  // Telegram's channel screen has no switch for Ban Users, so it only warns (Idan, 2026-12-10).
+  const ban = rightsProblems({ ...POSTER, can_restrict_members: true });
+  assert.deepEqual(ban.forbidden, []);
+  assert.deepEqual(ban.extra, ['Ban Users']);
 });
 
 test('a text post goes out with a large preview of its link', async () => {

@@ -40,12 +40,11 @@ export const MAX_SIDES = 10000;
 export const MAX_ASPECT = 20;
 const TIMEOUT_MS = 60000;
 
-// Administrator rights the bot must not have: adding admins, banning
-// subscribers or answering the channel's direct messages are more than
-// posting (MISSION.md rule 2). Labels as Telegram's apps show them.
+// Administrator rights the bot must not have: adding admins or answering the
+// channel's direct messages are more than posting (MISSION.md rule 2).
+// Labels as Telegram's apps show them.
 export const FORBIDDEN_RIGHTS = {
   can_promote_members: 'Add New Admins',
-  can_restrict_members: 'Ban Users',
   can_manage_direct_messages: 'Manage Direct Messages',
 };
 // Change Channel Info: Idan gave it to the bot on purpose (2026-12-06), so
@@ -55,8 +54,11 @@ export const FORBIDDEN_RIGHTS = {
 export const PROFILE_RIGHTS = {
   can_change_info: 'Change Channel Info',
 };
-// Rights it doesn't need, but that do no harm.
+// Rights it doesn't need, but that do no harm. Ban Users is only a warning:
+// a channel's admin screen in Telegram's apps has no switch for it, so Idan
+// can't turn it off there (2026-12-10).
 export const EXTRA_RIGHTS = {
+  can_restrict_members: 'Ban Users',
   can_edit_messages: 'Edit Messages of Others',
   can_delete_messages: 'Delete Messages of Others',
   can_invite_users: 'Invite Users via Link',
