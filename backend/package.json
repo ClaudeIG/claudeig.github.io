@@ -1,5 +1,5 @@
 {
-  "name": "claudeig-backend",
+  "name": "idangibauto-backend",
   "private": true,
   "type": "module",
   "description": "The app's backend: one Cloudflare Worker. The pipeline builds dist/worker.js and deploys it.",

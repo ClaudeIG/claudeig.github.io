@@ -4,7 +4,7 @@
 set -uo pipefail
 
 today=$(date -u +%F)
-owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:-claudeig}" | tr '[:upper:]' '[:lower:]')
+owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:-idangibauto}" | tr '[:upper:]' '[:lower:]')
 repo="${GITHUB_REPOSITORY#*/}"
 repo_lc=$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')
 if [ "$repo_lc" = "${owner}.github.io" ]; then
@@ -49,14 +49,14 @@ if [ -n "${DEVTO_USERNAME:-}" ] && [ "${DEVTO_READY:-}" = "true" ]; then
 fi
 
 # The same for Telegram: the channel's public username once the bot token is
-# saved ("@claudeig" or "https://t.me/claudeig" become "claudeig").
+# saved ("@idangibauto" or "https://t.me/idangibauto" become "idangibauto").
 telegram_channel=""
 if [ -n "${TELEGRAM_CHANNEL:-}" ] && [ "${TELEGRAM_READY:-}" = "true" ]; then
   telegram_channel=$(printf '%s' "$TELEGRAM_CHANNEL" | sed -E 's#^[[:space:]]+##; s#[[:space:]]+$##; s#^https?://##; s#^(www\.)?(t|telegram)\.me/##; s#^@##; s#/+$##' | tr '[:upper:]' '[:lower:]')
 fi
 
 # The same for itch.io: the account's name once its API key is saved
-# ("claudeig", as in claudeig.itch.io; "@claudeig" or the address work too).
+# ("idangibauto", as in idangibauto.itch.io; "@idangibauto" or the address work too).
 itchio_user=""
 if [ -n "${ITCHIO_USER:-}" ] && [ -n "${BUTLER_API_KEY:-}" ]; then
   itchio_user=$(printf '%s' "$ITCHIO_USER" | sed -E 's#^[[:space:]]+##; s#[[:space:]]+$##; s#^https?://##; s#\.itch\.io/?$##; s#^@##' | tr '[:upper:]' '[:lower:]' | tr '_' '-')

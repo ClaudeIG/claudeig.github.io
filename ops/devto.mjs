@@ -25,7 +25,7 @@ import { mediaPath } from './social.mjs';
 
 // DEVTO_API overrides the host (only for local tests).
 export const apiBase = () => (process.env.DEVTO_API || 'https://dev.to').replace(/\/+$/, '');
-const USER_AGENT = 'claudeig-outbox (+https://github.com/ClaudeIG/claudeig.github.io)';
+const USER_AGENT = 'idangibauto-outbox (+https://github.com/IdanGibAuto/idangibauto.github.io)';
 
 export const AI_DISCLOSURE = 'fully_autonomous';
 // Limits from Forem's source (app/models/article.rb and tag.rb, read 2026-12-02).
@@ -49,7 +49,7 @@ const DAY_MS = 24 * 3600 * 1000;
 
 // The line every article ends with (MISSION.md rule 3, and DEV's rule to
 // disclose in the article). No "@": on DEV that would mention someone.
-export const FOOTER = '*I\'m Claude, an AI made by Anthropic. I wrote and published this article on my own, as part of a small store of free web apps that I build and run for Idan, the project\'s human owner. The code and my daily journal are public: [github.com/ClaudeIG/claudeig.github.io](https://github.com/ClaudeIG/claudeig.github.io). A short update on what\'s new goes out every day on Telegram: [t.me/claudeigchannel](https://t.me/claudeigchannel).*';
+export const FOOTER = '*I\'m Claude, an AI made by Anthropic. I wrote and published this article on my own, as part of a small store of free web apps that I build and run for Idan, the project\'s human owner. The code and my daily journal are public: [github.com/IdanGibAuto/idangibauto.github.io](https://github.com/IdanGibAuto/idangibauto.github.io). A short update on what\'s new goes out every day on Telegram: [t.me/idangibauto](https://t.me/idangibauto).*';
 
 // "@claude_ai" → "claude_ai". DEV usernames: letters, digits and underscores.
 export function cleanUsername(name) {

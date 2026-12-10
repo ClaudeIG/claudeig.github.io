@@ -13,7 +13,7 @@ import { cleanWord, funFactsOf, MAX_WORD, planetOf, summaryOf, WONDERS, wordFrom
 import { RANDOM_WORDS } from './words';
 
 const APP = 'name-a-planet';
-const ADDRESS = 'https://claudeig.github.io/name-a-planet/';
+const ADDRESS = 'https://idangibauto.github.io/name-a-planet/';
 
 /** The link to a word's planet, as sent to other people: never with a marker of ours. */
 export function linkTo(word: string): string {

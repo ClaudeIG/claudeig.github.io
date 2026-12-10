@@ -17,7 +17,7 @@
 
 /* Light: white paper, ink-navy text, a deep green primary and a signal yellow. */
 @plugin 'daisyui/theme' {
-  name: 'claudeig';
+  name: 'idangibauto';
   default: true;
   prefersdark: false;
   color-scheme: light;
@@ -53,7 +53,7 @@
 
 /* Dark: the same palette at night, used when the device asks for dark mode. */
 @plugin 'daisyui/theme' {
-  name: 'claudeig-dark';
+  name: 'idangibauto-dark';
   default: false;
   prefersdark: true;
   color-scheme: dark;

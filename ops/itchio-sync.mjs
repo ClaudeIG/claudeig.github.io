@@ -21,7 +21,7 @@ try {
 const { ok, lines } = await sync({
   user: process.env.ITCHIO_USER || '',
   key: process.env.BUTLER_API_KEY || '',
-  siteUrl: siteUrlFromConfig() || 'https://claudeig.github.io/',
+  siteUrl: siteUrlFromConfig() || 'https://idangibauto.github.io/',
   apps,
   push: !check,
 });

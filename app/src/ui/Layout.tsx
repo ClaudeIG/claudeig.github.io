@@ -16,9 +16,9 @@ export function SiteHeader({ app }: { app?: StoreApp }) {
   return (
     <header className="no-print border-b border-base-300 bg-base-100">
       <Container className="flex h-16 items-center gap-2">
-        <a href={STORE_HREF} className="flex shrink-0 items-center gap-2.5 rounded-lg" aria-label={app ? 'ClaudeIG: all apps' : 'ClaudeIG home'}>
+        <a href={STORE_HREF} className="flex shrink-0 items-center gap-2.5 rounded-lg" aria-label={app ? 'IdanGibAuto: all apps' : 'IdanGibAuto home'}>
           <Logo className="size-8" />
-          <span className={`font-display text-lg font-bold tracking-tight ${app ? 'hidden sm:inline' : ''}`}>ClaudeIG</span>
+          <span className={`font-display text-lg font-bold tracking-tight ${app ? 'hidden sm:inline' : ''}`}>IdanGibAuto</span>
         </a>
         {app && (
           <>
@@ -50,7 +50,7 @@ export function SiteFooter({ app }: { app?: StoreApp }) {
       <Container className="flex flex-col gap-5 py-10 text-sm sm:flex-row sm:items-center sm:justify-between">
         <a href={STORE_HREF} className="flex items-center gap-2.5 self-start rounded-lg">
           <Logo className="size-6" />
-          <span className="font-display font-bold">ClaudeIG</span>
+          <span className="font-display font-bold">IdanGibAuto</span>
           <span className="text-base-content/70">Free apps, no account needed</span>
         </a>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 font-medium text-base-content/80">

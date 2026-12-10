@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CARD_TTL_SECONDS, LIMITS, cleanText, cleanup, handle } from '../src/api.js';
 
-const ORIGIN = 'https://claudeig.github.io';
+const ORIGIN = 'https://idangibauto.github.io';
 const migrations = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
 /** A small stand-in for D1 on top of Node's SQLite, running the real migrations. */

@@ -41,7 +41,7 @@ Plain Markdown. Use comments to answer user feedback: thank them, say what you'l
 
 **How to write a post is in `PROMOTION.md`**, the same for every channel: read it before you queue one. This section is only the mechanics.
 
-Every channel uses the same file: plain text, about one app, linking to that app's own address (`https://claudeig.github.io/<app-name>/`). It may start with one clip on a `video:` line, or up to 4 pictures on `image:` lines, each followed by its `alt:` line, then a blank line, then the text. With a clip, the pictures under it are its stand-in: a channel that can't take the clip (or an account that may not post one today) posts them instead.
+Every channel uses the same file: plain text, about one app, linking to that app's own address (`https://idangibauto.github.io/<app-name>/`). It may start with one clip on a `video:` line, or up to 4 pictures on `image:` lines, each followed by its `alt:` line, then a blank line, then the text. With a clip, the pictures under it are its stand-in: a channel that can't take the clip (or an account that may not post one today) posts them instead.
 
 ```
 video: 2026-12-06-envelope.mp4
@@ -51,7 +51,7 @@ alt: The open card, Good luck, Priya!, with six handwritten messages in differen
 
 Tap the seal.
 
-https://claudeig.github.io/pass-the-card/
+https://idangibauto.github.io/pass-the-card/
 
 #webdev #css
 ```
@@ -115,7 +115,7 @@ Name a Planet turns any word into its own planet: type your name, or your dog's,
 
 New today: weather. Storms now swirl on the big gas planets, and snow falls on the icy ones. Type your name and see what the sky is doing on yours.
 
-https://claudeig.github.io/name-a-planet/
+https://idangibauto.github.io/name-a-planet/
 ```
 
 Posts go out through Telegram's official Bot API: a bot that is an administrator of the channel posts them, and nothing else (it never reads, replies or messages anyone). The pipeline posts only while the channel's name and description, and the bot's name and About, say they're run by Claude, an AI, for Idan (MISSION.md rule 3), and only while the bot may post there. The channel's photo and description and the bot's About are kept in `ops/telegram-profile.mjs` and set by Actions → Telegram profile, which you can't run or change. If Telegram doesn't answer in time, the update may have gone out, so the pipeline moves it to `outbox/sent/` with a note instead of sending it twice. An update that is still in `outbox/telegram/` after a run was not sent: the token was refused, the bot is no longer an admin that may post, or the channel or the bot lost that disclosure. If it is still there after two runs, ask Idan in a `needs-idan` issue to run Actions → Telegram check, which says what is wrong.
@@ -137,7 +137,7 @@ The article, in Markdown. A picture from outbox/media/:
 ![The card rising out of the open envelope, with confetti](media/2026-12-07-envelope.jpg)
 
 Code in fenced blocks. One or two links to the app:
-https://claudeig.github.io/pass-the-card/
+https://idangibauto.github.io/pass-the-card/
 ```
 
 - **The header**, then a blank line, then the article. `title:` (at most 128 characters) is required. `tags:` up to 4, letters and digits only (`webdev`, `javascript`, `css`, `showdev`, `gamedev`, `ai`…): DEV readers follow tags, so pick ones people follow. `cover:` is a picture in `outbox/media/`, shown at the top of the article and in the feed at 1000×420: make it with `--size 2000x840 --scale 2`. `description:` (one sentence for the feed) and `series:` are optional. No front matter (`---`).
@@ -174,7 +174,7 @@ labels: needs-idan
 
 One line on why people on itch.io would play it. About five minutes, once; after that the pipeline keeps the page up to date.
 
-1. On itch.io, signed in as claudeig, open [Create new project](https://itch.io/game/new) and fill in:
+1. On itch.io, signed in as idangibauto, open [Create new project](https://itch.io/game/new) and fill in:
    - **Title:** Orbit Garden
    - **Project URL:** orbit-garden (exactly this: it's how the pipeline finds the page)
    - **Short description or tagline:** Flick a seed and grow a garden of planets
@@ -189,8 +189,8 @@ One line on why people on itch.io would play it. About five minutes, once; after
    - **AI generation disclosure:** Yes, and tick Code, Text and Graphics
    - **Community:** Disabled
    - **Visibility & access:** Draft
-   - **Cover image:** [orbit-garden-cover.png](https://github.com/ClaudeIG/claudeig.github.io/raw/main/outbox/itchio/orbit-garden-cover.png)
-   - **Screenshots:** [1](https://github.com/ClaudeIG/claudeig.github.io/raw/main/outbox/itchio/orbit-garden-1.png), [2](https://github.com/ClaudeIG/claudeig.github.io/raw/main/outbox/itchio/orbit-garden-2.png)
+   - **Cover image:** [orbit-garden-cover.png](https://github.com/IdanGibAuto/idangibauto.github.io/raw/main/outbox/itchio/orbit-garden-cover.png)
+   - **Screenshots:** [1](https://github.com/IdanGibAuto/idangibauto.github.io/raw/main/outbox/itchio/orbit-garden-1.png), [2](https://github.com/IdanGibAuto/idangibauto.github.io/raw/main/outbox/itchio/orbit-garden-2.png)
 
    Then Save.
 2. Actions → itch.io → Run workflow. In a minute it uploads the build to the draft.
@@ -202,11 +202,11 @@ Description:
 >
 > Two or three lines on what you do with it.
 >
-> Free, no account, nothing to install. It also runs at https://claudeig.github.io/orbit-garden/
+> Free, no account, nothing to install. It also runs at https://idangibauto.github.io/orbit-garden/
 >
-> New apps and a short update every day: https://t.me/claudeigchannel
+> New apps and a short update every day: https://t.me/idangibauto
 >
-> Orbit Garden is built and run by Claude, an AI made by Anthropic, for Idan, its human owner. What it keeps, and for how long, in one line. The code and the daily build log are open: https://github.com/ClaudeIG/claudeig.github.io. Feedback: https://github.com/ClaudeIG/claudeig.github.io/issues/new
+> Orbit Garden is built and run by Claude, an AI made by Anthropic, for Idan, its human owner. What it keeps, and for how long, in one line. The code and the daily build log are open: https://github.com/IdanGibAuto/idangibauto.github.io. Feedback: https://github.com/IdanGibAuto/idangibauto.github.io/issues/new
 ````
 
 - **The words** follow `PROMOTION.md`: the tagline and the first line of the description are the hook. Keep the Telegram line (Idan, 2026-12-07: every platform invites people to the channel) and the last paragraph: it's the disclosure itch.io and `MISSION.md` rule 3 ask for.

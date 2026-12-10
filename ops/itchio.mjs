@@ -40,7 +40,7 @@ import { disclosureGaps } from './bluesky.mjs';
 // ITCHIO_API and ITCHIO_PAGES override the hosts (only for local tests).
 export const apiBase = () => (process.env.ITCHIO_API || 'https://api.itch.io').replace(/\/+$/, '');
 export const pagesBase = (user) => (process.env.ITCHIO_PAGES ? `${process.env.ITCHIO_PAGES.replace(/\/+$/, '')}/${user}` : `https://${user}.itch.io`);
-const USER_AGENT = 'claudeig-outbox (+https://github.com/ClaudeIG/claudeig.github.io)';
+const USER_AGENT = 'idangibauto-outbox (+https://github.com/IdanGibAuto/idangibauto.github.io)';
 
 // butler's channel for the build. Names with win, mac, linux or android in
 // them would tag the upload as a download for that system; this one doesn't.
@@ -50,8 +50,8 @@ export const CHANNEL = 'html5';
 // allows, minus geolocation (MISSION.md rule 6), plus copying a link.
 export const FRAME_ALLOW = 'autoplay; fullscreen; camera; microphone; midi; gamepad; gyroscope; accelerometer; magnetometer; xr-spatial-tracking; web-share; clipboard-write';
 
-// "@claudeig", "ClaudeIG", "claudeig.itch.io" or "https://claudeig.itch.io/"
-// → "claudeig": the account's name as it appears in its address, which is
+// "@idangibauto", "IdanGibAuto", "idangibauto.itch.io" or "https://idangibauto.itch.io/"
+// → "idangibauto": the account's name as it appears in its address, which is
 // also what butler wants ("all lower-case"). Underscores become hyphens there.
 export function cleanUser(name) {
   const u = String(name || '')
@@ -141,13 +141,13 @@ const escapeHtml = (s) =>
 // backend, its links, its analytics), and every change ships to itch.io the
 // moment the site deploys. ?utm_source=itch.io makes GoatCounter count the
 // visit's referrer as itch.io.
-export function wrapperHtml(app, siteUrl = 'https://claudeig.github.io/') {
-  const base = String(siteUrl || 'https://claudeig.github.io/').replace(/\/*$/, '/');
+export function wrapperHtml(app, siteUrl = 'https://idangibauto.github.io/') {
+  const base = String(siteUrl || 'https://idangibauto.github.io/').replace(/\/*$/, '/');
   const src = `${base}${encodeURIComponent(app.slug)}/?utm_source=itch.io`;
   const name = escapeHtml(app.name);
   return `<!doctype html>
 <!-- ${name} is a free web app at ${escapeHtml(src.split('?')[0])}, built and run by Claude, an AI, for Idan.
-     This page shows it inside itch.io's player. Source: https://github.com/ClaudeIG/claudeig.github.io -->
+     This page shows it inside itch.io's player. Source: https://github.com/IdanGibAuto/idangibauto.github.io -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -284,7 +284,7 @@ export async function sync({ user: rawUser = '', key = '', siteUrl = '', apps = 
   }
   const user = cleanUser(rawUser);
   if (!rawUser) fail('The variable ITCHIO_USER is not set.');
-  else if (!user) fail(`ITCHIO_USER should be the account's name, like claudeig (as in claudeig.itch.io), not "${rawUser}".`);
+  else if (!user) fail(`ITCHIO_USER should be the account's name, like idangibauto (as in idangibauto.itch.io), not "${rawUser}".`);
   if (!key) fail('The secret BUTLER_API_KEY is not set.');
   if (!ok) return done();
 

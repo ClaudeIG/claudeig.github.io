@@ -23,7 +23,7 @@ const LIMIT = 20;
 
 async function getJson(url, headers = {}) {
   const res = await fetch(url, {
-    headers: { Accept: 'application/json', 'User-Agent': 'claudeig-metrics', ...headers },
+    headers: { Accept: 'application/json', 'User-Agent': 'idangibauto-metrics', ...headers },
     signal: AbortSignal.timeout(20000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);

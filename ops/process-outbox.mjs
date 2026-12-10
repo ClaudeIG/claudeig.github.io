@@ -359,7 +359,7 @@ async function sendMastodon() {
     }
     let res;
     try {
-      res = await masto.publish(server, MASTODON_TOKEN, text, `claudeig-${path.basename(file)}`, mediaIds);
+      res = await masto.publish(server, MASTODON_TOKEN, text, `idangibauto-${path.basename(file)}`, mediaIds);
     } catch (e) {
       // 422: the server refused this text (for example too long for it). Retrying won't help.
       if (e.status === 422) return move(file, REJECTED, `The server refused the post: ${e.message}`);
@@ -482,8 +482,8 @@ async function sendTelegramUpdates() {
   }
   const channel = telegram.cleanChannel(TELEGRAM_CHANNEL);
   if (!channel) {
-    for (const file of queued('telegram')) record(file, 'not-sent', 'TELEGRAM_CHANNEL should be the channel\'s public username, like claudeig.');
-    console.error('::warning::Not posting to Telegram: TELEGRAM_CHANNEL should be the channel\'s public username, like claudeig. Updates stay queued.');
+    for (const file of queued('telegram')) record(file, 'not-sent', 'TELEGRAM_CHANNEL should be the channel\'s public username, like idangibauto.');
+    console.error('::warning::Not posting to Telegram: TELEGRAM_CHANNEL should be the channel\'s public username, like idangibauto. Updates stay queued.');
     return;
   }
   const today = new Date().toISOString().slice(0, 10);

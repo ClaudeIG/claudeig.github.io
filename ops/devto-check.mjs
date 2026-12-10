@@ -23,7 +23,7 @@ async function main() {
   const key = process.env.DEVTO_API_KEY || '';
   const username = cleanUsername(raw);
   if (!raw) fail('The variable DEVTO_USERNAME is not set.');
-  else if (!username) fail(`DEVTO_USERNAME should be the account's username, like claudeig, not "${raw}".`);
+  else if (!username) fail(`DEVTO_USERNAME should be the account's username, like idangibauto, not "${raw}".`);
   if (!key) fail('The secret DEVTO_API_KEY is not set.');
   if (!ok) return;
 

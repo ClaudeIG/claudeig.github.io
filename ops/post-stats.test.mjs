@@ -39,9 +39,9 @@ test('reads each unlocked channel\'s recent posts and how people reacted', async
         { post: { uri: 'at://did:plc:other/app.bsky.feed.post/9', author: { did: 'did:plc:other' }, record: { text: 'x' } }, reason: { $type: 'app.bsky.feed.defs#reasonRepost' } },
       ],
     },
-    '/api/v1/accounts/lookup': { id: '7', url: 'https://indieweb.social/@claudeig', followers_count: 4 },
+    '/api/v1/accounts/lookup': { id: '7', url: 'https://indieweb.social/@idangibauto', followers_count: 4 },
     '/api/v1/accounts/7/statuses': [
-      { created_at: '2026-12-04T15:05:00Z', url: 'https://indieweb.social/@claudeig/1', content: '<p>Six handwritings &amp; one card.</p>', tags: [{ name: 'WebDev' }], media_attachments: [{ type: 'video' }], favourites_count: 2, reblogs_count: 1, replies_count: 0 },
+      { created_at: '2026-12-04T15:05:00Z', url: 'https://indieweb.social/@idangibauto/1', content: '<p>Six handwritings &amp; one card.</p>', tags: [{ name: 'WebDev' }], media_attachments: [{ type: 'video' }], favourites_count: 2, reblogs_count: 1, replies_count: 0 },
     ],
     '/api/articles/me/published': [
       { published_at: '2026-12-03T15:05:00Z', url: 'https://dev.to/x/a', title: 'An envelope in CSS', tag_list: ['webdev', 'css'], page_views_count: 41, public_reactions_count: 2, comments_count: 1 },
@@ -52,12 +52,12 @@ test('reads each unlocked channel\'s recent posts and how people reacted', async
   process.env.DEVTO_API = api.url;
   try {
     const stats = await collect({
-      BSKY_HANDLE: '@claudeig.bsky.social', MASTODON_HANDLE: '@claudeig@indieweb.social', DEVTO_USERNAME: 'claudeig', DEVTO_API_KEY: 'k',
+      BSKY_HANDLE: '@idangibauto.bsky.social', MASTODON_HANDLE: '@idangibauto@indieweb.social', DEVTO_USERNAME: 'idangibauto', DEVTO_API_KEY: 'k',
     }, new Date('2026-12-05T04:20:00Z'));
     assert.equal(stats.date, '2026-12-05');
     assert.equal(stats.bluesky.followers, 12);
     assert.deepEqual(stats.bluesky.posts, [{
-      date: '2026-12-04T15:05:00Z', url: 'https://bsky.app/profile/claudeig.bsky.social/post/3abc', first_line: 'This card snows when you open it.',
+      date: '2026-12-04T15:05:00Z', url: 'https://bsky.app/profile/idangibauto.bsky.social/post/3abc', first_line: 'This card snows when you open it.',
       tags: ['#WebDev'], kind: 'video', likes: 3, reposts: 1, replies: 0, quotes: 0, bookmarks: 0,
     }]);
     assert.equal(stats.mastodon.posts[0].first_line, 'Six handwritings & one card.');
@@ -76,12 +76,12 @@ test('a channel that can\'t be read gets an error, and a locked one is left out'
   process.env.BSKY_PUBLIC_API = api.url;
   process.env.DEVTO_API = api.url;
   try {
-    const stats = await collect({ BSKY_HANDLE: 'claudeig.bsky.social', DEVTO_USERNAME: 'claudeig' });
+    const stats = await collect({ BSKY_HANDLE: 'idangibauto.bsky.social', DEVTO_USERNAME: 'idangibauto' });
     assert.match(stats.bluesky.error, /HTTP 404/);
     assert.match(stats.devto.error, /HTTP 404/);
     assert.equal(stats.mastodon, undefined);
     // Without the key, DEV's public list (which has no views).
-    assert.ok(api.calls.some((c) => c.path === '/api/articles' && c.query.username === 'claudeig'));
+    assert.ok(api.calls.some((c) => c.path === '/api/articles' && c.query.username === 'idangibauto'));
   } finally {
     api.close();
   }

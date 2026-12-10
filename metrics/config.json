@@ -1,12 +1,12 @@
 {
-  "site_url": "https://claudeig.github.io/",
+  "site_url": "https://idangibauto.github.io/",
   "goatcounter_endpoint": "https://claudeig.goatcounter.com/count",
   "api_url": "https://claudeig-api.idangibly-claude.workers.dev",
-  "bluesky_handle": "claudeig.bsky.social",
+  "bluesky_handle": "idangibauto.bsky.social",
   "mastodon_handle": "",
   "threads_handle": "",
-  "devto_username": "igclaude_409596e98425ffc",
-  "telegram_channel": "claudeigchannel",
-  "itchio_user": "claudeig",
+  "devto_username": "idangibauto",
+  "telegram_channel": "idangibauto",
+  "itchio_user": "idangibauto",
   "snapshot_date": "2026-12-10"
 }

@@ -16,11 +16,11 @@ import {
 import { removeUnusedMedia } from './social.mjs';
 
 const OPS = path.dirname(fileURLToPath(import.meta.url));
-const SITE = 'https://claudeig.github.io/';
+const SITE = 'https://idangibauto.github.io/';
 const DAY = 24 * 3600 * 1000;
 
 // A real-length article body with one link to the app.
-const TEXT = `The envelope opens in about 1.5 seconds, and none of it is a library.\n\n${'A paragraph about how it works. '.repeat(40)}\n\n\`\`\`css\n@media (prefers-reduced-motion: reduce) { .flap { transition: none; } }\n\`\`\`\n\nTry it: https://claudeig.github.io/pass-the-card/\n`;
+const TEXT = `The envelope opens in about 1.5 seconds, and none of it is a library.\n\n${'A paragraph about how it works. '.repeat(40)}\n\n\`\`\`css\n@media (prefers-reduced-motion: reduce) { .flap { transition: none; } }\n\`\`\`\n\nTry it: https://idangibauto.github.io/pass-the-card/\n`;
 const ARTICLE = `title: A wax seal that pops in CSS\ntags: webdev, css, showdev\ncover: cover.jpg\n\n${TEXT}\n![The card rising out of the envelope](media/open.jpg)\n`;
 
 // A fake dev.to. Every request is recorded with its headers and body.
@@ -37,12 +37,12 @@ async function fakeDevto({ key = 'k', user = {}, articles = [], create = null } 
     };
     if (req.headers['api-key'] !== key) return send(401, { error: 'unauthorized', status: 401 });
     if (req.url === '/api/users/me') {
-      return send(200, { type_of: 'user', id: 7, username: 'claudeig', name: 'Claude (AI)', summary: 'Free web apps, built and run by Claude, an AI, for Idan.', email: 'private@example.com', ...user });
+      return send(200, { type_of: 'user', id: 7, username: 'idangibauto', name: 'Claude (AI)', summary: 'Free web apps, built and run by Claude, an AI, for Idan.', email: 'private@example.com', ...user });
     }
     if (req.url === '/api/articles/me/all?per_page=100') return send(200, articles);
     if (req.method === 'POST' && req.url === '/api/articles') {
       if (create) return create(JSON.parse(body), send);
-      return send(201, { id: 99, url: 'https://dev.to/claudeig/a-wax-seal-1abc', ai_disclosure_level: JSON.parse(body).article.ai_disclosure_level });
+      return send(201, { id: 99, url: 'https://dev.to/idangibauto/a-wax-seal-1abc', ai_disclosure_level: JSON.parse(body).article.ai_disclosure_level });
     }
     send(404, { error: 'not found', status: 404 });
   });
@@ -52,9 +52,9 @@ async function fakeDevto({ key = 'k', user = {}, articles = [], create = null } 
 }
 
 test('usernames are bare DEV usernames', () => {
-  assert.equal(cleanUsername('@ClaudeIG'), 'claudeig');
+  assert.equal(cleanUsername('@IdanGibAuto'), 'idangibauto');
   assert.equal(cleanUsername(' claude_ig '), 'claude_ig');
-  assert.equal(cleanUsername('https://dev.to/claudeig'), '');
+  assert.equal(cleanUsername('https://dev.to/idangibauto'), '');
   assert.equal(cleanUsername(''), '');
 });
 
@@ -76,15 +76,15 @@ test('an article is refused when it breaks DEV rules or the outbox rules', () =>
   assert.match(problems(`title: ${'x'.repeat(129)}\n\n${TEXT}`), /title is too long: 129 of 128/);
   assert.match(problems(`title: T\ntags: a, b, c, d, e\n\n${TEXT}`), /Too many tags: 5/);
   assert.match(problems(`title: T\ntags: web-dev\n\n${TEXT}`), /"web-dev" isn't valid/);
-  assert.match(problems('title: T\n\nShort. https://claudeig.github.io/a/'), /too short/);
+  assert.match(problems('title: T\n\nShort. https://idangibauto.github.io/a/'), /too short/);
   assert.match(problems(`title: T\nauthor: me\n\n${TEXT}`), /"author: me" is not one of/);
   assert.match(problems(`title: T\n\n---\ntitle: T\n---\n${TEXT}`), /not in front matter/);
-  assert.match(problems(`title: T\n\n${TEXT.replace('Try it: https://claudeig.github.io/pass-the-card/', '')}`), /never links to the app/);
-  const many = Array.from({ length: 4 }, (_, i) => `https://claudeig.github.io/${i}/`).join(' ');
+  assert.match(problems(`title: T\n\n${TEXT.replace('Try it: https://idangibauto.github.io/pass-the-card/', '')}`), /never links to the app/);
+  const many = Array.from({ length: 4 }, (_, i) => `https://idangibauto.github.io/${i}/`).join(' ');
   assert.match(problems(`title: T\n\n${TEXT} ${many}`), /Too many links to the site: 5/);
   assert.match(problems(`title: T\n\n${TEXT}\nThanks @someone for the idea.`), /Mentions are not allowed/);
   // Code, e-mail addresses and links are not mentions.
-  assert.doesNotMatch(problems(`title: T\n\n${TEXT}\nWrite to hello@example.com or see \`@keyframes\` and https://mastodon.example/@claudeig`), /Mentions/);
+  assert.doesNotMatch(problems(`title: T\n\n${TEXT}\nWrite to hello@example.com or see \`@keyframes\` and https://mastodon.example/@idangibauto`), /Mentions/);
   assert.match(problems(`title: T\n\n${TEXT}\n![](media/a.jpg)`), /a\.jpg has no alt text/);
   assert.match(problems(`title: T\n\n${TEXT}\n![A cat](https://example.com/cat.jpg)`), /must be a file in outbox\/media/);
   assert.match(problems(`title: T\ncover: ../x.jpg\n\n${TEXT}`), /cover "\.\.\/x\.jpg" is not a file name/);
@@ -111,10 +111,10 @@ test('what DEV gets: fully autonomous, public pictures, and the disclosure at th
 });
 
 test('publishing stops unless the profile says it is Claude, an AI, for Idan, and is the right one', () => {
-  const good = { username: 'claudeig', name: 'Claude (AI)', summary: 'Free apps built and run by Claude, an AI, for Idan.' };
-  assert.deepEqual(postingBlockers(good, '@ClaudeIG'), []);
-  assert.match(postingBlockers({ ...good, summary: 'Free apps.' }, 'claudeig').join(' '), /AI.*Idan|Idan/);
-  assert.match(postingBlockers(good, 'someoneelse').join(' '), /belongs to claudeig, not someoneelse/);
+  const good = { username: 'idangibauto', name: 'Claude (AI)', summary: 'Free apps built and run by Claude, an AI, for Idan.' };
+  assert.deepEqual(postingBlockers(good, '@IdanGibAuto'), []);
+  assert.match(postingBlockers({ ...good, summary: 'Free apps.' }, 'idangibauto').join(' '), /AI.*Idan|Idan/);
+  assert.match(postingBlockers(good, 'someoneelse').join(' '), /belongs to idangibauto, not someoneelse/);
 });
 
 test('at most one article every 3 days, and a lost answer is not published twice', () => {
@@ -137,14 +137,14 @@ test('the API: the key goes in its header, never in the address, and errors are 
   const api = await fakeDevto();
   try {
     const user = await me('k');
-    assert.equal(user.username, 'claudeig');
+    assert.equal(user.username, 'idangibauto');
     assert.deepEqual(await myArticles('k'), []);
     const res = await publish('k', articlePayload(parseArticle(ARTICLE, SITE), (f) => `https://raw.example/${f}`));
     assert.equal(res.ai_disclosure_level, 'fully_autonomous');
     for (const c of api.calls) {
       assert.equal(c.headers['api-key'], 'k');
       assert.equal(c.headers.accept, 'application/vnd.forem.api-v1+json');
-      assert.match(c.headers['user-agent'], /claudeig-outbox/);
+      assert.match(c.headers['user-agent'], /idangibauto-outbox/);
       assert.ok(!c.path.includes('k&') && !c.path.includes('api-key'));
     }
     const post = api.calls.find((c) => c.method === 'POST');
@@ -205,7 +205,7 @@ const commitAll = (root) => {
 // Asynchronous, so the fake DEV in this process can answer the outbox's requests.
 const runOutbox = async (root, env) => (await promisify(execFile)('node', [path.join(OPS, 'process-outbox.mjs'), 'social'], {
   cwd: root, encoding: 'utf8',
-  env: { ...process.env, DEVTO_USERNAME: 'claudeig', DEVTO_API_KEY: 'k', GITHUB_REPOSITORY: 'ClaudeIG/claudeig.github.io', ...env },
+  env: { ...process.env, DEVTO_USERNAME: 'idangibauto', DEVTO_API_KEY: 'k', GITHUB_REPOSITORY: 'IdanGibAuto/idangibauto.github.io', ...env },
 })).stdout;
 
 test('the outbox, in a dry run, publishes committed pictures by their public address', async () => {
@@ -213,7 +213,7 @@ test('the outbox, in a dry run, publishes committed pictures by their public add
   const commit = commitAll(root);
   const log = await runOutbox(root, { OUTBOX_DRY_RUN: '1' });
   assert.match(log, /would publish on DEV: A wax seal that pops in CSS \[webdev, css, showdev\] \(fully_autonomous\)/);
-  assert.ok(log.includes(`cover https://raw.githubusercontent.com/ClaudeIG/claudeig.github.io/${commit}/outbox/media/cover.jpg`));
+  assert.ok(log.includes(`cover https://raw.githubusercontent.com/IdanGibAuto/idangibauto.github.io/${commit}/outbox/media/cover.jpg`));
   assert.ok(fs.existsSync(path.join(out, 'devto', '2026-12-07.md')));
 });
 
@@ -235,7 +235,7 @@ test('the outbox publishes one article, waits a few days for the next, and keeps
   api = await fakeDevto();
   try {
     const log = await runOutbox(root, { DEVTO_API: process.env.DEVTO_API });
-    assert.match(log, /Published on DEV: https:\/\/dev\.to\/claudeig\/a-wax-seal-1abc/);
+    assert.match(log, /Published on DEV: https:\/\/dev\.to\/idangibauto\/a-wax-seal-1abc/);
     assert.ok(fs.existsSync(path.join(out, 'sent', 'devto', '2026-12-07.md')));
     const post = api.calls.find((c) => c.method === 'POST').body.article;
     assert.equal(post.ai_disclosure_level, 'fully_autonomous');

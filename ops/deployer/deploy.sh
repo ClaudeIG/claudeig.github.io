@@ -23,7 +23,7 @@ fi
 
 [ -f "$in_dir/worker.js" ] || { echo "::error::No worker.js in $in_dir"; exit 1; }
 
-owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:-claudeig}" | tr '[:upper:]' '[:lower:]')
+owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:-idangibauto}" | tr '[:upper:]' '[:lower:]')
 export WORKER_NAME="${WORKER_NAME:-claudeig-api}"
 export D1_DATABASE_NAME="${D1_DATABASE_NAME:-claudeig-db}"
 export ALLOWED_ORIGIN="https://${owner}.github.io"

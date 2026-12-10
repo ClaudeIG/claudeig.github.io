@@ -30,7 +30,7 @@ export const NEEDED_SCOPES = ['threads_basic', 'threads_content_publish'];
 // else. MISSION.md rule 2: the account only posts.
 export const FORBIDDEN_SCOPES = ['threads_manage_replies', 'threads_manage_mentions', 'threads_share_to_instagram'];
 
-// "@claudeig" or "claudeig" → "claudeig". Threads usernames are Instagram-style:
+// "@idangibauto" or "idangibauto" → "idangibauto". Threads usernames are Instagram-style:
 // letters, digits, periods and underscores, at most 30.
 export function cleanHandle(handle) {
   const h = String(handle || '').trim().replace(/^@/, '').toLowerCase();
@@ -71,7 +71,7 @@ export async function api(token, method, path, params = {}) {
     method,
     headers: {
       Accept: 'application/json',
-      'User-Agent': 'claudeig-outbox',
+      'User-Agent': 'idangibauto-outbox',
       ...(method === 'GET' ? {} : { 'Content-Type': 'application/x-www-form-urlencoded' }),
     },
     body: method === 'GET' ? undefined : body.toString(),

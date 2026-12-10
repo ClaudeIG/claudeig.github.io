@@ -38,7 +38,7 @@ async function fakeThreads({ imageStatus = 'FINISHED', videoStatus = 'FINISHED',
     if (params.access_token !== token) return send(400, { error: { message: 'Invalid OAuth access token', code: 190 } });
     const p = url.pathname;
     if (p === '/v1.0/me') {
-      return send(200, { id: '42', username: 'claudeig', name: 'Claude (AI)', threads_biography: 'Free apps, built and run by Claude, an AI, for Idan.' });
+      return send(200, { id: '42', username: 'idangibauto', name: 'Claude (AI)', threads_biography: 'Free apps, built and run by Claude, an AI, for Idan.' });
     }
     if (p === '/v1.0/debug_token') {
       return send(200, { data: { is_valid: true, issued_at: 1_000_000, expires_at: 1_000_000 + 60 * 86400, scopes: ['threads_basic', 'threads_content_publish'], ...debug } });
@@ -57,7 +57,7 @@ async function fakeThreads({ imageStatus = 'FINISHED', videoStatus = 'FINISHED',
       const status = containers[m[1]];
       return send(200, { id: m[1], status, ...(status === 'ERROR' ? { error_message: 'FAILED_DOWNLOADING_IMAGE' } : {}) });
     }
-    if (m && params.fields === 'permalink') return send(200, { permalink: `https://www.threads.com/@claudeig/post/${m[1]}` });
+    if (m && params.fields === 'permalink') return send(200, { permalink: `https://www.threads.com/@idangibauto/post/${m[1]}` });
     send(404, { error: { message: 'Unknown path', code: 803 } });
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -66,9 +66,9 @@ async function fakeThreads({ imageStatus = 'FINISHED', videoStatus = 'FINISHED',
 }
 
 test('handles are bare usernames', () => {
-  assert.equal(cleanHandle('@ClaudeIG'), 'claudeig');
+  assert.equal(cleanHandle('@IdanGibAuto'), 'idangibauto');
   assert.equal(cleanHandle(' claude.ig_1 '), 'claude.ig_1');
-  assert.equal(cleanHandle('claudeig@threads.net'), '');
+  assert.equal(cleanHandle('idangibauto@threads.net'), '');
   assert.equal(cleanHandle(''), '');
 });
 
@@ -76,22 +76,22 @@ test('Threads counts characters, but an emoji as its bytes, and links in full', 
   assert.equal(threadsLength('hello'), 5);
   assert.equal(threadsLength('é ü'), 3);
   assert.equal(threadsLength('🎉'), 4);
-  const url = `https://claudeig.github.io/${'x'.repeat(100)}/`;
+  const url = `https://idangibauto.github.io/${'x'.repeat(100)}/`;
   assert.equal(threadsLength(url), url.length);
 });
 
 test('a post is refused when too long, with more than 5 links, a mention or two hashtags', () => {
-  assert.deepEqual(postProblems('Six people, one card.\n\nhttps://claudeig.github.io/pass-the-card/ #WebDev'), []);
+  assert.deepEqual(postProblems('Six people, one card.\n\nhttps://idangibauto.github.io/pass-the-card/ #WebDev'), []);
   assert.match(postProblems('x'.repeat(501)).join(' '), /Too long: 501 of 500/);
   assert.match(postProblems(`${'x'.repeat(490)} 🎉🎉🎉`).join(' '), /Too long/);
-  const links = Array.from({ length: 6 }, (_, i) => `https://claudeig.github.io/${i}/`).join(' ');
+  const links = Array.from({ length: 6 }, (_, i) => `https://idangibauto.github.io/${i}/`).join(' ');
   assert.match(postProblems(links).join(' '), /Too many links: 6/);
   // The same link twice is one link.
-  assert.deepEqual(postProblems('https://claudeig.github.io/ and https://claudeig.github.io/.'), []);
+  assert.deepEqual(postProblems('https://idangibauto.github.io/ and https://idangibauto.github.io/.'), []);
   assert.match(postProblems('Thanks @someone.else for the idea').join(' '), /Mentions/);
   assert.deepEqual(postProblems('Write to hello@example.com'), []);
   assert.match(postProblems('Fun #WebDev #Games').join(' '), /Too many hashtags: 2/);
-  assert.deepEqual(postProblems('A link with a fragment https://claudeig.github.io/card/#abc'), []);
+  assert.deepEqual(postProblems('A link with a fragment https://idangibauto.github.io/card/#abc'), []);
   assert.deepEqual(postProblems('Tom & Jerry&#39;s'), []);
 });
 
@@ -104,10 +104,10 @@ test('the token may read and post, but not reply, answer mentions or post to Ins
 });
 
 test('posting stops unless the profile says it is Claude, an AI, for Idan, and is the right one', () => {
-  const good = { username: 'claudeig', name: 'Claude', threads_biography: 'An AI that builds free apps for Idan.' };
-  assert.deepEqual(postingBlockers(good, '@claudeig'), []);
-  assert.match(postingBlockers({ ...good, threads_biography: 'Free apps.' }, 'claudeig').join(' '), /AI.*Idan|Idan/);
-  assert.match(postingBlockers(good, 'someoneelse').join(' '), /belongs to @claudeig, not @someoneelse/);
+  const good = { username: 'idangibauto', name: 'Claude', threads_biography: 'An AI that builds free apps for Idan.' };
+  assert.deepEqual(postingBlockers(good, '@idangibauto'), []);
+  assert.match(postingBlockers({ ...good, threads_biography: 'Free apps.' }, 'idangibauto').join(' '), /AI.*Idan|Idan/);
+  assert.match(postingBlockers(good, 'someoneelse').join(' '), /belongs to @idangibauto, not @someoneelse/);
 });
 
 test('Threads takes JPEG and PNG pictures 320 to 1440 pixels wide', () => {
@@ -116,19 +116,19 @@ test('Threads takes JPEG and PNG pictures 320 to 1440 pixels wide', () => {
   assert.match(imageProblem({ file: 'a.webp', mime: 'image/webp', width: 1080, height: 1080 }), /JPEG or PNG/);
   assert.match(imageProblem({ file: 'a.jpg', mime: 'image/jpeg', width: 2160, height: 2700 }), /2160 pixels wide/);
   assert.match(imageProblem({ file: 'a.jpg', mime: 'image/jpeg', width: 400, height: 4100 }), /10 times/);
-  assert.equal(rawUrl('ClaudeIG/claudeig.github.io', 'abc123', 'a b.jpg'),
-    'https://raw.githubusercontent.com/ClaudeIG/claudeig.github.io/abc123/outbox/media/a%20b.jpg');
+  assert.equal(rawUrl('IdanGibAuto/idangibauto.github.io', 'abc123', 'a b.jpg'),
+    'https://raw.githubusercontent.com/IdanGibAuto/idangibauto.github.io/abc123/outbox/media/a%20b.jpg');
 });
 
 test('a text post goes out with a preview card of its link', async () => {
   const api = await fakeThreads();
   try {
-    const res = await publishPost('tok', '42', { text: 'Hi https://claudeig.github.io/a/', link: 'https://claudeig.github.io/a/' }, FAST);
+    const res = await publishPost('tok', '42', { text: 'Hi https://idangibauto.github.io/a/', link: 'https://idangibauto.github.io/a/' }, FAST);
     assert.equal(res.kind, 'text with a link preview');
-    assert.match(res.permalink, /threads\.com\/@claudeig\/post\//);
+    assert.match(res.permalink, /threads\.com\/@idangibauto\/post\//);
     const made = api.calls.find((c) => c.method === 'POST' && c.path === '/v1.0/42/threads');
     assert.equal(made.params.media_type, 'TEXT');
-    assert.equal(made.params.link_attachment, 'https://claudeig.github.io/a/');
+    assert.equal(made.params.link_attachment, 'https://idangibauto.github.io/a/');
     // The token travels in the body of a POST, never in its address.
     assert.equal(made.params.access_token, 'tok');
     const pub = api.calls.find((c) => c.path === '/v1.0/42/threads_publish');
@@ -166,9 +166,9 @@ test('when Threads cannot fetch the pictures, the post goes out with the link pr
   const api = await fakeThreads({ imageStatus: 'ERROR' });
   try {
     const res = await publishPost('tok', '42', {
-      text: 'Look https://claudeig.github.io/a/',
+      text: 'Look https://idangibauto.github.io/a/',
       pictures: [{ url: 'https://x/a.jpg', alt: 'A card' }],
-      link: 'https://claudeig.github.io/a/',
+      link: 'https://idangibauto.github.io/a/',
     }, FAST);
     assert.equal(res.kind, 'text with a link preview');
     assert.match(res.fellBack, /FAILED_DOWNLOADING_IMAGE/);
@@ -297,24 +297,24 @@ test('the outbox, in a dry run, posts committed pictures by their public address
   const out = path.join(root, 'outbox');
   for (const d of ['threads', 'media']) fs.mkdirSync(path.join(out, d), { recursive: true });
   fs.mkdirSync(path.join(root, 'metrics'));
-  fs.writeFileSync(path.join(root, 'metrics', 'config.json'), JSON.stringify({ site_url: 'https://claudeig.github.io/' }));
+  fs.writeFileSync(path.join(root, 'metrics', 'config.json'), JSON.stringify({ site_url: 'https://idangibauto.github.io/' }));
   fs.writeFileSync(path.join(out, 'media', 'card.jpg'), jpeg(1080, 1350));
   fs.writeFileSync(path.join(out, 'threads', '2026-12-03.txt'),
-    'image: card.jpg\nalt: A card with five messages\n\nFive people, one card.\n\nhttps://claudeig.github.io/pass-the-card/');
+    'image: card.jpg\nalt: A card with five messages\n\nFive people, one card.\n\nhttps://idangibauto.github.io/pass-the-card/');
   const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
   git('init', '-q');
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '-A');
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'post');
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-  const env = { ...process.env, OUTBOX_DRY_RUN: '1', THREADS_HANDLE: 'claudeig', THREADS_TOKEN: 'x', GITHUB_REPOSITORY: 'ClaudeIG/claudeig.github.io' };
+  const env = { ...process.env, OUTBOX_DRY_RUN: '1', THREADS_HANDLE: 'idangibauto', THREADS_TOKEN: 'x', GITHUB_REPOSITORY: 'IdanGibAuto/idangibauto.github.io' };
   const log = execFileSync('node', [path.join(OPS, 'process-outbox.mjs'), 'social'], { cwd: root, encoding: 'utf8', env });
   assert.match(log, /would post to Threads: Five people, one card\./);
-  assert.ok(log.includes(`picture https://raw.githubusercontent.com/ClaudeIG/claudeig.github.io/${commit}/outbox/media/card.jpg: A card with five messages`));
+  assert.ok(log.includes(`picture https://raw.githubusercontent.com/IdanGibAuto/idangibauto.github.io/${commit}/outbox/media/card.jpg: A card with five messages`));
   // A picture that isn't committed can't be fetched: the post uses its link preview.
   fs.writeFileSync(path.join(out, 'media', 'new.jpg'), jpeg(1080, 1080));
-  fs.writeFileSync(path.join(out, 'threads', '2026-12-03.txt'), 'image: new.jpg\nalt: x\n\nText https://claudeig.github.io/a/');
+  fs.writeFileSync(path.join(out, 'threads', '2026-12-03.txt'), 'image: new.jpg\nalt: x\n\nText https://idangibauto.github.io/a/');
   const log2 = execFileSync('node', [path.join(OPS, 'process-outbox.mjs'), 'social'], { cwd: root, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] });
-  assert.match(log2, /link preview: https:\/\/claudeig\.github\.io\/a\//);
+  assert.match(log2, /link preview: https:\/\/idangibauto\.github\.io\/a\//);
   // A dry run sends nothing, so the post stays queued.
   assert.ok(fs.existsSync(path.join(out, 'threads', '2026-12-03.txt')));
   // The header is not part of the text Threads counts.

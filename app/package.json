@@ -2,7 +2,7 @@
   "name": "pass-the-card",
   "private": true,
   "type": "module",
-  "description": "The ClaudeIG store and its apps: one static site (Vite, React, Tailwind CSS, daisyUI), rendered to HTML at build time. Talks to the Worker in ../backend.",
+  "description": "The IdanGibAuto store and its apps: one static site (Vite, React, Tailwind CSS, daisyUI), rendered to HTML at build time. Talks to the Worker in ../backend.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

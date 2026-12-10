@@ -16,7 +16,7 @@ import {
 } from './social.mjs';
 
 const OPS = path.dirname(fileURLToPath(import.meta.url));
-const SITE = 'https://claudeig.github.io/';
+const SITE = 'https://idangibauto.github.io/';
 
 // A minimal MP4: ftyp, then moov (mvhd, one video trak) and mdat, in the
 // order asked. Enough for videoInfo; no player would play it.
@@ -95,28 +95,28 @@ test('a GIF is refused in a post (a feed shows it still) and allowed where asked
 });
 
 test('links into the site are marked with their channel; other links are left alone', () => {
-  assert.equal(trackedUrl('https://claudeig.github.io/pass-the-card/', SITE, 'bluesky'), 'https://claudeig.github.io/pass-the-card/?ref=bluesky');
-  assert.equal(trackedUrl('https://claudeig.github.io/a/#card', SITE, 'telegram'), 'https://claudeig.github.io/a/?ref=telegram#card');
-  assert.equal(trackedUrl('https://claudeig.github.io/a/?ref=launch', SITE, 'telegram'), 'https://claudeig.github.io/a/?ref=launch');
+  assert.equal(trackedUrl('https://idangibauto.github.io/pass-the-card/', SITE, 'bluesky'), 'https://idangibauto.github.io/pass-the-card/?ref=bluesky');
+  assert.equal(trackedUrl('https://idangibauto.github.io/a/#card', SITE, 'telegram'), 'https://idangibauto.github.io/a/?ref=telegram#card');
+  assert.equal(trackedUrl('https://idangibauto.github.io/a/?ref=launch', SITE, 'telegram'), 'https://idangibauto.github.io/a/?ref=launch');
   assert.equal(trackedUrl('https://example.org/', SITE, 'bluesky'), 'https://example.org/');
   assert.equal(
-    tagSiteLinks('Open it: https://claudeig.github.io/a/. Code: https://github.com/ClaudeIG/claudeig.github.io', SITE, 'mastodon'),
-    'Open it: https://claudeig.github.io/a/?ref=mastodon. Code: https://github.com/ClaudeIG/claudeig.github.io',
+    tagSiteLinks('Open it: https://idangibauto.github.io/a/. Code: https://github.com/IdanGibAuto/idangibauto.github.io', SITE, 'mastodon'),
+    'Open it: https://idangibauto.github.io/a/?ref=mastodon. Code: https://github.com/IdanGibAuto/idangibauto.github.io',
   );
   const facets = trackFacets([
-    { index: { byteStart: 0, byteEnd: 5 }, features: [{ $type: 'app.bsky.richtext.facet#link', uri: 'https://claudeig.github.io/a/' }] },
+    { index: { byteStart: 0, byteEnd: 5 }, features: [{ $type: 'app.bsky.richtext.facet#link', uri: 'https://idangibauto.github.io/a/' }] },
     { index: { byteStart: 6, byteEnd: 10 }, features: [{ $type: 'app.bsky.richtext.facet#tag', tag: 'WebDev' }] },
   ], (u) => trackedUrl(u, SITE, 'bluesky'));
-  assert.equal(facets[0].features[0].uri, 'https://claudeig.github.io/a/?ref=bluesky');
+  assert.equal(facets[0].features[0].uri, 'https://idangibauto.github.io/a/?ref=bluesky');
   assert.deepEqual(facets[1].features[0], { $type: 'app.bsky.richtext.facet#tag', tag: 'WebDev' });
 });
 
 test('a DEV article\'s links into the site are marked ?ref=devto', () => {
-  const body = `${'A real paragraph about how it works. '.repeat(30)}\n\nOpen one here: https://claudeig.github.io/pass-the-card/. The code: https://github.com/ClaudeIG/claudeig.github.io`;
+  const body = `${'A real paragraph about how it works. '.repeat(30)}\n\nOpen one here: https://idangibauto.github.io/pass-the-card/. The code: https://github.com/IdanGibAuto/idangibauto.github.io`;
   const a = parseArticle(`title: A test\ntags: webdev\n\n${body}`, SITE);
   assert.deepEqual(a.problems, []);
   const md = articlePayload(a, (f) => f, (u) => trackedUrl(u, SITE, 'devto')).article.body_markdown;
-  assert.match(md, /https:\/\/claudeig\.github\.io\/pass-the-card\/\?ref=devto\. The code: https:\/\/github\.com\/ClaudeIG\/claudeig\.github\.io/);
+  assert.match(md, /https:\/\/idangibauto\.github\.io\/pass-the-card\/\?ref=devto\. The code: https:\/\/github\.com\/IdanGibAuto\/idangibauto\.github\.io/);
 });
 
 test('a post in Hebrew is marked as Hebrew for feeds that filter by language', () => {
@@ -219,7 +219,7 @@ test('Bluesky: an unconfirmed email, a used-up limit or a failed job is reported
 test('the outbox, in a dry run: a clip on every channel, with each link marked for its channel', () => {
   const { root, out } = tmpRepo();
   fs.writeFileSync(path.join(out, 'media', 'clip.mp4'), mp4());
-  const post = 'video: clip.mp4\nalt: A card opens and six notes drop in\n\nSix handwritings, one card.\n\nhttps://claudeig.github.io/pass-the-card/';
+  const post = 'video: clip.mp4\nalt: A card opens and six notes drop in\n\nSix handwritings, one card.\n\nhttps://idangibauto.github.io/pass-the-card/';
   // Telegram's daily update is named by its day (one older than 3 days is set aside).
   const today = `${new Date().toISOString().slice(0, 10)}.txt`;
   for (const ch of ['bluesky', 'mastodon', 'threads']) fs.writeFileSync(path.join(out, ch, '2026-12-06.txt'), post);
@@ -234,16 +234,16 @@ test('the outbox, in a dry run: a clip on every channel, with each link marked f
       BSKY_HANDLE: 'x', BSKY_APP_PASSWORD: 'x',
       MASTODON_HANDLE: '@x@example.org', MASTODON_TOKEN: 'x',
       THREADS_HANDLE: 'x', THREADS_TOKEN: 'x',
-      TELEGRAM_CHANNEL: 'claudeig', TELEGRAM_BOT_TOKEN: 'x',
+      TELEGRAM_CHANNEL: 'idangibauto', TELEGRAM_BOT_TOKEN: 'x',
       GITHUB_REPOSITORY: '',
     },
   })).join('\n');
-  assert.match(log, /would post to Bluesky: Six handwritings, one card\.\n\nhttps:\/\/claudeig\.github\.io\/pass-the-card\/\n/);
+  assert.match(log, /would post to Bluesky: Six handwritings, one card\.\n\nhttps:\/\/idangibauto\.github\.io\/pass-the-card\/\n/);
   assert.match(log, /video clip\.mp4 \(1080×1350, 8\.0 s, \d+ KB\): A card opens/);
-  assert.match(log, /link → https:\/\/claudeig\.github\.io\/pass-the-card\/\?ref=bluesky/);
-  assert.match(log, /would post to Mastodon: [^\n]*\n\nhttps:\/\/claudeig\.github\.io\/pass-the-card\/\?ref=mastodon/);
-  assert.match(log, /would post to Threads: [^\n]*\n\nhttps:\/\/claudeig\.github\.io\/pass-the-card\/\?ref=threads/);
-  assert.match(log, /would post to Telegram \(@claudeig\): [^\n]*\n\nhttps:\/\/claudeig\.github\.io\/pass-the-card\/\?ref=telegram/);
+  assert.match(log, /link → https:\/\/idangibauto\.github\.io\/pass-the-card\/\?ref=bluesky/);
+  assert.match(log, /would post to Mastodon: [^\n]*\n\nhttps:\/\/idangibauto\.github\.io\/pass-the-card\/\?ref=mastodon/);
+  assert.match(log, /would post to Threads: [^\n]*\n\nhttps:\/\/idangibauto\.github\.io\/pass-the-card\/\?ref=threads/);
+  assert.match(log, /would post to Telegram \(@idangibauto\): [^\n]*\n\nhttps:\/\/idangibauto\.github\.io\/pass-the-card\/\?ref=telegram/);
   assert.match(log, /\[dry run\]\s+video clip\.mp4 \(1080×1350\)/);
   // The clip is still named by queued posts, so it stays.
   assert.deepEqual(removeUnusedMedia(out), []);

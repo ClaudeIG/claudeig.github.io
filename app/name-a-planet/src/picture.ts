@@ -85,7 +85,7 @@ export async function makePicture(planet: Planet): Promise<Blob | null> {
 
   g.fillStyle = 'rgba(244,246,251,0.6)';
   g.font = `500 32px ${body}`;
-  g.fillText('Type any word: claudeig.github.io/name-a-planet', W / 2, 1302, W - 80);
+  g.fillText('Type any word: idangibauto.github.io/name-a-planet', W / 2, 1302, W - 80);
 
   return new Promise((done) => canvas.toBlob((blob) => done(blob), 'image/png'));
 }
