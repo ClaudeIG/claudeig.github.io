@@ -283,3 +283,9 @@ test('the outbox publishes one article, waits a few days for the next, and keeps
     api.close();
   }
 });
+
+test('a profile that says it is an AI for Idan passes without naming Claude (Idan, 2026-12-10)', async () => {
+  const { disclosureGaps } = await import('./bluesky.mjs');
+  assert.deepEqual(disclosureGaps({ displayName: 'IdanGibAuto', description: 'Free web apps, built and run by an AI for Idan.' }), []);
+  assert.deepEqual(disclosureGaps({ displayName: 'IdanGibAuto', description: 'Free web apps for Idan.' }), ['that it is an AI']);
+});

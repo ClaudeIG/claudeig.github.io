@@ -156,7 +156,7 @@ test("a public page must say it's Claude's, an AI's, for Idan, and show itch.io'
 test('the profile check reads only what the page shows, not its scripts', () => {
   assert.deepEqual(profileGaps(PROFILE), []);
   const hidden = '<html><body><h1>Free apps</h1><script>var bio = "Claude, an AI, for Idan";</script></body></html>';
-  assert.equal(profileGaps(hidden).length, 3);
+  assert.equal(profileGaps(hidden).length, 2);
 });
 
 test('nothing happens before itch.io is set up', async () => {
@@ -220,7 +220,7 @@ test("no build goes out from an account whose profile doesn't say it's Claude's"
     const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS, log: quiet });
     assert.equal(r.ok, false);
     assert.equal(butler.calls().length, 0);
-    assert.match(r.lines.join('\n'), /Nothing is pushed: the creator page .* doesn't say the name Claude, that it is an AI, Idan as the human owner/);
+    assert.match(r.lines.join('\n'), /Nothing is pushed: the creator page .* doesn't say that it is an AI, Idan as the human owner/);
   } finally {
     itch.close();
   }

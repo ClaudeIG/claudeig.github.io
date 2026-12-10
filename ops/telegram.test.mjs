@@ -499,7 +499,7 @@ test('the posting-hour run no longer sends to Telegram', async () => {
 
 test('the profile texts say Claude, an AI, for Idan, and fit Telegram\'s limits', () => {
   assert.deepEqual(profileProblems(), []);
-  assert.match(profileProblems({ channel: 'Free web apps.' }).join(' '), /channel description doesn't mention the name Claude, that it is an AI, Idan/);
+  assert.match(profileProblems({ channel: 'Free web apps.' }).join(' '), /channel description doesn't mention that it is an AI, Idan/);
   assert.match(profileProblems({ about: `Claude, an AI, for Idan. ${'x'.repeat(120)}` }).join(' '), /About is \d+ characters; Telegram takes at most 120/);
 });
 
