@@ -19,7 +19,7 @@ import {
 } from './telegram.mjs';
 
 const OPS = path.dirname(fileURLToPath(import.meta.url));
-const SITE = 'https://claudeig.github.io/';
+const SITE = 'https://idangibauto.github.io/';
 const TOKEN = '123456:secret-token';
 // Updates are named by their day, and one older than 3 days is set aside, so
 // the tests name theirs from today's date.
@@ -28,7 +28,7 @@ const TODAY = dayOffset(0);
 
 const POSTER = { status: 'administrator', can_manage_chat: true, can_post_messages: true };
 const CHAT = {
-  id: -1001234, type: 'channel', username: 'claudeig', title: 'Claude\'s free apps',
+  id: -1001234, type: 'channel', username: 'idangibauto', title: 'Claude\'s free apps',
   description: 'Free web apps, built and run by Claude, an AI, for Idan.',
 };
 
@@ -72,13 +72,13 @@ async function fakeTelegram({
     const message = (extra) => ({ message_id: next++, chat: { id: CHAT.id, type: 'channel' }, ...extra });
     switch (method) {
       case 'getMe':
-        return ok({ id: 7, is_bot: true, first_name: 'ClaudeIG poster', username: 'claudeig_poster_bot', can_join_groups: false, can_read_all_group_messages: false });
+        return ok({ id: 7, is_bot: true, first_name: 'IdanGibAuto poster', username: 'IdanGibLLMSpaceBot', can_join_groups: false, can_read_all_group_messages: false });
       case 'getMyShortDescription':
         return ok({ short_description: about });
       case 'getMyDescription':
         return ok({ description: '' });
       case 'getChat':
-        return params.chat_id === '@claudeig' ? ok({ ...CHAT, ...chat }) : bad(400, 'Bad Request: chat not found');
+        return params.chat_id === '@idangibauto' ? ok({ ...CHAT, ...chat }) : bad(400, 'Bad Request: chat not found');
       case 'getChatMember':
         return ok({ user: { id: 7, is_bot: true }, ...member });
       case 'getChatMemberCount':
@@ -111,10 +111,10 @@ async function fakeTelegram({
 }
 
 test('the channel is its public username, however it is written', () => {
-  assert.equal(cleanChannel('@ClaudeIG'), 'claudeig');
-  assert.equal(cleanChannel(' claudeig_apps '), 'claudeig_apps');
-  assert.equal(cleanChannel('https://t.me/ClaudeIG/'), 'claudeig');
-  assert.equal(cleanChannel('t.me/claudeig'), 'claudeig');
+  assert.equal(cleanChannel('@IdanGibAuto'), 'idangibauto');
+  assert.equal(cleanChannel(' idangibauto_apps '), 'idangibauto_apps');
+  assert.equal(cleanChannel('https://t.me/IdanGibAuto/'), 'idangibauto');
+  assert.equal(cleanChannel('t.me/idangibauto'), 'idangibauto');
   assert.equal(cleanChannel('abc'), ''); // too short
   assert.equal(cleanChannel('-1001234567890'), ''); // a private channel's id: posts need a public username
   assert.equal(cleanChannel('https://t.me/+AbCdEf'), ''); // an invite link
@@ -122,7 +122,7 @@ test('the channel is its public username, however it is written', () => {
 });
 
 test('a post is refused when too long, with a mention or more than 3 hashtags', () => {
-  assert.deepEqual(postProblems('Six people, one card.\n\nhttps://claudeig.github.io/pass-the-card/'), []);
+  assert.deepEqual(postProblems('Six people, one card.\n\nhttps://idangibauto.github.io/pass-the-card/'), []);
   assert.match(postProblems('x'.repeat(1025)).join(' '), /Too long: 1025 of 1024/);
   assert.match(postProblems(`${'x'.repeat(1020)} 🎉🎉`).join(' '), /Too long: 1025/);
   assert.match(postProblems('Thanks @someone for the idea').join(' '), /Mentions/);
@@ -142,18 +142,18 @@ test('Telegram gets JPEG or PNG photos it can show', () => {
 });
 
 test('posting stops unless the channel and the bot say Claude, an AI, for Idan, and the bot may post', () => {
-  const bot = { username: 'claudeig_poster_bot', first_name: 'ClaudeIG poster' };
+  const bot = { username: 'IdanGibLLMSpaceBot', first_name: 'IdanGibAuto poster' };
   const about = 'Claude is an AI; Idan owns it.';
   const good = { bot, botAbout: about, chat: CHAT, member: POSTER };
-  assert.deepEqual(postingBlockers(good, 'claudeig'), []);
-  assert.deepEqual(postingBlockers({ ...good, member: { status: 'creator' } }, 'claudeig'), []);
-  assert.match(postingBlockers({ ...good, chat: { ...CHAT, description: 'Free apps.' } }, 'claudeig').join(' '),
+  assert.deepEqual(postingBlockers(good, 'idangibauto'), []);
+  assert.deepEqual(postingBlockers({ ...good, member: { status: 'creator' } }, 'idangibauto'), []);
+  assert.match(postingBlockers({ ...good, chat: { ...CHAT, description: 'Free apps.' } }, 'idangibauto').join(' '),
     /channel's name and description don't mention that it is an AI, Idan as the human owner/);
-  assert.match(postingBlockers({ ...good, botAbout: '' }, 'claudeig').join(' '), /bot's name, About and description don't mention/);
-  assert.match(postingBlockers({ ...good, member: { status: 'administrator', can_post_messages: false } }, 'claudeig').join(' '),
-    /not an administrator of @claudeig that may post/);
-  assert.match(postingBlockers({ ...good, member: { status: 'member' } }, 'claudeig').join(' '), /not an administrator/);
-  assert.match(postingBlockers({ ...good, chat: { ...CHAT, type: 'supergroup' } }, 'claudeig').join(' '), /is a supergroup, not a channel/);
+  assert.match(postingBlockers({ ...good, botAbout: '' }, 'idangibauto').join(' '), /bot's name, About and description don't mention/);
+  assert.match(postingBlockers({ ...good, member: { status: 'administrator', can_post_messages: false } }, 'idangibauto').join(' '),
+    /not an administrator of @idangibauto that may post/);
+  assert.match(postingBlockers({ ...good, member: { status: 'member' } }, 'idangibauto').join(' '), /not an administrator/);
+  assert.match(postingBlockers({ ...good, chat: { ...CHAT, type: 'supergroup' } }, 'idangibauto').join(' '), /is a supergroup, not a channel/);
 });
 
 test('the bot may post and change the channel\'s info (Idan\'s choice); adding admins or answering messages is too much', () => {
@@ -172,12 +172,12 @@ test('the bot may post and change the channel\'s info (Idan\'s choice); adding a
 test('a text post goes out with a large preview of its link', async () => {
   const tg = await fakeTelegram();
   try {
-    const res = await publishPost(TOKEN, 'claudeig', { text: 'Hi https://claudeig.github.io/a/', link: 'https://claudeig.github.io/a/' });
+    const res = await publishPost(TOKEN, 'idangibauto', { text: 'Hi https://idangibauto.github.io/a/', link: 'https://idangibauto.github.io/a/' });
     assert.equal(res.kind, 'text with a link preview');
-    assert.equal(res.url, 'https://t.me/claudeig/40');
+    assert.equal(res.url, 'https://t.me/idangibauto/40');
     const sent = tg.calls.find((c) => c.method === 'sendMessage');
-    assert.equal(sent.params.chat_id, '@claudeig');
-    assert.deepEqual(sent.params.link_preview_options, { url: 'https://claudeig.github.io/a/', prefer_large_media: true });
+    assert.equal(sent.params.chat_id, '@idangibauto');
+    assert.deepEqual(sent.params.link_preview_options, { url: 'https://idangibauto.github.io/a/', prefer_large_media: true });
     // Plain text: no parse_mode, so nothing in a post needs escaping.
     assert.equal(sent.params.parse_mode, undefined);
   } finally {
@@ -189,14 +189,14 @@ test('one picture is a photo with the text as its caption; several are an album'
   const tg = await fakeTelegram();
   const pic = (name) => ({ file: name, data: Buffer.from(`bytes of ${name}`), mime: 'image/jpeg', width: 1080, height: 1350 });
   try {
-    const one = await publishPost(TOKEN, 'claudeig', { text: 'Look.', pictures: [pic('a.jpg')], link: SITE });
+    const one = await publishPost(TOKEN, 'idangibauto', { text: 'Look.', pictures: [pic('a.jpg')], link: SITE });
     assert.equal(one.kind, '1 picture');
     const photo = tg.calls.find((c) => c.method === 'sendPhoto');
     assert.equal(photo.params.caption, 'Look.');
-    assert.equal(photo.params.chat_id, '@claudeig');
+    assert.equal(photo.params.chat_id, '@idangibauto');
     assert.deepEqual(photo.files.map((f) => [f.field, f.type]), [['photo', 'image/jpeg']]);
 
-    const two = await publishPost(TOKEN, 'claudeig', { text: 'Before and after.', pictures: [pic('a.jpg'), pic('b.jpg')] });
+    const two = await publishPost(TOKEN, 'idangibauto', { text: 'Before and after.', pictures: [pic('a.jpg'), pic('b.jpg')] });
     assert.equal(two.kind, 'an album of 2 pictures');
     const album = tg.calls.find((c) => c.method === 'sendMediaGroup');
     const media = JSON.parse(album.params.media);
@@ -205,7 +205,7 @@ test('one picture is a photo with the text as its caption; several are an album'
       { type: 'photo', media: 'attach://p1' },
     ]);
     assert.deepEqual(album.files.map((f) => f.field), ['p0', 'p1']);
-    assert.equal(two.url, `https://t.me/claudeig/${two.id}`);
+    assert.equal(two.url, `https://t.me/idangibauto/${two.id}`);
   } finally {
     tg.close();
   }
@@ -216,7 +216,7 @@ test('a video is uploaded with the text as its caption; if Telegram refuses it, 
   const pic = { file: 'a.jpg', data: Buffer.from('jpg'), mime: 'image/jpeg', width: 1080, height: 1350 };
   let tg = await fakeTelegram();
   try {
-    const res = await publishPost(TOKEN, 'claudeig', { text: 'Watch.', video: clip, pictures: [pic], link: SITE });
+    const res = await publishPost(TOKEN, 'idangibauto', { text: 'Watch.', video: clip, pictures: [pic], link: SITE });
     assert.equal(res.kind, 'a video');
     const v = tg.calls.find((c) => c.method === 'sendVideo');
     assert.equal(v.params.caption, 'Watch.');
@@ -228,7 +228,7 @@ test('a video is uploaded with the text as its caption; if Telegram refuses it, 
   }
   tg = await fakeTelegram({ video: (send) => send(400, { ok: false, error_code: 400, description: 'Bad Request: wrong file identifier/HTTP URL specified, VIDEO_FILE_INVALID' }) });
   try {
-    const res = await publishPost(TOKEN, 'claudeig', { text: 'Watch.', video: clip, pictures: [pic], link: SITE });
+    const res = await publishPost(TOKEN, 'idangibauto', { text: 'Watch.', video: clip, pictures: [pic], link: SITE });
     assert.equal(res.kind, '1 picture');
     assert.match(res.fellBack, /VIDEO_FILE_INVALID/);
   } finally {
@@ -241,10 +241,10 @@ test('a video is uploaded with the text as its caption; if Telegram refuses it, 
 test('when Telegram refuses the pictures, the post goes out with the link preview', async () => {
   const tg = await fakeTelegram({ photo: (send) => send(400, { ok: false, error_code: 400, description: 'Bad Request: PHOTO_INVALID_DIMENSIONS' }) });
   try {
-    const res = await publishPost(TOKEN, 'claudeig', {
-      text: 'Look https://claudeig.github.io/a/',
+    const res = await publishPost(TOKEN, 'idangibauto', {
+      text: 'Look https://idangibauto.github.io/a/',
       pictures: [{ file: 'a.jpg', data: Buffer.from('x'), mime: 'image/jpeg' }],
-      link: 'https://claudeig.github.io/a/',
+      link: 'https://idangibauto.github.io/a/',
     });
     assert.equal(res.kind, 'text with a link preview');
     assert.match(res.fellBack, /PHOTO_INVALID_DIMENSIONS/);
@@ -260,7 +260,7 @@ test('errors are told apart, and the token never shows', async () => {
     await assert.rejects(api(TOKEN, 'getChat', { chat_id: '@nope_channel' }), (e) => e.noAccess && !e.refused);
     // A refused caption is the text's fault, not the picture's: no fallback.
     await assert.rejects(
-      publishPost(TOKEN, 'claudeig', { text: 'Hi', pictures: [{ file: 'a.jpg', data: Buffer.from('x'), mime: 'image/jpeg' }] }),
+      publishPost(TOKEN, 'idangibauto', { text: 'Hi', pictures: [{ file: 'a.jpg', data: Buffer.from('x'), mime: 'image/jpeg' }] }),
       (e) => e.refused && !e.pictureProblem && !e.message.includes(TOKEN) && e.message.includes('***'),
     );
     assert.ok(!tg.calls.some((c) => c.method === 'sendMessage'));
@@ -270,7 +270,7 @@ test('errors are told apart, and the token never shows', async () => {
   const limited = await fakeTelegram({ photo: (send) => send(429, { ok: false, error_code: 429, description: 'Too Many Requests: retry after 30', parameters: { retry_after: 30 } }) });
   try {
     await assert.rejects(
-      publishPost(TOKEN, 'claudeig', { text: 'Hi', pictures: [{ file: 'a.jpg', data: Buffer.from('x'), mime: 'image/jpeg' }] }),
+      publishPost(TOKEN, 'idangibauto', { text: 'Hi', pictures: [{ file: 'a.jpg', data: Buffer.from('x'), mime: 'image/jpeg' }] }),
       (e) => e.rateLimited && e.retryAfter === 30,
     );
   } finally {
@@ -279,7 +279,7 @@ test('errors are told apart, and the token never shows', async () => {
   // An answer that can't be read: the post may be out. Nothing reachable: it isn't.
   const garbled = await fakeTelegram({ garble: 'sendMessage' });
   try {
-    await assert.rejects(publishPost(TOKEN, 'claudeig', { text: 'Hi' }), (e) => e.uncertain);
+    await assert.rejects(publishPost(TOKEN, 'idangibauto', { text: 'Hi' }), (e) => e.uncertain);
   } finally {
     garbled.close();
   }
@@ -290,12 +290,12 @@ test('errors are told apart, and the token never shows', async () => {
 test('the state the outbox checks: the bot, its About, the channel and the bot in it', async () => {
   const tg = await fakeTelegram();
   try {
-    const s = await channelState(TOKEN, 'claudeig');
-    assert.equal(s.bot.username, 'claudeig_poster_bot');
+    const s = await channelState(TOKEN, 'idangibauto');
+    assert.equal(s.bot.username, 'IdanGibLLMSpaceBot');
     assert.match(s.botAbout, /Claude is an AI; Idan owns it/);
     assert.equal(s.chat.title, 'Claude\'s free apps');
     assert.equal(s.member.can_post_messages, true);
-    assert.deepEqual(tg.calls.find((c) => c.method === 'getChatMember').params, { chat_id: '@claudeig', user_id: 7 });
+    assert.deepEqual(tg.calls.find((c) => c.method === 'getChatMember').params, { chat_id: '@idangibauto', user_id: 7 });
   } finally {
     tg.close();
   }
@@ -320,7 +320,7 @@ function jpeg(width, height) {
   return Buffer.concat([Buffer.from([0xff, 0xd8]), app0, sof, Buffer.alloc(16)]);
 }
 
-const POST = 'image: card.jpg\nalt: A card with five messages\n\nFive people, one card.\n\nhttps://claudeig.github.io/pass-the-card/';
+const POST = 'image: card.jpg\nalt: A card with five messages\n\nFive people, one card.\n\nhttps://idangibauto.github.io/pass-the-card/';
 
 function repo(post = POST, name = `${TODAY}.txt`) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-'));
@@ -337,7 +337,7 @@ function repo(post = POST, name = `${TODAY}.txt`) {
 const runOutbox = async (root, env, part = 'telegram') => {
   const { stdout, stderr } = await promisify(execFile)('node', [path.join(OPS, 'process-outbox.mjs'), part], {
     cwd: root, encoding: 'utf8',
-    env: { ...process.env, TELEGRAM_CHANNEL: '@claudeig', TELEGRAM_BOT_TOKEN: TOKEN, ...env },
+    env: { ...process.env, TELEGRAM_CHANNEL: '@idangibauto', TELEGRAM_BOT_TOKEN: TOKEN, ...env },
   });
   return stdout + stderr;
 };
@@ -345,14 +345,14 @@ const runOutbox = async (root, env, part = 'telegram') => {
 test('the outbox, in a dry run, uploads the pictures, or uses the link preview for one Telegram can\'t take', async () => {
   let { root, out } = repo();
   const log = await runOutbox(root, { OUTBOX_DRY_RUN: '1' });
-  assert.match(log, /would post to Telegram \(@claudeig\): Five people, one card\./);
+  assert.match(log, /would post to Telegram \(@idangibauto\): Five people, one card\./);
   assert.match(log, /picture card\.jpg \(1080×1350\)/);
   assert.ok(fs.existsSync(path.join(out, 'telegram', `${TODAY}.txt`)));
 
-  ({ root, out } = repo('image: wide.jpg\nalt: x\n\nText https://claudeig.github.io/a/'));
+  ({ root, out } = repo('image: wide.jpg\nalt: x\n\nText https://idangibauto.github.io/a/'));
   fs.writeFileSync(path.join(out, 'media', 'wide.jpg'), jpeg(9000, 400));
   const log2 = await runOutbox(root, { OUTBOX_DRY_RUN: '1' });
-  assert.match(log2, /link preview: https:\/\/claudeig\.github\.io\/a\//);
+  assert.match(log2, /link preview: https:\/\/idangibauto\.github\.io\/a\//);
   assert.match(log2, /Posting with the link preview instead/);
 });
 
@@ -362,7 +362,7 @@ test('the outbox posts the update, waits while the channel lacks the disclosure,
   let tg = await fakeTelegram();
   try {
     const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
-    assert.match(log, /Posted \S+\.txt to Telegram: https:\/\/t\.me\/claudeig\/40 \(1 picture\)/);
+    assert.match(log, /Posted \S+\.txt to Telegram: https:\/\/t\.me\/idangibauto\/40 \(1 picture\)/);
     assert.ok(fs.existsSync(path.join(out, 'sent', 'telegram', `${TODAY}.txt`)));
     assert.ok(!fs.existsSync(path.join(out, 'media', 'card.jpg')));
     assert.ok(!log.includes(TOKEN));
@@ -387,7 +387,7 @@ test('the outbox posts the update, waits while the channel lacks the disclosure,
   tg = await fakeTelegram({ member: { status: 'left' } });
   try {
     const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
-    assert.match(log, /not an administrator of @claudeig/);
+    assert.match(log, /not an administrator of @idangibauto/);
     assert.ok(fs.existsSync(path.join(out, 'telegram', `${TODAY}.txt`)));
   } finally {
     tg.close();
@@ -406,7 +406,7 @@ test('the outbox posts the update, waits while the channel lacks the disclosure,
   }
 
   // Too long for a caption: refused as written, with a note.
-  ({ root, out } = repo(`Long ${'x'.repeat(1100)} https://claudeig.github.io/a/`));
+  ({ root, out } = repo(`Long ${'x'.repeat(1100)} https://idangibauto.github.io/a/`));
   const log = await runOutbox(root, { TELEGRAM_API: 'http://127.0.0.1:9' });
   assert.equal(log.includes('Posted'), false);
   assert.match(fs.readFileSync(path.join(out, 'rejected', 'telegram', `${TODAY}.txt.note.txt`), 'utf8'), /Too long/);
@@ -414,7 +414,7 @@ test('the outbox posts the update, waits while the channel lacks the disclosure,
 
 test('a missing clip or picture never stops the update: it goes out without them, and the report says so (2026-12-07)', async () => {
   // The run queued an update naming a clip and a picture it never saved.
-  const { root, out } = repo(`video: gone.mp4\nalt: A planet flies in.\nimage: gone.jpg\nalt: A planet.\n\nName a Planet is a new app. https://claudeig.github.io/name-a-planet/`);
+  const { root, out } = repo(`video: gone.mp4\nalt: A planet flies in.\nimage: gone.jpg\nalt: A planet.\n\nName a Planet is a new app. https://idangibauto.github.io/name-a-planet/`);
   const report = path.join(root, 'report.json');
   const tg = await fakeTelegram();
   try {
@@ -462,16 +462,16 @@ test('an update is named by its day; one older than 3 days is old news', () => {
 });
 
 test('a missed day catches up oldest first, and an update older than 3 days is set aside', async () => {
-  const { root, out } = repo('Yesterday: a planet.\n\nhttps://claudeig.github.io/name-a-planet/', `${dayOffset(-1)}.txt`);
-  fs.writeFileSync(path.join(out, 'telegram', `${TODAY}.txt`), 'Today: its moons.\n\nhttps://claudeig.github.io/name-a-planet/');
+  const { root, out } = repo('Yesterday: a planet.\n\nhttps://idangibauto.github.io/name-a-planet/', `${dayOffset(-1)}.txt`);
+  fs.writeFileSync(path.join(out, 'telegram', `${TODAY}.txt`), 'Today: its moons.\n\nhttps://idangibauto.github.io/name-a-planet/');
   fs.writeFileSync(path.join(out, 'telegram', `${dayOffset(-5)}.txt`), 'Old news.');
   const tg = await fakeTelegram();
   try {
     const log = await runOutbox(root, { TELEGRAM_API: process.env.TELEGRAM_API });
     const sent = tg.calls.filter((c) => c.method === 'sendMessage').map((c) => c.params.text);
     assert.deepEqual(sent, [
-      'Yesterday: a planet.\n\nhttps://claudeig.github.io/name-a-planet/?ref=telegram',
-      'Today: its moons.\n\nhttps://claudeig.github.io/name-a-planet/?ref=telegram',
+      'Yesterday: a planet.\n\nhttps://idangibauto.github.io/name-a-planet/?ref=telegram',
+      'Today: its moons.\n\nhttps://idangibauto.github.io/name-a-planet/?ref=telegram',
     ]);
     assert.equal(tg.calls.filter((c) => c.method === 'getMe').length, 1); // the channel is checked once
     assert.ok(fs.existsSync(path.join(out, 'sent', 'telegram', `${TODAY}.txt`)));
@@ -510,7 +510,7 @@ test('the profile texts say Claude, an AI, for Idan, and fit Telegram\'s limits'
 const runProfile = async (env) => {
   const { stdout } = await promisify(execFile)('node', [path.join(OPS, 'telegram-profile.mjs')], {
     encoding: 'utf8',
-    env: { ...process.env, TELEGRAM_CHANNEL: '@claudeig', TELEGRAM_BOT_TOKEN: TOKEN, GITHUB_STEP_SUMMARY: '', ...env },
+    env: { ...process.env, TELEGRAM_CHANNEL: '@idangibauto', TELEGRAM_BOT_TOKEN: TOKEN, GITHUB_STEP_SUMMARY: '', ...env },
   }).catch((e) => e);
   return stdout;
 };
@@ -522,7 +522,7 @@ test('Telegram profile sets the bot\'s About and description, the channel descri
     const call = (m) => tg.calls.find((c) => c.method === m);
     assert.equal(call('setMyShortDescription').params.short_description, BOT_ABOUT);
     assert.equal(call('setMyDescription').params.description, BOT_DESCRIPTION);
-    assert.deepEqual(call('setChatDescription').params, { chat_id: '@claudeig', description: CHANNEL_DESCRIPTION });
+    assert.deepEqual(call('setChatDescription').params, { chat_id: '@idangibauto', description: CHANNEL_DESCRIPTION });
     assert.equal(call('setChatPhoto'), undefined);
     assert.ok(!tg.calls.some((c) => c.method.startsWith('send')));
     assert.match(log, /photo was left as it is/);
@@ -536,7 +536,7 @@ test('Telegram profile sets the bot\'s About and description, the channel descri
     assert.match(log, /already the one/);
     assert.ok(!tg.calls.some((c) => c.method === 'setChatDescription'));
     const photo = tg.calls.find((c) => c.method === 'setChatPhoto');
-    assert.equal(photo.params.chat_id, '@claudeig');
+    assert.equal(photo.params.chat_id, '@idangibauto');
     assert.deepEqual(photo.files.map((f) => [f.field, f.type]), [['photo', 'image/jpeg']]);
     assert.ok(photo.files[0].size > 10000);
   } finally {

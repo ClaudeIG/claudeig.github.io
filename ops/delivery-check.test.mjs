@@ -56,7 +56,7 @@ test('every unlocked channel gets its due: a Bluesky post today, a DEV article a
     { slug: 'pass-the-card', name: 'Pass the Card', launched: '2026-11-30' },
     { slug: 'name-a-planet', name: 'Name a Planet', launched: TODAY },
   ];
-  const itchio = { account: 'https://claudeig.itch.io/', pages: [{ slug: 'pass-the-card', published: true, url: 'https://claudeig.itch.io/pass-the-card' }] };
+  const itchio = { account: 'https://idangibauto.itch.io/', pages: [{ slug: 'pass-the-card', published: true, url: 'https://idangibauto.itch.io/pass-the-card' }] };
   const unlocked = { bluesky: true, devto: true, itchio: true };
 
   // Today, 2026-12-07: a Bluesky post queued, the last article 4 days ago, the new app launched today.
@@ -90,7 +90,7 @@ test('an itch.io kit waiting on Idan reminds him after two days; a draft page to
   assert.match(idan[0].text, /#52 has everything to paste/);
 
   // Idan made the page but it's still a draft.
-  const draft = run('2026-12-11', { itchio: { pages: [{ slug: 'name-a-planet', published: false, url: 'https://claudeig.itch.io/name-a-planet' }] } });
+  const draft = run('2026-12-11', { itchio: { pages: [{ slug: 'name-a-planet', published: false, url: 'https://idangibauto.itch.io/name-a-planet' }] } });
   assert.equal(draft[0].who, 'Idan');
   assert.match(draft[0].text, /still a draft/);
 
@@ -129,7 +129,7 @@ test('the command fails loudly on a miss, and passes quietly when everything wen
   await assert.rejects(run(['social', '--report', path.join(o.root, 'none.json')], o.root), says(/wrote no report/));
   // A run that queued no update, when one is expected.
   fs.writeFileSync(report, '[]');
-  await assert.rejects(run(['telegram', '--report', report, '--expect'], o.root, { TELEGRAM_CHANNEL: 'claudeigchannel' }), says(/queued no Telegram update/));
+  await assert.rejects(run(['telegram', '--report', report, '--expect'], o.root, { TELEGRAM_CHANNEL: 'idangibauto' }), says(/queued no Telegram update/));
   // Everything went out.
   fs.writeFileSync(report, JSON.stringify([{ channel: 'bluesky', file: 'bluesky/2026-12-07.txt', outcome: 'sent', reason: '' }]));
   const { stdout } = await run(['social', '--report', report], o.root);

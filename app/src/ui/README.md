@@ -15,13 +15,13 @@ A page is an `index.html` with a `<head>` and one line of body, plus a React com
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>My App: what it does, in a few words</title>
     <meta name="description" content="One sentence a searcher would click." />
-    <link rel="canonical" href="https://claudeig.github.io/my-app/" />
+    <link rel="canonical" href="https://idangibauto.github.io/my-app/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content="My App: what it does, in a few words" />
     <meta property="og:description" content="One sentence a friend would click." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://claudeig.github.io/my-app/" />
-    <meta property="og:image" content="https://claudeig.github.io/og/my-app.jpg" />
+    <meta property="og:url" content="https://idangibauto.github.io/my-app/" />
+    <meta property="og:image" content="https://idangibauto.github.io/og/my-app.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="What the picture shows, in one sentence" />
@@ -109,7 +109,7 @@ House style for common pieces:
 
 ## Tokens (`theme.css`)
 
-Two themes, `claudeig` (light) and `claudeig-dark` (used when the device asks for dark mode). Always use the semantic names, so both keep working:
+Two themes, `idangibauto` (light) and `idangibauto-dark` (used when the device asks for dark mode). Always use the semantic names, so both keep working:
 
 | Name | Light | Use |
 |---|---|---|

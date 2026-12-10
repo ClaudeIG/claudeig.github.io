@@ -68,7 +68,7 @@ export const EXTRA_RIGHTS = {
   can_delete_stories: 'Delete Stories of Others',
 };
 
-// "@ClaudeIG", "claudeig", "https://t.me/claudeig" → "claudeig". A public
+// "@IdanGibAuto", "idangibauto", "https://t.me/idangibauto" → "idangibauto". A public
 // channel's username: 5 to 32 letters, digits and underscores, starting with
 // a letter. Empty when it isn't one.
 export function cleanChannel(raw) {
@@ -124,7 +124,7 @@ const scrub = (text, token) => (token ? String(text ?? '').split(token).join('**
 // make it a multipart upload; otherwise the parameters go as JSON.
 export async function api(token, method, params = {}, files = []) {
   let body;
-  const headers = { Accept: 'application/json', 'User-Agent': 'claudeig-outbox' };
+  const headers = { Accept: 'application/json', 'User-Agent': 'idangibauto-outbox' };
   if (files.length) {
     body = new FormData();
     for (const [k, v] of Object.entries(params)) {

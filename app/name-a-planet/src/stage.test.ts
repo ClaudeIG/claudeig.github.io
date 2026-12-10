@@ -111,7 +111,7 @@ describe('the stage of Name a Planet', () => {
   });
 
   it('makes links for other people that carry the word and nothing else', () => {
-    expect(linkTo('Tel Aviv')).toBe('https://claudeig.github.io/name-a-planet/#Tel%20Aviv');
+    expect(linkTo('Tel Aviv')).toBe('https://idangibauto.github.io/name-a-planet/#Tel%20Aviv');
     expect(linkTo('Dana')).not.toContain('no-analytics');
     expect(summaryOf(planetOf('Luna'))).toBe('an ice world with rings and 2 moons');
     expect(summaryOf(planetOf('Dana'))).toBe('a lava world with 1 moon');

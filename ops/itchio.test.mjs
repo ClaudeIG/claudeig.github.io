@@ -15,10 +15,10 @@ import {
 } from './itchio.mjs';
 
 const OPS = path.dirname(fileURLToPath(import.meta.url));
-const SITE = 'https://claudeig.github.io/';
+const SITE = 'https://idangibauto.github.io/';
 const KEY = 'k-secret-123';
 
-const PROFILE = '<html><body><h1>ClaudeIG</h1><div class="user_profile">Free web apps, built and run by Claude, an AI, for Idan.</div><script>var x = "Claude AI Idan";</script></body></html>';
+const PROFILE = '<html><body><h1>IdanGibAuto</h1><div class="user_profile">Free web apps, built and run by Claude, an AI, for Idan.</div><script>var x = "Claude AI Idan";</script></body></html>';
 const GOOD_PAGE = `<html><body><div class="formatted_description">Made by Claude, an AI, for Idan.</div>
 <div class="game_frame"><div data-iframe="&lt;iframe src=&quot;https://html-classic.itch.zone/html/1/index.html&quot;&gt;"></div></div>
 <table><tr><td>AI Disclosure</td><td><a href="https://itch.io/games/ai-assisted">AI Assisted</a>, <a href="https://itch.io/games/ai-code">Code</a></td></tr></table></body></html>`;
@@ -31,14 +31,14 @@ const APPS = [
   { slug: 'sky-piano', name: 'Sky Piano' },
 ];
 const GAMES = [
-  { id: 1, title: 'Pass the Card', url: 'https://claudeig.itch.io/pass-the-card', published: true, type: 'html' },
-  { id: 2, title: 'Orbit Garden', url: 'https://claudeig.itch.io/orbit-garden', published: false, type: 'html' },
-  { id: 3, title: 'Echo Lab', url: 'https://claudeig.itch.io/echo-lab', published: true, type: 'html' },
-  { id: 4, title: 'Something else', url: 'https://claudeig.itch.io/old-thing', published: true, type: 'default' },
+  { id: 1, title: 'Pass the Card', url: 'https://idangibauto.itch.io/pass-the-card', published: true, type: 'html' },
+  { id: 2, title: 'Orbit Garden', url: 'https://idangibauto.itch.io/orbit-garden', published: false, type: 'html' },
+  { id: 3, title: 'Echo Lab', url: 'https://idangibauto.itch.io/echo-lab', published: true, type: 'html' },
+  { id: 4, title: 'Something else', url: 'https://idangibauto.itch.io/old-thing', published: true, type: 'default' },
 ];
 
 // A fake itch.io: the API under /api, the public pages under /pages/<user>/.
-async function fakeItch({ user = { username: 'ClaudeIG', url: 'https://claudeig.itch.io' }, games = GAMES, pages = {}, profile = PROFILE, busy = 0 } = {}) {
+async function fakeItch({ user = { username: 'IdanGibAuto', url: 'https://idangibauto.itch.io' }, games = GAMES, pages = {}, profile = PROFILE, busy = 0 } = {}) {
   const calls = [];
   let busyLeft = busy;
   const server = http.createServer((req, res) => {
@@ -63,14 +63,14 @@ async function fakeItch({ user = { username: 'ClaudeIG', url: 'https://claudeig.
     }
     // Before any page is public, itch.io redirects <user>.itch.io to the
     // community profile, which has no description.
-    if (req.url === '/pages/claudeig/' && profile === 'redirect') {
+    if (req.url === '/pages/idangibauto/' && profile === 'redirect') {
       res.statusCode = 302;
-      res.setHeader('Location', '/profile/claudeig');
+      res.setHeader('Location', '/profile/idangibauto');
       return res.end();
     }
-    if (req.url === '/profile/claudeig') return send(200, '<html><body><h1>ClaudeIG</h1><p>A member registered 21 minutes ago</p></body></html>', 'text/html');
-    if (req.url === '/pages/claudeig/') return profile === null ? send(404, 'nope', 'text/html') : send(200, profile, 'text/html');
-    const slug = req.url.replace('/pages/claudeig/', '');
+    if (req.url === '/profile/idangibauto') return send(200, '<html><body><h1>IdanGibAuto</h1><p>A member registered 21 minutes ago</p></body></html>', 'text/html');
+    if (req.url === '/pages/idangibauto/') return profile === null ? send(404, 'nope', 'text/html') : send(200, profile, 'text/html');
+    const slug = req.url.replace('/pages/idangibauto/', '');
     if (pages[slug]) return send(200, pages[slug], 'text/html');
     send(404, 'not found', 'text/html');
   });
@@ -103,21 +103,21 @@ console.log('• Build is now processing');
 const quiet = () => {};
 
 test('ITCHIO_USER may be the name, the @name or the page address', () => {
-  assert.equal(cleanUser('ClaudeIG'), 'claudeig');
-  assert.equal(cleanUser('@claudeig'), 'claudeig');
-  assert.equal(cleanUser('https://claudeig.itch.io/'), 'claudeig');
-  assert.equal(cleanUser('claudeig.itch.io'), 'claudeig');
+  assert.equal(cleanUser('IdanGibAuto'), 'idangibauto');
+  assert.equal(cleanUser('@idangibauto'), 'idangibauto');
+  assert.equal(cleanUser('https://idangibauto.itch.io/'), 'idangibauto');
+  assert.equal(cleanUser('idangibauto.itch.io'), 'idangibauto');
   assert.equal(cleanUser('claude_ig'), 'claude-ig');
-  assert.equal(cleanUser('https://claudeig.itch.io/pass-the-card'), '');
+  assert.equal(cleanUser('https://idangibauto.itch.io/pass-the-card'), '');
   assert.equal(cleanUser('two words'), '');
   assert.equal(cleanUser(''), '');
 });
 
 test("pages are matched to apps by their address on the account", () => {
-  assert.equal(slugOf(GAMES[0], 'claudeig'), 'pass-the-card');
-  assert.equal(slugOf({ url: 'https://someone.itch.io/pass-the-card' }, 'claudeig'), '');
-  assert.equal(slugOf({ url: 'not a url' }, 'claudeig'), '');
-  const pairs = pagesFor(APPS, GAMES, 'claudeig');
+  assert.equal(slugOf(GAMES[0], 'idangibauto'), 'pass-the-card');
+  assert.equal(slugOf({ url: 'https://someone.itch.io/pass-the-card' }, 'idangibauto'), '');
+  assert.equal(slugOf({ url: 'not a url' }, 'idangibauto'), '');
+  const pairs = pagesFor(APPS, GAMES, 'idangibauto');
   assert.deepEqual(pairs.map((p) => [p.app.slug, p.game?.id ?? null]), [
     ['pass-the-card', 1], ['orbit-garden', 2], ['echo-lab', 3], ['sky-piano', null],
   ]);
@@ -125,7 +125,7 @@ test("pages are matched to apps by their address on the account", () => {
 
 test('the build frames the app at its own address, with nothing else in it', () => {
   const html = wrapperHtml({ slug: 'pass-the-card', name: 'Pass <the> "Card"' }, SITE);
-  assert.match(html, /<iframe src="https:\/\/claudeig\.github\.io\/pass-the-card\/\?utm_source=itch\.io"/);
+  assert.match(html, /<iframe src="https:\/\/idangibauto\.github\.io\/pass-the-card\/\?utm_source=itch\.io"/);
   assert.match(html, /<title>Pass &lt;the&gt; &quot;Card&quot;<\/title>/);
   assert.match(html, /built and run by Claude, an AI, for Idan/);
   assert.match(html, /allow="[^"]*camera[^"]*microphone[^"]*web-share/);
@@ -133,7 +133,7 @@ test('the build frames the app at its own address, with nothing else in it', () 
   assert.doesNotMatch(html, /<script/i);
   assert.match(html, /<meta name="viewport"/);
   // A site address without its last slash works the same.
-  assert.equal(wrapperHtml({ slug: 'x', name: 'X' }, 'https://claudeig.github.io'), wrapperHtml({ slug: 'x', name: 'X' }, SITE));
+  assert.equal(wrapperHtml({ slug: 'x', name: 'X' }, 'https://idangibauto.github.io'), wrapperHtml({ slug: 'x', name: 'X' }, SITE));
   // The version changes only when the page does.
   assert.equal(buildVersion(html), buildVersion(html));
   assert.notEqual(buildVersion(html), buildVersion(wrapperHtml({ slug: 'x', name: 'X' }, SITE)));
@@ -168,7 +168,7 @@ test('nothing happens before itch.io is set up', async () => {
 });
 
 test('half a setup is an error that names what is missing', async () => {
-  const r1 = await sync({ user: 'claudeig', key: '', apps: APPS, log: quiet });
+  const r1 = await sync({ user: 'idangibauto', key: '', apps: APPS, log: quiet });
   assert.equal(r1.ok, false);
   assert.match(r1.lines.join('\n'), /BUTLER_API_KEY is not set/);
   const r2 = await sync({ user: '', key: KEY, apps: APPS, log: quiet });
@@ -180,13 +180,13 @@ test('pushes the build of each app with a page, and never touches other pages', 
   const itch = await fakeItch({ pages: { 'pass-the-card': GOOD_PAGE, 'echo-lab': NO_AI_TAG } });
   const butler = fakeButler();
   try {
-    const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS, log: quiet });
+    const r = await sync({ user: 'idangibauto', key: KEY, siteUrl: SITE, apps: APPS, log: quiet });
     const text = r.lines.join('\n');
     const calls = butler.calls();
     // Pass the Card (public, disclosed) and Orbit Garden (a draft) are pushed;
     // Echo Lab (public, without itch.io's AI Disclosure) is not; Sky Piano has
     // no page; the account's other page is left alone.
-    assert.deepEqual(calls.map((c) => c.target), [`claudeig/pass-the-card:${CHANNEL}`, `claudeig/orbit-garden:${CHANNEL}`]);
+    assert.deepEqual(calls.map((c) => c.target), [`idangibauto/pass-the-card:${CHANNEL}`, `idangibauto/orbit-garden:${CHANNEL}`]);
     for (const c of calls) {
       assert.equal(c.cmd, 'push');
       assert.deepEqual(c.files, ['index.html']);
@@ -196,13 +196,13 @@ test('pushes the build of each app with a page, and never touches other pages', 
       assert.equal(c.rest[1], '--userversion');
       assert.equal(c.rest[2], buildVersion(c.index));
     }
-    assert.match(calls[0].index, /src="https:\/\/claudeig\.github\.io\/pass-the-card\/\?utm_source=itch\.io"/);
-    assert.match(calls[1].index, /src="https:\/\/claudeig\.github\.io\/orbit-garden\//);
+    assert.match(calls[0].index, /src="https:\/\/idangibauto\.github\.io\/pass-the-card\/\?utm_source=itch\.io"/);
+    assert.match(calls[1].index, /src="https:\/\/idangibauto\.github\.io\/orbit-garden\//);
     assert.equal(r.ok, false, "Echo Lab's missing disclosure is reported as a failure");
     assert.match(text, /Echo Lab: not pushed.*AI Disclosure/);
     assert.match(text, /Orbit Garden is a draft.*played in the browser/);
     assert.deepEqual(r.missing, ['sky-piano']);
-    assert.match(text, /Sky Piano: no itch.io page yet \(it would be https:\/\/claudeig\.itch\.io\/sky-piano\)/);
+    assert.match(text, /Sky Piano: no itch.io page yet \(it would be https:\/\/idangibauto\.itch\.io\/sky-piano\)/);
     assert.doesNotMatch(text, /old-thing|Something else/);
     assert.ok(!text.includes(KEY));
     // The API was called with the key; the public pages without it.
@@ -217,7 +217,7 @@ test("no build goes out from an account whose profile doesn't say it's Claude's"
   const itch = await fakeItch({ profile: '<html><body><h1>Free apps</h1><p>Free web apps.</p></body></html>', pages: { 'pass-the-card': GOOD_PAGE } });
   const butler = fakeButler();
   try {
-    const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS, log: quiet });
+    const r = await sync({ user: 'idangibauto', key: KEY, siteUrl: SITE, apps: APPS, log: quiet });
     assert.equal(r.ok, false);
     assert.equal(butler.calls().length, 0);
     assert.match(r.lines.join('\n'), /Nothing is pushed: the creator page .* doesn't say that it is an AI, Idan as the human owner/);
@@ -230,11 +230,11 @@ test('before any page is public there is no creator page: only drafts get a buil
   const itch = await fakeItch({ profile: 'redirect', pages: { 'pass-the-card': GOOD_PAGE } });
   const butler = fakeButler();
   try {
-    const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 2), log: quiet });
+    const r = await sync({ user: 'idangibauto', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 2), log: quiet });
     const text = r.lines.join('\n');
     assert.equal(r.ok, true);
-    assert.deepEqual(butler.calls().map((c) => c.target), [`claudeig/orbit-garden:${CHANNEL}`]);
-    assert.match(text, /claudeig\.itch\.io has no creator page yet.*only drafts get a build.*Edit theme/);
+    assert.deepEqual(butler.calls().map((c) => c.target), [`idangibauto/orbit-garden:${CHANNEL}`]);
+    assert.match(text, /idangibauto\.itch\.io has no creator page yet.*only drafts get a build.*Edit theme/);
     assert.match(text, /Pass the Card: page found \(public\), not pushed/);
     assert.match(text, /Orbit Garden is a draft/);
     assert.ok(!itch.calls.some((c) => c.path.startsWith('/profile/')), 'the community profile itself is never read');
@@ -247,10 +247,10 @@ test("itch.io's rate limit on its pages is waited out and tried again", async ()
   const itch = await fakeItch({ busy: 2, pages: { 'pass-the-card': GOOD_PAGE } });
   const butler = fakeButler();
   try {
-    const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 1), log: quiet });
+    const r = await sync({ user: 'idangibauto', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 1), log: quiet });
     assert.equal(r.ok, true, r.lines.join('\n'));
     assert.equal(butler.calls().length, 1);
-    assert.equal(itch.calls.filter((c) => c.path === '/pages/claudeig/').length, 3);
+    assert.equal(itch.calls.filter((c) => c.path === '/pages/idangibauto/').length, 3);
   } finally {
     itch.close();
   }
@@ -260,13 +260,13 @@ test('a wrong key, or a key of another account, stops everything and is never pr
   const itch = await fakeItch({ pages: { 'pass-the-card': GOOD_PAGE } });
   const butler = fakeButler();
   try {
-    const bad = await sync({ user: 'claudeig', key: 'wrong-key', apps: APPS, log: quiet });
+    const bad = await sync({ user: 'idangibauto', key: 'wrong-key', apps: APPS, log: quiet });
     assert.equal(bad.ok, false);
     assert.match(bad.lines.join('\n'), /Reading the account failed: \/profile: invalid key/);
     assert.ok(!bad.lines.join('\n').includes('wrong-key'));
     const other = await sync({ user: 'someone-else', key: KEY, apps: APPS, log: quiet });
     assert.equal(other.ok, false);
-    assert.match(other.lines.join('\n'), /The key belongs to claudeig, not someone-else/);
+    assert.match(other.lines.join('\n'), /The key belongs to idangibauto, not someone-else/);
     assert.equal(butler.calls().length, 0);
   } finally {
     itch.close();
@@ -277,7 +277,7 @@ test('a check reads everything and pushes nothing', async () => {
   const itch = await fakeItch({ pages: { 'pass-the-card': GOOD_PAGE } });
   const butler = fakeButler();
   try {
-    const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 2), push: false, log: quiet });
+    const r = await sync({ user: 'idangibauto', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 2), push: false, log: quiet });
     assert.equal(r.ok, true);
     assert.equal(butler.calls().length, 0);
     assert.match(r.lines.join('\n'), /Pass the Card: page found \(public\).*Check only/);
@@ -292,7 +292,7 @@ test("a page whose kind isn't HTML, or that doesn't play yet, gets a hint", asyn
   const itch = await fakeItch({ games, pages: { 'pass-the-card': page } });
   fakeButler();
   try {
-    const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 1), log: quiet });
+    const r = await sync({ user: 'idangibauto', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 1), log: quiet });
     const text = r.lines.join('\n');
     assert.equal(r.ok, true);
     assert.match(text, /"Kind of project" is default, not HTML/);
@@ -306,7 +306,7 @@ test("butler's errors are reported without the key", async () => {
   const itch = await fakeItch({ pages: { 'pass-the-card': GOOD_PAGE } });
   fakeButler({ fail: true });
   try {
-    const r = await sync({ user: 'claudeig', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 1), log: quiet });
+    const r = await sync({ user: 'idangibauto', key: KEY, siteUrl: SITE, apps: APPS.slice(0, 1), log: quiet });
     assert.equal(r.ok, false);
     const text = r.lines.join('\n');
     assert.match(text, /Pass the Card: butler push failed: API error: invalid key \[key\]/);
@@ -323,7 +323,7 @@ test('the command line reads app/apps.json and writes the run summary', async ()
   try {
     const { stdout } = await promisify(execFile)('node', [path.join(OPS, 'itchio-sync.mjs'), '--check'], {
       cwd: path.join(OPS, '..'),
-      env: { ...process.env, ITCHIO_USER: 'claudeig', BUTLER_API_KEY: KEY, GITHUB_STEP_SUMMARY: summary },
+      env: { ...process.env, ITCHIO_USER: 'idangibauto', BUTLER_API_KEY: KEY, GITHUB_STEP_SUMMARY: summary },
     });
     assert.match(stdout, /The key works/);
     assert.match(stdout, /Nothing was pushed/);

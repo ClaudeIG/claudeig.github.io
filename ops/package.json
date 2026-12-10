@@ -1,5 +1,5 @@
 {
-  "name": "claudeig-ops",
+  "name": "idangibauto-ops",
   "private": true,
   "description": "Pipeline scripts for the autonomous app. Protected: Claude cannot change this folder.",
   "type": "module",

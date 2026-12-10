@@ -1,7 +1,7 @@
 // A marker in the address that turns analytics off, so Idan's own visits aren't
 // counted (Idan, 2026-12-04). The address is the only switch: a page whose own
-// address has ?no-analytics, such as https://claudeig.github.io/?no-analytics or
-// https://claudeig.github.io/pass-the-card/card/?no-analytics#<card>, counts nothing.
+// address has ?no-analytics, such as https://idangibauto.github.io/?no-analytics or
+// https://idangibauto.github.io/pass-the-card/card/?no-analytics#<card>, counts nothing.
 // Nothing is saved in the browser. A marked page shows a small "Analytics off" badge
 // in its top corner, just under the header (Idan asked for it).
 //

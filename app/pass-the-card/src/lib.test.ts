@@ -17,7 +17,7 @@ describe('card links', () => {
   });
 
   it('round-trips the links it builds', () => {
-    const origin = 'https://claudeig.github.io';
+    const origin = 'https://idangibauto.github.io';
     expect(parseHash(new URL(signUrl(origin, ID)).hash)?.id).toBe(ID);
     expect(parseHash(new URL(openUrl(origin, ID)).hash)?.view).toBe('open');
     expect(parseHash(new URL(manageUrl(origin, ID, KEY)).hash)?.manageKey).toBe(KEY);

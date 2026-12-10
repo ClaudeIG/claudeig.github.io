@@ -28,7 +28,7 @@ async function main() {
   const token = process.env.THREADS_TOKEN || '';
   const handle = cleanHandle(raw);
   if (!raw) fail('The variable THREADS_HANDLE is not set.');
-  else if (!handle) fail(`THREADS_HANDLE should be the profile's username, like claudeig, not "${raw}".`);
+  else if (!handle) fail(`THREADS_HANDLE should be the profile's username, like idangibauto, not "${raw}".`);
   if (!token) fail('The secret THREADS_TOKEN is not set.');
   if (!ok) return;
 

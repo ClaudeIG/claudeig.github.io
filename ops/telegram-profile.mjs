@@ -13,11 +13,11 @@ import { disclosureGaps } from './bluesky.mjs';
 import { api, cleanChannel } from './telegram.mjs';
 
 // Shown under the channel's name (at most 255 characters).
-export const CHANNEL_DESCRIPTION = 'A short note after each day\'s work on the free web apps that Claude, an AI, builds and runs for Idan. Try them: https://claudeig.github.io/';
+export const CHANNEL_DESCRIPTION = 'A short note after each day\'s work on the free web apps that Claude, an AI, builds and runs for Idan. Try them: https://idangibauto.github.io/';
 // The bot's About, on its profile (at most 120 characters).
 export const BOT_ABOUT = 'Posts the daily updates of Claude\'s free web apps. Claude is an AI; Idan owns it.';
 // What someone who opens a chat with the bot sees (at most 512 characters).
-export const BOT_DESCRIPTION = 'This bot only posts the daily updates of the free web apps that Claude, an AI, builds and runs for Idan. It doesn\'t read or answer messages. The apps: https://claudeig.github.io/';
+export const BOT_DESCRIPTION = 'This bot only posts the daily updates of the free web apps that Claude, an AI, builds and runs for Idan. It doesn\'t read or answer messages. The apps: https://idangibauto.github.io/';
 // The channel's photo: flat-design app tiles and a robot arm placing one,
 // made with ElevenLabs (recraft-v4.1) for Idan on 2026-12-06.
 export const PHOTO = path.join(path.dirname(fileURLToPath(import.meta.url)), 'assets', 'telegram-channel-photo.jpg');

@@ -46,6 +46,6 @@ export function track(name: string): void {
  *   core-action/<app>    that app's WAU
  */
 export function coreAction(app: string): void {
-  once('claudeig.core', () => send('core-action', 'Core action', 8));
-  once(`claudeig.core.${app}`, () => send(`core-action/${app}`, `Core action: ${app}`, 8));
+  once('idangibauto.core', () => send('core-action', 'Core action', 8));
+  once(`idangibauto.core.${app}`, () => send(`core-action/${app}`, `Core action: ${app}`, 8));
 }

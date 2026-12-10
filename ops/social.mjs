@@ -310,7 +310,7 @@ export function openGraph(html) {
 
 async function get(url, timeoutMs = 15000) {
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'claudeig-outbox' },
+    headers: { 'User-Agent': 'idangibauto-outbox' },
     redirect: 'follow',
     signal: AbortSignal.timeout(timeoutMs),
   });

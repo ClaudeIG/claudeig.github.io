@@ -4,7 +4,7 @@ import home from '../../index.html?raw';
 import { coreAction, track } from './analytics';
 import { NO_ANALYTICS_BADGE, NO_ANALYTICS_SCRIPT, withAnalytics, withMarker } from './no-analytics';
 
-const ENDPOINT = 'https://claudeig.goatcounter.com/count';
+const ENDPOINT = 'https://idangibauto.goatcounter.com/count';
 type Settings = { no_onload?: boolean; no_events?: boolean; count?: (vars: unknown) => void };
 const win = window as unknown as { goatcounter?: Settings; happyDOM: { setURL(url: string): void } };
 
@@ -25,39 +25,39 @@ beforeEach(() => document.body.replaceChildren());
 
 describe('the ?no-analytics marker', () => {
   it('stops count.js counting the page and clicks on an address that has it, and says so in a badge', () => {
-    open('https://claudeig.github.io/pass-the-card/card/?no-analytics#Ab3dEf6hIj9lMn2p');
+    open('https://idangibauto.github.io/pass-the-card/card/?no-analytics#Ab3dEf6hIj9lMn2p');
     expect(win.goatcounter).toMatchObject({ no_onload: true, no_events: true });
     expect(document.body.textContent).toBe(NO_ANALYTICS_BADGE);
   });
 
   it('is the only switch: the address stays as it is and nothing is saved', () => {
-    const url = 'https://claudeig.github.io/?utm_source=x&no-analytics';
+    const url = 'https://idangibauto.github.io/?utm_source=x&no-analytics';
     open(url);
     expect(location.href).toBe(url);
     expect(win.goatcounter).toMatchObject({ no_onload: true, no_events: true });
     expect(sessionStorage.length).toBe(0);
     expect(localStorage.length).toBe(0);
     // The next page, without the marker, is counted.
-    open('https://claudeig.github.io/pass-the-card/');
+    open('https://idangibauto.github.io/pass-the-card/');
     expect(win.goatcounter).toBeUndefined();
     expect(document.body.textContent).toBe('');
   });
 
   it('changes nothing on an address without it', () => {
-    open('https://claudeig.github.io/pass-the-card/?utm_source=itch.io');
+    open('https://idangibauto.github.io/pass-the-card/?utm_source=itch.io');
     expect(win.goatcounter).toBeUndefined();
     expect(document.body.textContent).toBe('');
   });
 
   it("stops the apps' own events on a marked address only", () => {
     const count = vi.fn();
-    open('https://claudeig.github.io/pass-the-card/?no-analytics');
+    open('https://idangibauto.github.io/pass-the-card/?no-analytics');
     win.goatcounter!.count = count;
     track('card-share');
     coreAction('pass-the-card');
     expect(count).not.toHaveBeenCalled();
 
-    open('https://claudeig.github.io/pass-the-card/');
+    open('https://idangibauto.github.io/pass-the-card/');
     win.goatcounter = { count };
     track('card-share');
     expect(count).toHaveBeenCalledWith({ path: 'card-share', title: 'card-share', event: true });
@@ -70,20 +70,20 @@ const LINKS: [string, string][] = [
   ['/pass-the-card/', '/pass-the-card/?no-analytics'],
   ['/about/#pass-the-card', '/about/?no-analytics#pass-the-card'],
   ['/pass-the-card/card/#Ab3dEf6hIj9lMn2p/open', '/pass-the-card/card/?no-analytics#Ab3dEf6hIj9lMn2p/open'],
-  ['https://claudeig.github.io/pass-the-card/?ref=bluesky', '/pass-the-card/?ref=bluesky&no-analytics'],
+  ['https://idangibauto.github.io/pass-the-card/?ref=bluesky', '/pass-the-card/?ref=bluesky&no-analytics'],
   ['../about/', '/about/?no-analytics'],
   ['/?no-analytics', '/?no-analytics'],
   ['/about/?x=1&no-analytics#a', '/about/?x=1&no-analytics#a'],
   // The same page: already marked, as the address is.
   ['#main', '#main'],
   // Other sites, and links that aren't web pages, are never touched.
-  ['https://github.com/ClaudeIG/claudeig.github.io/issues/new', 'https://github.com/ClaudeIG/claudeig.github.io/issues/new'],
+  ['https://github.com/IdanGibAuto/idangibauto.github.io/issues/new', 'https://github.com/IdanGibAuto/idangibauto.github.io/issues/new'],
   ['https://github.com/sponsors/IdanGib', 'https://github.com/sponsors/IdanGib'],
-  ['http://claudeig.github.io/', 'http://claudeig.github.io/'],
-  ['https://claudeig.github.io.example.com/', 'https://claudeig.github.io.example.com/'],
+  ['http://idangibauto.github.io/', 'http://idangibauto.github.io/'],
+  ['https://idangibauto.github.io.example.com/', 'https://idangibauto.github.io.example.com/'],
   ['mailto:someone@example.com', 'mailto:someone@example.com'],
 ];
-const MARKED = 'https://claudeig.github.io/pass-the-card/?no-analytics';
+const MARKED = 'https://idangibauto.github.io/pass-the-card/?no-analytics';
 const anchors = () => [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -105,7 +105,7 @@ describe('links on a page whose address has the marker', () => {
   });
 
   it('stay as they are on a page without it', async () => {
-    open('https://claudeig.github.io/pass-the-card/?ref=bluesky', page);
+    open('https://idangibauto.github.io/pass-the-card/?ref=bluesky', page);
     document.body.insertAdjacentHTML('beforeend', '<a href="/about/">about</a>');
     await tick();
     expect(anchors()).toEqual([...LINKS.map(([href]) => href), '/about/']);
@@ -119,7 +119,7 @@ describe('withMarker, for navigations in code', () => {
   });
 
   it('leaves every address alone on a page without it', () => {
-    win.happyDOM.setURL('https://claudeig.github.io/pass-the-card/');
+    win.happyDOM.setURL('https://idangibauto.github.io/pass-the-card/');
     for (const [href] of LINKS) expect(withMarker(href)).toBe(href);
   });
 });

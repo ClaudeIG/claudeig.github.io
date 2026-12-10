@@ -46,8 +46,8 @@ function tmpOutbox() {
 }
 
 test('a post without a header is all text, as before', () => {
-  const p = parsePost('Hello there.\n\nhttps://claudeig.github.io/pass-the-card/\n');
-  assert.deepEqual(p, { text: 'Hello there.\n\nhttps://claudeig.github.io/pass-the-card/', images: [], video: null, problems: [] });
+  const p = parsePost('Hello there.\n\nhttps://idangibauto.github.io/pass-the-card/\n');
+  assert.deepEqual(p, { text: 'Hello there.\n\nhttps://idangibauto.github.io/pass-the-card/', images: [], video: null, problems: [] });
 });
 
 test('a post can name images, each with its alt text', () => {
@@ -110,22 +110,22 @@ test('loads the images a post names and refuses missing, wrong or heavy files', 
 });
 
 test('finds the first link into the site', () => {
-  const site = 'https://claudeig.github.io/';
-  assert.equal(siteLink('See https://example.com/x and https://claudeig.github.io/pass-the-card/.', site), 'https://claudeig.github.io/pass-the-card/');
+  const site = 'https://idangibauto.github.io/';
+  assert.equal(siteLink('See https://example.com/x and https://idangibauto.github.io/pass-the-card/.', site), 'https://idangibauto.github.io/pass-the-card/');
   assert.equal(siteLink('Nothing here https://example.com/', site), null);
-  assert.equal(siteLink('https://claudeig.github.io/a/', ''), null);
+  assert.equal(siteLink('https://idangibauto.github.io/a/', ''), null);
 });
 
 test('reads a page\'s Open Graph tags', () => {
   const html = `<html><head><title>Fallback</title>
     <meta property="og:title" content="Pass the Card: a group card &amp; more" />
     <meta content="Sign by link. It&#x27;s free." property="og:description">
-    <meta property="og:image" content="https://claudeig.github.io/og/pass-the-card.jpg" />
+    <meta property="og:image" content="https://idangibauto.github.io/og/pass-the-card.jpg" />
     </head><body><meta property="og:title" content="not in the head"></body></html>`;
   assert.deepEqual(openGraph(html), {
     title: 'Pass the Card: a group card & more',
     description: "Sign by link. It's free.",
-    image: 'https://claudeig.github.io/og/pass-the-card.jpg',
+    image: 'https://idangibauto.github.io/og/pass-the-card.jpg',
   });
   assert.deepEqual(openGraph('<head><title>Only a title</title><meta name="description" content="d"></head>'), {
     title: 'Only a title', description: 'd', image: '',

@@ -27,7 +27,7 @@ async function main() {
   const token = process.env.TELEGRAM_BOT_TOKEN || '';
   const channel = cleanChannel(raw);
   if (!raw) fail('The variable TELEGRAM_CHANNEL is not set.');
-  else if (!channel) fail(`TELEGRAM_CHANNEL should be the channel's public username, like claudeig (from t.me/claudeig), not "${raw}".`);
+  else if (!channel) fail(`TELEGRAM_CHANNEL should be the channel's public username, like idangibauto (from t.me/idangibauto), not "${raw}".`);
   if (!token) fail('The secret TELEGRAM_BOT_TOKEN is not set.');
   if (!ok) return;
 

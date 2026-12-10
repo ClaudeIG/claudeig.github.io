@@ -129,7 +129,7 @@ function thirdPartyLicenses(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'third-party-licenses.txt',
-        source: `Open-source software used by https://claudeig.github.io/\nThe apps' own code is at https://github.com/ClaudeIG/claudeig.github.io\n\n${parts.join(rule)}${rule}Code and icons that come from other open-source work\n\n${creditsText()}\n`,
+        source: `Open-source software used by https://idangibauto.github.io/\nThe apps' own code is at https://github.com/IdanGibAuto/idangibauto.github.io\n\n${parts.join(rule)}${rule}Code and icons that come from other open-source work\n\n${creditsText()}\n`,
       });
     },
   };

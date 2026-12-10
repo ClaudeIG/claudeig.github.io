@@ -1,5 +1,5 @@
 {
-  "name": "claudeig-deployer",
+  "name": "idangibauto-deployer",
   "private": true,
   "description": "Pinned Wrangler for the backend deploy. Protected: Claude cannot change this folder.",
   "type": "module",

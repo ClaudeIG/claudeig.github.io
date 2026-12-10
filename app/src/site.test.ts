@@ -8,9 +8,9 @@ import { RESERVED_SLUGS, isNew, validateApps, type StoreApp } from './store/apps
 import { pageModule, prerender } from './ui/prerender';
 import { OCCASION_PAGES } from '../pass-the-card/src/occasions';
 
-const SITE = 'https://claudeig.github.io/';
-const FEEDBACK = 'https://github.com/ClaudeIG/claudeig.github.io/issues/new';
-const REPO = 'https://github.com/ClaudeIG/claudeig.github.io';
+const SITE = 'https://idangibauto.github.io/';
+const FEEDBACK = 'https://github.com/IdanGibAuto/idangibauto.github.io/issues/new';
+const REPO = 'https://github.com/IdanGibAuto/idangibauto.github.io';
 
 // Every page's source, keyed by its address: '/', '/about/', '/pass-the-card/card/' and so on.
 const sources = import.meta.glob(
@@ -36,7 +36,7 @@ for (const [file, html] of Object.entries(sources)) {
 
 const apps = (registry as { apps: StoreApp[] }).apps;
 // The addresses in app/public/sitemap.xml, which Google Search Console reads
-// as https://claudeig.github.io/sitemap.xml.
+// as https://idangibauto.github.io/sitemap.xml.
 const sitemapLocs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
 const home = pages['/'];
 const about = pages['/about/'];
@@ -243,7 +243,7 @@ describe('every app', () => {
       // A shared link shows a picture: in chats, in search and in every post (PROMOTION.md).
       it('shows a picture of itself when its link is shared', () => {
         const image = head(page).match(/<meta property="og:image" content="([^"]+)" \/>/)?.[1] ?? '';
-        expect(image, 'add <meta property="og:image" content="https://claudeig.github.io/og/<app>.jpg" />').toMatch(/^https:\/\/claudeig\.github\.io\/og\/.+\.(jpg|png)$/);
+        expect(image, 'add <meta property="og:image" content="https://idangibauto.github.io/og/<app>.jpg" />').toMatch(/^https:\/\/idangibauto\.github\.io\/og\/.+\.(jpg|png)$/);
         const file = fileURLToPath(new URL(`../public/${image.slice(SITE.length)}`, import.meta.url));
         expect(existsSync(file), `${image} must be a file in app/public/`).toBe(true);
         // Bluesky shows a link preview's picture only up to 1 MB.

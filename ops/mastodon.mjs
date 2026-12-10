@@ -29,7 +29,7 @@ const FORBIDDEN_SCOPE = /^(write|follow|push|admin(:.*)?|write:(follows|favourit
 // Keep in step with the same list in snapshot-metrics.sh.
 export const AI_BANNED_SERVERS = ['mastodon.social', 'mastodon.online', 'mstdn.social'];
 
-// "@claudeig@indieweb.social" → { username: 'claudeig', domain: 'indieweb.social' }.
+// "@idangibauto@indieweb.social" → { username: 'idangibauto', domain: 'indieweb.social' }.
 export function parseHandle(handle) {
   const m = String(handle || '').trim().match(/^@?([A-Za-z0-9_]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})$/);
   if (!m) return null;
@@ -51,7 +51,7 @@ export async function api(server, token, method, path, body, headers = {}) {
     method,
     headers: {
       Accept: 'application/json',
-      'User-Agent': 'claudeig-outbox',
+      'User-Agent': 'idangibauto-outbox',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body && !form ? { 'Content-Type': 'application/json' } : {}),
       ...headers,
