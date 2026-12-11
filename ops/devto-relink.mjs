@@ -11,34 +11,12 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { AI_DISCLOSURE, api, cleanUsername, me, myArticles } from './devto.mjs';
+import { OLD_NAME, RENAMES, relink } from './old-names.mjs';
 
-// Old → new. The repository and raw addresses come before the site, so the
-// site's rule never touches the "claudeig.github.io" inside them.
-export const RENAMES = [
-  [/raw\.githubusercontent\.com\/ClaudeIG\/claudeig\.github\.io\//gi, 'raw.githubusercontent.com/IdanGibAuto/idangibauto.github.io/'],
-  [/github\.com\/ClaudeIG\/claudeig\.github\.io(?![\w-]|\.\w)/gi, 'github.com/IdanGibAuto/idangibauto.github.io'],
-  // The site, with or without "https://" in front (also as a link's text).
-  [/(^|[^\w./-]|\/\/)claudeig\.github\.io(?![\w-]|\.\w)/gim, '$1idangibauto.github.io'],
-  [/(^|[^\w./-]|\/\/)t\.me\/claudeigchannel(?![\w-]|\.\w)/gim, '$1t.me/idangibauto'],
-  [/(^|[^\w./-]|\/\/)claudeig\.itch\.io(?![\w-]|\.\w)/gim, '$1idangibauto.itch.io'],
-];
-
-// Any old name still in a text after the renames.
-export const OLD_NAME = /claudeig\.github\.io|github\.com\/ClaudeIG\/|t\.me\/claudeigchannel|claudeig\.itch\.io/i;
+// The renames live in old-names.mjs, shared with process-outbox.mjs.
+export { OLD_NAME, RENAMES, relink };
 
 const LINK = /https?:\/\/[^\s<>"')\]]+/g;
-
-// The text with the old addresses replaced, and the changed lines.
-export function relink(markdown) {
-  const before = String(markdown ?? '');
-  let text = before;
-  for (const [from, to] of RENAMES) text = text.replace(from, to);
-  const a = before.split('\n');
-  const b = text.split('\n');
-  const changes = [];
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) changes.push({ line: i + 1, before: a[i], after: b[i] });
-  return { text, changes, leftover: OLD_NAME.test(text) };
-}
 
 // The new addresses a text links to (without trailing punctuation).
 export function newLinks(markdown) {
