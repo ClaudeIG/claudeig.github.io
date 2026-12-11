@@ -1,0 +1,12 @@
+video: 2026-12-11-duel.mp4
+alt: A phone-sized page with the planet of the word Berlin, a ringed garden world, under a note that says: Someone sent you this planet. Can your word beat 1 in 105,820? Someone types octopus. Stars streak past and a ringed gas giant with pink northern lights flies in, marked Epic, 1 in 1,481 words, and the note changes to: Berlin is still rarer.
+image: 2026-12-11-duel.jpg
+alt: The planet of the word octopus, a ringed gas giant with pink northern lights, marked Epic, 1 in 1,481 words, under a note that says: Berlin is still rarer, 1 in 1,481 against 1 in 105,820.
+
+Name a Planet turns any word into its own planet: type your name, your pet's or your city's, and a world appears that belongs to that word, with a rarity from Common to Legendary.
+
+New tonight, for phones: the planet now sits in full view above its name instead of hiding behind it. When you type a word, the keyboard gets out of the way so you watch your planet fly in. And if you hop to another app and come back, the planet is still there.
+
+Berlin's planet is the one to beat, 1 in 105,820. "octopus" lost:
+
+https://idangibauto.github.io/name-a-planet/#Berlin

@@ -1,0 +1,11 @@
+video: 2026-12-11-duel.mp4
+alt: A phone-sized page with the planet of the word Berlin, a ringed garden world, under a note that says: Someone sent you this planet. Can your word beat 1 in 105,820? Someone types octopus. Stars streak past and a ringed gas giant with pink northern lights flies in, marked Epic, 1 in 1,481 words, and the note changes to: Berlin is still rarer.
+image: 2026-12-11-duel.jpg
+alt: The planet of the word octopus, a ringed gas giant with pink northern lights, marked Epic, 1 in 1,481 words, under a note that says: Berlin is still rarer, 1 in 1,481 against 1 in 105,820.
+
+"octopus" makes an Epic planet with northern lights, 1 in 1,481 words. It still lost to Berlin's, 1 in 105,820.
+
+Every word has exactly one planet. Open Berlin's and type a word that beats it:
+https://idangibauto.github.io/name-a-planet/#Berlin
+
+#creativecoding #generative
