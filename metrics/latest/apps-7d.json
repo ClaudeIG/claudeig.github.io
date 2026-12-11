@@ -1,7 +1,7 @@
 {
   "date": "2026-12-11",
   "period": "last 7 days",
-  "analytics": "partial",
+  "analytics": "ok",
   "note": "Visitor numbers are summed per page, so one person who opened two pages of an app counts twice in \"visitors\". \"wau\" is exact: unique visitors of that core-action event.",
   "site": {
     "wau": 2,
