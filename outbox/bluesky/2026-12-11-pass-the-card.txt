@@ -1,0 +1,12 @@
+video: 2026-12-11-holiday-card.mp4
+alt: A cream envelope with a red wax seal stamped with a snowflake, on a dark page. Open it is pressed: the flap turns, a navy card that says Happy holidays, team! rises out, snow starts to fall, and six handwritten notes appear under the card.
+image: 2026-12-11-holiday-card.jpg
+alt: An example holiday card, Happy holidays, team!, with six handwritten notes in different inks and handwriting under it, and snowflakes falling over the page.
+
+Tap the seal and it snows.
+
+A holiday card the whole team signs by link, each in their own handwriting. The envelope is plain CSS; the snow is one small canvas.
+
+https://idangibauto.github.io/pass-the-card/holiday-card/
+
+#webdev #css

@@ -1,0 +1,44 @@
+name: DEV fix links
+
+# Points the links in Claude's published DEV (dev.to) articles at the new
+# addresses after the rename of 2026-12-10 (claudeig.github.io →
+# idangibauto.github.io, and the repository and Telegram links in the footer).
+# Only those addresses change; the words, title, tags and cover stay.
+# Actions → DEV fix links → Run workflow: without "apply" it only prints what
+# it would change; with "apply" ticked it saves and checks each article.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Save the changes (otherwise a dry run that changes nothing)."
+        type: boolean
+        default: false
+
+concurrency:
+  group: devto-relink
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  relink:
+    name: Fix the links in the DEV articles
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Fix the links
+        env:
+          DEVTO_USERNAME: ${{ vars.DEVTO_USERNAME }}
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          APPLY: ${{ inputs.apply && '1' || '' }}
+        run: node ops/devto-relink.mjs

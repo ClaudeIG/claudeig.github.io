@@ -1,0 +1,12 @@
+video: 2026-12-11-berlin.mp4
+alt: A dark page with a ringed ice planet called Luna. Someone types Berlin and presses Enter: stars streak past and a ringed garden world flies in, marked Legendary, 1 in 105,820 words, with violet forests, city lights and glowing seas.
+image: 2026-12-11-berlin.jpg
+alt: The planet of the word Berlin: a garden world with rings, marked Legendary, 1 in 105,820 words, with violet forests, city lights on the night side and glowing seas.
+
+Berlin is a 1-in-105,820 planet: rings, violet forests, seas that glow at night.
+
+Every word has exactly one planet, the same for everyone. Type your name and see how rare yours is.
+
+https://idangibauto.github.io/name-a-planet/
+
+#creativecoding #generative
