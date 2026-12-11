@@ -131,6 +131,10 @@ async function main() {
     const { text, changes, leftover } = relink(body);
     if (!changes.length) {
       say(`✅ ${a.title}: no old addresses (${a.url})`);
+      // What it links to now, to see it without opening DEV.
+      const own = [...new Set([...body.matchAll(LINK)].map((m) => m[0].replace(/[.,!?;:*_]+$/, '')))]
+        .filter((u) => /github\.io|github\.com|githubusercontent|t\.me|itch\.io/i.test(u));
+      for (const u of own) say(`    links to ${u}`);
       continue;
     }
     say(`✏️ ${a.title} (${a.url}): ${changes.length} line${changes.length > 1 ? 's' : ''} to change`);
