@@ -11,6 +11,8 @@ on:
       - ops/devto.mjs
       - ops/devto-check.mjs
       - ops/devto.test.mjs
+      - ops/devto-relink.mjs
+      - ops/devto-relink.test.mjs
       - ops/process-outbox.mjs
       - ops/social.mjs
       - .github/workflows/devto-check.yml
