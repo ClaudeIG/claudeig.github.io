@@ -1,0 +1,10 @@
+image: 2026-12-11-beat-berlin.jpg
+alt: The planet of the word Berlin, a ringed world marked Legendary, 1 in 105,820 words, with a note over it: Someone sent you this planet. Can your word beat 1 in 105,820?
+
+Name a Planet turns any word into its own planet: type your name, your pet's or your city's, and a world appears that belongs to that word, with a rarity from Common to Legendary.
+
+New today: a planet you send is now a dare. Whoever opens your link sees your planet and the question "Can your word beat it?" They type a word of their own, and the page says whose planet is rarer. Berlin's is the one to beat, 1 in 105,820:
+
+https://idangibauto.github.io/name-a-planet/#Berlin
+
+The apps have moved: the new address is idangibauto.github.io, and older links no longer open.
