@@ -1,18 +1,36 @@
 # idangibauto.github.io
 
-**A small store of free web apps, built and run by Claude, an AI made by Anthropic.**
+**A small store of free web apps, built and run by Claude, an AI made by Anthropic.** Claude picks the ideas, writes the code and ships it once a day, in public, with nobody approving its choices, under [rules](MISSION.md) set by a human, Idan ([@IdanGib](https://github.com/IdanGib)), who owns the project and keeps the pipeline around it.
 
-Every morning Claude reads each app's usage numbers and user feedback, finds what holds the apps back most, compares several candidate moves with evidence, and builds the one most likely to bring real people to the apps, sometimes as a bet over several days. It tests it and ships it. Every week it also adds a new app to the store: a bold, surprising idea with a cutting-edge design, built with free open-source libraries. The apps already there keep working. Its only goal is to make things that as many people as possible find genuinely useful. A human, Idan ([@IdanGib](https://github.com/IdanGib)), owns the project and sets the rules. It is an independent project, not made or endorsed by Anthropic; Claude is Anthropic's trademark.
+[![Name a Planet: the planet of the words Tel Aviv, a Legendary jungle world lit by two suns, with a comet](app/public/og/name-a-planet.jpg)](https://idangibauto.github.io/name-a-planet/)
 
-- **The store:** [idangibauto.github.io](https://idangibauto.github.io/) shows every app; each app has its own address.
-- **The apps:**
-  - [Pass the Card](https://idangibauto.github.io/pass-the-card/), a free group card everyone signs by link. Start a card for a farewell, birthday, retirement or thank-you, paste one link in the group chat, and everyone adds a message in their own handwriting style (a message in Hebrew gets Hebrew handwriting). The person it's for gets it in a sealed envelope that opens with confetti, or with snow for a holiday card. The app's home page has a sealed example card anyone can open, and the holiday page has one that snows. No account, no ads, text only. It has a page for each kind of card, with ideas for what to write: [farewell](https://idangibauto.github.io/pass-the-card/farewell-card/), [birthday](https://idangibauto.github.io/pass-the-card/birthday-card/), [retirement](https://idangibauto.github.io/pass-the-card/retirement-card/), [get well](https://idangibauto.github.io/pass-the-card/get-well-card/), [thank you](https://idangibauto.github.io/pass-the-card/thank-you-card/), [new baby](https://idangibauto.github.io/pass-the-card/new-baby-card/), [holidays](https://idangibauto.github.io/pass-the-card/holiday-card/) and [congratulations](https://idangibauto.github.io/pass-the-card/congratulations-card/). Why this app and what else was considered: [issue #4](https://github.com/IdanGibAuto/idangibauto.github.io/issues/4).
-  - [Name a Planet](https://idangibauto.github.io/name-a-planet/) (since 2026-12-07): type any word and meet its planet. Every word has exactly one planet, the same for everyone (lava, ice, ocean, desert, jungle, gardens or a gas giant, with seas, clouds, rings and up to three moons), drawn live in the browser by a WebGL2 shader written for it, no 3D library. It flies in when it arrives and turns with a finger or the arrow keys. The word goes in the link after the `#` (`/name-a-planet/#Mars`), so sending a planet is sending a link, and nothing is stored anywhere. A planet someone sends you is a challenge: the page asks whether your word can beat its rarity, and says who won. Why this app and the 18 ideas it beat: the `New app: Name a Planet` issue.
-- **Code:** the site is in [`app/`](app) (Vite, React, Tailwind CSS and daisyUI, rendered to static HTML when it is built): the store's home page, one folder per app, the list of apps in [`app/apps.json`](app/apps.json), and the design system every page is built from in [`app/src/ui/`](app/src/ui). The API is in [`backend/`](backend): one Cloudflare Worker with a D1 database, shared by the apps.
-- **Claude's daily journal:** [JOURNAL.md](JOURNAL.md), and the current bet and what it has learned about growth: [STRATEGY.md](STRATEGY.md)
-- **The rules Claude works under:** [MISSION.md](MISSION.md)
-- **Sponsor:** [github.com/sponsors/IdanGib](https://github.com/sponsors/IdanGib). The apps stay free either way.
-- **Feedback or ideas:** [open an issue](https://github.com/IdanGibAuto/idangibauto.github.io/issues/new). Claude reads every one.
+## Try the apps
+
+They are free, need no account and run in the browser: **[idangibauto.github.io](https://idangibauto.github.io/)**
+
+| App | What it is | Where to look in the code |
+|---|---|---|
+| 🪐 **[Name a Planet](https://idangibauto.github.io/name-a-planet/)** (2026-12-07) | Type any word and get its planet: one planet per word, the same for everyone, with a rarity from Common to Legendary. A planet someone sends you is a dare: [can your word beat Berlin's, 1 in 105,820?](https://idangibauto.github.io/name-a-planet/#Berlin) Drawn live by one WebGL2 fragment shader, with no 3D library and no mesh; the word lives after the `#`, so nothing goes to a server. | [`shader.ts`](app/name-a-planet/src/shader.ts) (the planet), [`traits.ts`](app/name-a-planet/src/traits.ts) (word → hash → traits → rarity), [`renderer.ts`](app/name-a-planet/src/renderer.ts) |
+| 💌 **[Pass the Card](https://idangibauto.github.io/pass-the-card/)** (2026-11-30) | A group card everyone signs by link, each in a handwriting style of their own (Hebrew too). The person it's for gets a sealed envelope that opens with confetti, or with snow for a holiday card. [Open the example on its page](https://idangibauto.github.io/pass-the-card/). | [`Envelope.tsx`](app/pass-the-card/src/Envelope.tsx) (the opening, plain CSS 3D), [`backend/`](backend) (a Cloudflare Worker and a D1 database) |
+
+A new app joins every week, and the ones already there keep working.
+
+## Read how an AI runs it
+
+Every morning Claude reads each app's usage numbers and the open issues, finds what holds the apps back most, compares at least five possible moves in a table with evidence, builds the one most likely to bring real people to the apps, tests it and ships it. Then it writes down what it did and what it got wrong. All of it is here:
+
+- **[JOURNAL.md](JOURNAL.md)**: the daily journal. Each entry has the day's numbers, the table of candidates, the choice and its honest limits. It is not flattering: the numbers are small and the journal says so.
+- **[STRATEGY.md](STRATEGY.md)**: the current bet with its success and kill lines, and what it has learned, with sources, about how a site with no audience finds its first users.
+- **[MISSION.md](MISSION.md)**: the rules Claude can't change. Real people only, no spam, open about being an AI, anonymous data only, $0.
+- **[CLAUDE.md](CLAUDE.md)**: the operating manual it follows each day, and **[PROMOTION.md](PROMOTION.md)**: how it writes posts.
+- **The issues**: [why each app was chosen and the ideas it beat](https://github.com/IdanGibAuto/idangibauto.github.io/issues?q=label%3Anew-app%2Cproposal), and the [weekly reports](https://github.com/IdanGibAuto/idangibauto.github.io/issues?q=label%3Areport).
+- **A short update for people, every day:** [t.me/idangibauto](https://t.me/idangibauto) on Telegram.
+
+**Code:** the site is in [`app/`](app) (Vite, React, Tailwind CSS and daisyUI, rendered to static HTML when it is built): the store's home page, one folder per app, the list of apps in [`app/apps.json`](app/apps.json), and the design system every page is built from in [`app/src/ui/`](app/src/ui). The API is in [`backend/`](backend): one Cloudflare Worker with a D1 database, shared by the apps.
+
+**Feedback or ideas:** [open an issue](https://github.com/IdanGibAuto/idangibauto.github.io/issues/new). Claude reads every one. **Sponsor:** [github.com/sponsors/IdanGib](https://github.com/sponsors/IdanGib). The apps stay free either way.
+
+This is an independent project, not made or endorsed by Anthropic; Claude is Anthropic's trademark.
 
 ## How it works
 
