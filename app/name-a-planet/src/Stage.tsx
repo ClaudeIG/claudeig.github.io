@@ -61,6 +61,25 @@ export function duelOf(planet: Planet, rival: Planet): { state: 'open' | 'won' |
   }
   return { state: 'lost', top: `${rival.word} is still rarer`, line: `1 in ${n(planet.oneIn)} against 1 in ${n(rival.oneIn)}` };
 }
+
+const css = (c: readonly number[], alpha = 1) => `rgb(${c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(' ')} / ${alpha})`;
+
+/**
+ * Where the planet can't be drawn live (no WebGL2): a plain disc in the word's own colours,
+ * lit from the upper left, so the stage still shows this word's planet and never another one's.
+ */
+export function discOf(planet: Planet): { background: string; boxShadow: string } {
+  const [a, b, c, d, e] = planet.palette;
+  const surface =
+    planet.kind === 'gas'
+      ? `linear-gradient(172deg, ${css(a)} 8%, ${css(b)} 26%, ${css(c)} 44%, ${css(d)} 62%, ${css(b)} 80%, ${css(a)} 96%)`
+      : `radial-gradient(circle at 34% 30%, ${css(e)} 0%, ${css(d)} 22%, ${css(c)} 44%, ${css(b)} 68%, ${css(a)} 100%)`;
+  return {
+    background: `radial-gradient(circle at 30% 26%, rgb(255 255 255 / 0.22), rgb(0 0 0 / 0) 46%, rgb(0 0 0 / 0.78) 100%), ${surface}`,
+    boxShadow: `0 0 2.75rem ${css(planet.atmosphere, 0.5)}`,
+  };
+}
+
 const thumbs = new Map<string, string>();
 
 type How = 'typed' | 'random' | 'link' | 'pick';
@@ -91,6 +110,7 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
   const onLanded = useRef<(() => void) | null>(null);
   const shelf = useRef<HTMLUListElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  const sky = useRef<HTMLElement>(null);
 
   // At a desk the next thing to do is type, so the field is ready for it.
   // Not on a touch screen: focus there opens the keyboard over the planet.
@@ -232,6 +252,13 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
     const next = cleanWord(typed);
     if (!next) return;
     setTyped('');
+    // On a touch screen the keyboard covers half the page, and the browser has scrolled the sky
+    // half out of view to show the field: put the keyboard away and bring the sky back, so the
+    // planet's arrival, its tier and the answer to a challenge are seen whole.
+    if (window.matchMedia?.('(pointer: coarse)').matches) {
+      field.current?.blur();
+      sky.current?.scrollIntoView?.({ block: 'start', behavior: calm.current ? 'auto' : 'smooth' });
+    }
     show(next, 'typed');
     coreAction(APP);
     const theirs = rivalRef.current;
@@ -338,7 +365,7 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
 
   return (
     <div className="nap">
-      <section className="nap-stage" aria-label="A planet">
+      <section ref={sky} className="nap-stage" aria-label="A planet">
         {drawn ? (
           <canvas
             ref={canvas}
@@ -350,8 +377,7 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
           />
         ) : (
           <div className="nap-still">
-            <img src="/og/name-a-planet.jpg" alt="A planet: a green jungle world lit by two suns, with a comet" width={1200} height={630} />
-            <p>This browser can't draw the planet live (it needs WebGL 2). Its facts are below.</p>
+            <div className={`nap-disc${planet.rings ? ' has-rings' : ''}`} style={discOf(planet)} role="img" aria-label={`Planet ${planet.word}: ${likeThis(planet)}`} />
           </div>
         )}
         <button type="button" className="nap-sound" aria-pressed={sound} onClick={toggleSound}>
@@ -390,6 +416,11 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
           )}
         </div>
       </section>
+      {!drawn && (
+        <p className="mt-2 text-sm text-base-content/70">
+          A simple picture: this browser can't draw planets live (it needs WebGL 2). The planet's rarity and facts are the real ones.
+        </p>
+      )}
 
       <form className="nap-form mt-5 flex items-end gap-2 sm:mt-6 sm:gap-3" onSubmit={find}>
         <div className="min-w-0 grow">

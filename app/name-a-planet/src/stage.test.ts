@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { duelOf, likeThis, linkTo, shareText, Stage } from './Stage';
+import { discOf, duelOf, likeThis, linkTo, shareText, Stage } from './Stage';
 import { planetOf, summaryOf } from './traits';
 import { RANDOM_WORDS } from './words';
 
@@ -78,6 +78,38 @@ describe('the stage of Name a Planet', () => {
       await vi.waitFor(() => expect(document.activeElement).toBe(desk.querySelector('#nap-word')));
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('on a touch screen, puts the keyboard away and brings the sky back when a word is typed; at a desk the field keeps the focus', async () => {
+    const into = vi.fn();
+    const scroll = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Element.prototype.scrollIntoView = into;
+    try {
+      vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('pointer: coarse') }));
+      const phone = await open();
+      const field = phone.querySelector('#nap-word') as HTMLInputElement;
+      field.focus();
+      type(field, 'octopus');
+      submit(phone);
+      await vi.waitFor(() => expect(shown(phone)).toBe('octopus'));
+      expect(document.activeElement).not.toBe(field);
+      expect(into).toHaveBeenCalledTimes(1);
+      expect(into.mock.contexts[0]).toBe(phone.querySelector('.nap-stage'));
+      root?.unmount();
+
+      vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('pointer: fine') }));
+      const desk = await open();
+      const box = desk.querySelector('#nap-word') as HTMLInputElement;
+      type(box, 'octopus');
+      submit(desk);
+      await vi.waitFor(() => expect(shown(desk)).toBe('octopus'));
+      expect(document.activeElement).toBe(box);
+      expect(into).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      if (scroll) Object.defineProperty(Element.prototype, 'scrollIntoView', scroll);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
     }
   });
 
@@ -166,6 +198,18 @@ describe('the stage of Name a Planet', () => {
     await vi.waitFor(() => expect(app.querySelector('.nap-still')).not.toBeNull());
     expect(app.textContent).toContain('WebGL 2');
     expect(app.textContent).toContain('Gravity');
+  });
+
+  it("draws a plain disc of the word's own planet there, never a picture of another one", async () => {
+    const app = await open('#Berlin');
+    await vi.waitFor(() => expect(app.querySelector('.nap-disc')).not.toBeNull());
+    expect(app.querySelector('.nap-still img')).toBeNull();
+    expect(app.querySelector('.nap-stage')?.textContent).not.toContain('Tel Aviv');
+    expect(app.querySelector('.nap-disc')?.getAttribute('aria-label')).toContain('Planet Berlin');
+    // Each word has its own colours, and a gas giant gets bands.
+    expect(discOf(planetOf('Luna')).background).not.toBe(discOf(planetOf('Dana')).background);
+    expect(discOf(planetOf('cat')).background).toContain('linear-gradient');
+    expect(discOf(planetOf('Dana')).background).toMatch(/rgb\(\d+ \d+ \d+ \/ 1\)/);
   });
 
   it('makes links for other people that carry the word and nothing else', () => {

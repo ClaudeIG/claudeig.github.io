@@ -192,13 +192,27 @@ export interface ViewOptions {
 
 interface Painter {
   paint(planet: Planet, pose: Pose, fit: { zoom: number; lift: number }, distScale?: number): void;
-  lose(): void;
+  /** False while the browser has taken the WebGL context away: paint() draws nothing then. */
+  ready(): boolean;
+  /** Frees the shader and stops listening. The context stays, so the same canvas can be drawn in again. */
+  dispose(): void;
 }
 
-/** Compiles the shader into a canvas. Null where WebGL2 isn't available. */
-function makePainter(canvas: HTMLCanvasElement, keep = false): Painter | null {
+/**
+ * Compiles the shader into a canvas. Null where WebGL2 isn't available.
+ *
+ * A browser may take the context away at any time (a phone does when the page
+ * goes to the background or memory runs short) and give it back later, empty.
+ * So the shader is built again on "webglcontextrestored", and onRestored says
+ * when there is something to draw with again. Exported for the tests.
+ */
+export function makePainter(canvas: HTMLCanvasElement, keep = false, onRestored?: () => void): Painter | null {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: keep });
   if (!gl) return null;
+
+  let program: WebGLProgram | null = null;
+  let buffer: WebGLBuffer | null = null;
+  const where = new Map<string, WebGLUniformLocation | null>();
 
   const compile = (type: number, source: string) => {
     const shader = gl.createShader(type)!;
@@ -207,33 +221,53 @@ function makePainter(canvas: HTMLCanvasElement, keep = false): Painter | null {
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || 'shader');
     return shader;
   };
-  let program: WebGLProgram;
-  try {
-    program = gl.createProgram()!;
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'link');
-  } catch (e) {
-    console.error(e);
-    return null;
-  }
-  gl.useProgram(program);
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const at = gl.getAttribLocation(program, 'aPos');
-  gl.enableVertexAttribArray(at);
-  gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  /** Everything that lives in the context: lost with it, so made again each time it comes back. */
+  const build = (): boolean => {
+    program = null;
+    where.clear();
+    if (gl.isContextLost()) return false;
+    let made: WebGLProgram;
+    try {
+      made = gl.createProgram()!;
+      gl.attachShader(made, compile(gl.VERTEX_SHADER, VERTEX));
+      gl.attachShader(made, compile(gl.FRAGMENT_SHADER, FRAGMENT));
+      gl.linkProgram(made);
+      if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(made) || 'link');
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
+    gl.useProgram(made);
+    buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const at = gl.getAttribLocation(made, 'aPos');
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    program = made;
+    return true;
+  };
+  if (!build()) return null;
 
-  const where = new Map<string, WebGLUniformLocation | null>();
   const loc = (name: string) => {
-    if (!where.has(name)) where.set(name, gl.getUniformLocation(program, name));
+    if (!where.has(name)) where.set(name, gl.getUniformLocation(program!, name));
     return where.get(name)!;
   };
+  // preventDefault() is what lets the browser give the context back.
+  const lost = (e: Event) => {
+    e.preventDefault();
+    program = null;
+    where.clear();
+  };
+  const restored = () => {
+    if (build()) onRestored?.();
+  };
+  canvas.addEventListener('webglcontextlost', lost);
+  canvas.addEventListener('webglcontextrestored', restored);
 
   return {
     paint(planet, pose, fit, distScale = 1) {
+      if (!program) return;
       gl.viewport(0, 0, canvas.width, canvas.height);
       const u: Uniforms = uniformsOf(planet, pose);
       gl.uniform2f(loc('uRes'), canvas.width, canvas.height);
@@ -247,8 +281,16 @@ function makePainter(canvas: HTMLCanvasElement, keep = false): Painter | null {
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
-    lose() {
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    ready: () => program !== null,
+    dispose() {
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', restored);
+      // Not WEBGL_lose_context: a canvas keeps its one context for life, so a view made
+      // again on the same canvas (React does that in development) would get a dead one.
+      if (program) gl.deleteProgram(program);
+      if (buffer) gl.deleteBuffer(buffer);
+      program = null;
+      buffer = null;
     },
   };
 }
@@ -265,7 +307,7 @@ export function paintStill(planet: Planet, width: number, height: number, option
     const painter = makePainter(canvas, true);
     still = painter ? { canvas, painter } : null;
   }
-  if (!still) return null;
+  if (!still || !still.painter.ready()) return null;
   still.canvas.width = width;
   still.canvas.height = height;
   still.painter.paint(planet, { time: options.time ?? 4, yaw: 0, pitch: 0 }, { zoom: options.zoom ?? 1, lift: options.lift ?? 0 });
@@ -274,7 +316,9 @@ export function paintStill(planet: Planet, width: number, height: number, option
 
 /** Starts drawing. Returns null where WebGL2 isn't available: show a still picture instead. */
 export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, options: ViewOptions = {}): PlanetView | null {
-  const painter = makePainter(canvas);
+  // Set below, once there is a loop to wake: the context came back, so draw again.
+  let wakeUp = () => {};
+  const painter = makePainter(canvas, false, () => wakeUp());
   if (!painter) return null;
 
   let planet = first;
@@ -408,6 +452,7 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
   canvas.addEventListener('pointercancel', up);
   document.addEventListener('visibilitychange', hidden);
   window.addEventListener('resize', wake);
+  wakeUp = wake;
   wake();
 
   return {
@@ -437,7 +482,7 @@ export function createPlanetView(canvas: HTMLCanvasElement, first: Planet, optio
       canvas.removeEventListener('pointercancel', up);
       document.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('resize', wake);
-      painter.lose();
+      painter.dispose();
     },
   };
 }

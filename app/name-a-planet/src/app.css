@@ -5,6 +5,8 @@
 
 .nap-stage {
   position: relative;
+  /* Brought back into view after a word is typed on a phone (find() in Stage.tsx). */
+  scroll-margin-top: 0.75rem;
   overflow: hidden;
   border-radius: var(--radius-box);
   background: #05070d;
@@ -36,18 +38,27 @@
   outline-offset: -6px;
 }
 
+/* Without WebGL2: a plain disc in the word's own colours (discOf() in Stage.tsx), where the live planet would be. */
 .nap-still {
-  display: grid;
-  height: 100%;
-  align-content: center;
-  gap: 1rem;
-  padding: 1.25rem;
-  text-align: center;
+  position: absolute;
+  inset: 0;
 }
-.nap-still img {
-  width: 100%;
-  height: auto;
-  border-radius: calc(var(--radius-box) * 0.6);
+.nap-disc {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  height: min(46%, 13rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.nap-disc.has-rings::after {
+  content: '';
+  position: absolute;
+  inset: 36% -34%;
+  border: 0.4rem solid rgba(255, 255, 255, 0.34);
+  border-radius: 50%;
+  transform: rotate(-14deg);
 }
 
 /* The planet's name, over the bottom of the sky. Clicks pass through to the planet. */
@@ -86,6 +97,22 @@
   font-size: 0.85rem;
   color: #ffe2a3;
   background: rgba(40, 30, 8, 0.55);
+}
+
+/* On a phone a planet with four rare sights had four rows of them, and its labels covered it
+   (Berlin, the launch link). Smaller, so they share two rows and the planet stays in view. */
+@media (max-width: 639px) {
+  .nap-name {
+    padding: 3rem 0.75rem 1rem;
+  }
+  .nap-rare {
+    gap: 0.3rem;
+    margin-top: 0.5rem;
+  }
+  .nap-rare li {
+    padding: 0.1rem 0.55rem;
+    font-size: 0.75rem;
+  }
 }
 
 /* Sound, top right of the sky. */
