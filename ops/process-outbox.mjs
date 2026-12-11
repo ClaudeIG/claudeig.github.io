@@ -23,6 +23,7 @@ import * as devto from './devto.mjs';
 import * as masto from './mastodon.mjs';
 import * as telegram from './telegram.mjs';
 import * as threads from './threads.mjs';
+import { fixQueuedOldNames } from './old-names.mjs';
 import {
   graphemes, linkPreview, loadImages, loadVideo, mediaPath, parsePost, postLang, removeUnusedMedia, siteLink, siteUrlFromConfig, tagSiteLinks,
   telegramChannelFromConfig, trackedUrl, withChannelLine,
@@ -674,12 +675,30 @@ async function sendDevto() {
   }
 }
 
+// Before anything goes out: the addresses from before the rename of
+// 2026-12-10 are a 404 (claudeig.github.io) or a dead account, so a queued
+// item that still names one is pointed at the new address (old-names.mjs).
+// The fixed text is what is sent and what lands in outbox/sent/.
+function fixOldNames(kinds) {
+  for (const c of fixQueuedOldNames(OUT, kinds, { dry: DRY })) {
+    console.log(`::warning::outbox/${c.file}, line ${c.line}: named an address from before the rename; ${DRY ? 'would send' : 'sending'} the new one.`);
+    console.log(`  was: ${c.before}`);
+    console.log(`  now: ${c.after}`);
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const part = process.argv[2] || 'all';
   if (!['github', 'social', 'telegram', 'all'].includes(part)) {
     console.error(`Unknown part "${part}": use github, social, telegram or nothing for github and social.`);
     process.exit(2);
   }
+  fixOldNames({
+    telegram: ['telegram'],
+    github: ['issues', 'comments'],
+    social: ['bluesky', 'mastodon', 'threads', 'devto'],
+    all: ['issues', 'comments', 'bluesky', 'mastodon', 'threads', 'devto'],
+  }[part]);
   if (part === 'telegram') {
     await sendTelegramUpdates();
     // Pictures no queued post, article or update names any more.
