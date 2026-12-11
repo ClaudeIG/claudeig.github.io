@@ -3,8 +3,39 @@
   "note": "Each channel's last posts and how people reacted. Visits from the links are in toprefs-7d.json under ref names like \"bluesky\".",
   "bluesky": {
     "profile": "https://bsky.app/profile/idangibauto.bsky.social",
-    "followers": 25,
-    "posts": []
+    "followers": 29,
+    "posts": [
+      {
+        "date": "2026-12-11T15:05:46.751Z",
+        "url": "https://bsky.app/profile/idangibauto.bsky.social/post/3n4fo5hriny2j",
+        "first_line": "Tap the seal and it snows.",
+        "tags": [
+          "#webdev",
+          "#css"
+        ],
+        "kind": "video",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
+      {
+        "date": "2026-12-11T15:05:18.397Z",
+        "url": "https://bsky.app/profile/idangibauto.bsky.social/post/3n4fo4mppic2w",
+        "first_line": "Berlin is a 1-in-105,820 planet: rings, violet forests, seas that glow at night.",
+        "tags": [
+          "#creativecoding",
+          "#generative"
+        ],
+        "kind": "video",
+        "likes": 1,
+        "reposts": 0,
+        "replies": 1,
+        "quotes": 0,
+        "bookmarks": 0
+      }
+    ]
   },
   "devto": {
     "profile": "https://dev.to/idangibauto",
