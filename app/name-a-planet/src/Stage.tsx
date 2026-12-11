@@ -32,12 +32,35 @@ export function likeThis(planet: Planet): string {
   return `${summaryOf(planet)}, ${list}`;
 }
 
-/** What a message says about a planet: its tier and how rare it is, and an invitation. */
-export function shareText(planet: Planet): string {
+/**
+ * What a message says about a planet: its tier and how rare it is, and an invitation.
+ * After beating a planet someone sent, it says so: the answer to send back.
+ */
+export function shareText(planet: Planet, beaten?: Planet | null): string {
+  if (beaten && beaten.key !== planet.key && planet.oneIn > beaten.oneIn) {
+    return `Planet ${planet.word} (1 in ${planet.oneIn.toLocaleString('en-US')}) is rarer than planet ${beaten.word} (1 in ${beaten.oneIn.toLocaleString('en-US')}). Can your word beat it?`;
+  }
   return `Planet ${planet.word} is ${/^[AEIOU]/.test(planet.tier) ? 'an' : 'a'} ${planet.tier} world: about 1 in ${planet.oneIn.toLocaleString('en-US')} words makes one like it. What's yours?`;
 }
 
 const n = (x: number) => x.toLocaleString('en-US');
+
+/**
+ * A planet that came by someone's link is a challenge: can a word of yours make a rarer one?
+ * What the sky says about it: before an answer (the sent planet is on show), and after.
+ */
+export function duelOf(planet: Planet, rival: Planet): { state: 'open' | 'won' | 'lost' | 'tie'; top: string; line: string } {
+  if (planet.key === rival.key) {
+    return { state: 'open', top: 'Someone sent you this planet', line: `Can your word beat 1 in ${n(rival.oneIn)}?` };
+  }
+  if (planet.oneIn > rival.oneIn) {
+    return { state: 'won', top: `Rarer than ${rival.word}`, line: `1 in ${n(planet.oneIn)} beats 1 in ${n(rival.oneIn)}` };
+  }
+  if (planet.oneIn === rival.oneIn) {
+    return { state: 'tie', top: `As rare as ${rival.word}`, line: `Both are 1 in ${n(rival.oneIn)}` };
+  }
+  return { state: 'lost', top: `${rival.word} is still rarer`, line: `1 in ${n(planet.oneIn)} against 1 in ${n(rival.oneIn)}` };
+}
 const thumbs = new Map<string, string>();
 
 type How = 'typed' | 'random' | 'link' | 'pick';
@@ -53,6 +76,9 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
   const [sound, setSound] = useState(true);
   const [canShare, setCanShare] = useState(false);
   const [saving, setSaving] = useState(false);
+  // The word of a planet someone sent: a rarity to beat, for this visit.
+  const [rival, setRival] = useState<string | null>(null);
+  const rivalRef = useRef<Planet | null>(null);
   const [, setThumbsReady] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<PlanetView | null>(null);
@@ -142,7 +168,15 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
     const read = () => {
       const sent = wordFromHash(location.hash);
       // Only a word that isn't already shown (some browsers report our own replaceState).
-      if (sent && planetOf(sent).key !== shownRef.current) show(sent, 'link');
+      if (!sent || planetOf(sent).key === shownRef.current) return;
+      // Someone else's planet (not one this browser found): a challenge to beat.
+      const theirs = planetOf(sent);
+      if (!foundRef.current.some((w) => planetOf(w).key === theirs.key)) {
+        if (!rivalRef.current) track(`${APP}/challenge`);
+        rivalRef.current = theirs;
+        setRival(theirs.word);
+      }
+      show(sent, 'link');
     };
     read();
     setCanShare(typeof navigator.share === 'function');
@@ -200,6 +234,12 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
     setTyped('');
     show(next, 'typed');
     coreAction(APP);
+    const theirs = rivalRef.current;
+    const mine = planetOf(next);
+    if (theirs && mine.key !== theirs.key) {
+      track(`${APP}/answer`);
+      if (mine.oneIn > theirs.oneIn) track(`${APP}/beat`);
+    }
   };
 
   const surprise = () => {
@@ -219,8 +259,9 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
   };
 
   const copy = async () => {
-    const ok = await copyText(linkTo(planet.word));
-    toast(ok ? 'Link copied' : 'Could not copy the link');
+    // The line and the link together: ready to paste into a chat or a comment.
+    const ok = await copyText(`${shareText(planet, rivalRef.current)} ${linkTo(planet.word)}`);
+    toast(ok ? 'Copied, with how rare it is' : 'Could not copy the link');
     if (ok) {
       track(`${APP}/share`);
       coreAction(APP);
@@ -229,7 +270,7 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
 
   const share = async () => {
     try {
-      await navigator.share({ title: `Planet ${planet.word}`, text: shareText(planet), url: linkTo(planet.word) });
+      await navigator.share({ title: `Planet ${planet.word}`, text: shareText(planet, rivalRef.current), url: linkTo(planet.word) });
       track(`${APP}/share`);
       coreAction(APP);
     } catch {
@@ -250,7 +291,7 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
       const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
       if (touch && navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], text: `${shareText(planet)} ${linkTo(planet.word)}` });
+          await navigator.share({ files: [file], text: `${shareText(planet, rivalRef.current)} ${linkTo(planet.word)}` });
         } catch {
           return;
         }
@@ -293,6 +334,7 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
 
   const discovered = discoveredBy(found);
   const rarest = rarestOf(found);
+  const duel = rival ? duelOf(planet, planetOf(rival)) : null;
 
   return (
     <div className="nap">
@@ -320,8 +362,14 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
           </svg>
           {sound ? 'Sound on' : 'Sound off'}
         </button>
+        {/* The answer lands with the tier, not before it: the fly-in keeps its surprise. */}
+        {duel && (duel.state === 'open' || revealed) && (
+          <p className={`nap-duel is-${duel.state}`} role="status">
+            <span dir="auto">{duel.top}</span> {duel.line}
+          </p>
+        )}
         {news.length > 0 && (
-          <p className="nap-news" role="status">
+          <p className={`nap-news${duel ? ' is-lower' : ''}`} role="status">
             <span>New discovery</span> {news.join(' · ')}
           </p>
         )}
@@ -346,7 +394,7 @@ export function Stage({ first = 'Luna' }: { first?: string }) {
       <form className="nap-form mt-5 flex items-end gap-2 sm:mt-6 sm:gap-3" onSubmit={find}>
         <div className="min-w-0 grow">
           <label htmlFor="nap-word" className="mb-2 block font-semibold">
-            Type any word
+            Type {duel?.state === 'lost' || duel?.state === 'tie' ? 'another' : 'any'} word{duel && duel.state !== 'won' ? ' to beat it' : ''}
           </label>
           <input
             id="nap-word"

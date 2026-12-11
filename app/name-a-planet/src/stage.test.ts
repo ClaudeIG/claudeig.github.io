@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { likeThis, linkTo, shareText, Stage } from './Stage';
+import { duelOf, likeThis, linkTo, shareText, Stage } from './Stage';
 import { planetOf, summaryOf } from './traits';
 import { RANDOM_WORDS } from './words';
 
@@ -93,7 +93,65 @@ describe('the stage of Name a Planet', () => {
     const app = await open('#' + encodeURIComponent('שלום'));
     await vi.waitFor(() => expect(shown(app)).toBe('שלום'));
     expect(app.querySelector('.nap-word')?.getAttribute('dir')).toBe('auto');
+    expect(events).toEqual(['name-a-planet/challenge']);
+  });
+
+  it('makes a planet someone sent a challenge, and answers when a word is typed', async () => {
+    const dana = planetOf('Dana');
+    const telAviv = planetOf('Tel Aviv');
+    expect(telAviv.oneIn).toBeGreaterThan(dana.oneIn);
+    const app = await open('#Dana');
+    await vi.waitFor(() => expect(shown(app)).toBe('Dana'));
+    const pill = () => app.querySelector('.nap-duel');
+    expect(pill()?.textContent).toContain('Someone sent you this planet');
+    expect(pill()?.textContent).toContain(`Can your word beat 1 in ${dana.oneIn.toLocaleString('en-US')}?`);
+    expect(app.querySelector('label[for="nap-word"]')?.textContent).toBe('Type any word to beat it');
+    const field = app.querySelector('#nap-word') as HTMLInputElement;
+    type(field, 'Tel Aviv');
+    submit(app);
+    await vi.waitFor(() => expect(shown(app)).toBe('Tel Aviv'));
+    await vi.waitFor(() => expect(pill()?.className).toContain('is-won'), { timeout: 4000 });
+    expect(pill()?.textContent).toContain('Rarer than Dana');
+    expect(pill()?.textContent).toContain('1 in 73,099 beats');
+    expect(app.querySelector('label[for="nap-word"]')?.textContent).toBe('Type any word');
+    // (Tel Aviv is Legendary, so its landing also sends the `epic` event.)
+    expect(events.filter((e) => e !== 'name-a-planet/epic')).toEqual(['name-a-planet/challenge', 'core-action', 'core-action/name-a-planet', 'name-a-planet/answer', 'name-a-planet/beat']);
+  });
+
+  it('says when the planet that was sent is still the rarer one', async () => {
+    const app = await open('#Tel%20Aviv');
+    await vi.waitFor(() => expect(shown(app)).toBe('Tel Aviv'));
+    type(app.querySelector('#nap-word') as HTMLInputElement, 'dana');
+    submit(app);
+    await vi.waitFor(() => expect(shown(app)).toBe('dana'));
+    await vi.waitFor(() => expect(app.querySelector('.nap-duel')?.className).toContain('is-lost'), { timeout: 4000 });
+    expect(app.querySelector('label[for="nap-word"]')?.textContent).toBe('Type another word to beat it');
+    expect(app.querySelector('.nap-duel')?.textContent).toContain('Tel Aviv is still rarer');
+    expect(events).toContain('name-a-planet/answer');
+    expect(events).not.toContain('name-a-planet/beat');
+  });
+
+  it('makes no challenge of a planet this browser found itself, or of the planet a visit opens on', async () => {
+    localStorage.setItem('nap.found', JSON.stringify(['Dana']));
+    const own = await open('#dana');
+    await vi.waitFor(() => expect(shown(own)).toBe('dana'));
+    expect(own.querySelector('.nap-duel')).toBeNull();
     expect(events).toEqual([]);
+    root?.unmount();
+    const plain = await open();
+    expect(plain.querySelector('.nap-duel')).toBeNull();
+    expect(plain.querySelector('label[for="nap-word"]')?.textContent).toBe('Type any word');
+  });
+
+  it('words the answer to send back, only after a win', () => {
+    const dana = planetOf('Dana');
+    const telAviv = planetOf('Tel Aviv');
+    expect(shareText(telAviv, dana)).toBe(`Planet Tel Aviv (1 in 73,099) is rarer than planet Dana (1 in ${dana.oneIn.toLocaleString('en-US')}). Can your word beat it?`);
+    expect(shareText(dana, telAviv)).toBe(shareText(dana));
+    expect(shareText(dana, dana)).toBe(shareText(dana));
+    expect(duelOf(dana, dana).state).toBe('open');
+    expect(duelOf(telAviv, dana).state).toBe('won');
+    expect(duelOf(dana, telAviv).state).toBe('lost');
   });
 
   it('never shows a typed word as HTML', async () => {
