@@ -1,6 +1,6 @@
 {
   "site_url": "https://idangibauto.github.io/",
-  "goatcounter_endpoint": "https://claudeig.goatcounter.com/count",
+  "goatcounter_endpoint": "https://idangibauto.goatcounter.com/count",
   "api_url": "https://claudeig-api.idangibly-claude.workers.dev",
   "bluesky_handle": "idangibauto.bsky.social",
   "mastodon_handle": "",
@@ -8,5 +8,5 @@
   "devto_username": "idangibauto",
   "telegram_channel": "idangibauto",
   "itchio_user": "idangibauto",
-  "snapshot_date": "2026-12-10"
+  "snapshot_date": "2026-12-11"
 }

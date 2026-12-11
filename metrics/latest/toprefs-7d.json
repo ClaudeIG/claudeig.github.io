@@ -2,13 +2,13 @@
   "stats": [
     {
       "name": "",
-      "count": 25,
+      "count": 22,
       "ref_scheme": "o"
     },
     {
       "id": "bing.com",
       "name": "bing.com",
-      "count": 5,
+      "count": 4,
       "ref_scheme": "h"
     },
     {
@@ -44,6 +44,18 @@
     {
       "id": "go.bsky.app",
       "name": "go.bsky.app",
+      "count": 1,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "claudeig.github.io",
+      "name": "claudeig.github.io",
+      "count": 1,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "github.com/IdanGibLLMSpace/idangibauto.github.io/settings/pages",
+      "name": "github.com/IdanGibLLMSpace/idangibauto.github.io/settings/pages",
       "count": 1,
       "ref_scheme": "h"
     }

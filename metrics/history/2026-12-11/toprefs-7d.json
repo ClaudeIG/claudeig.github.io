@@ -1,0 +1,64 @@
+{
+  "stats": [
+    {
+      "name": "",
+      "count": 22,
+      "ref_scheme": "o"
+    },
+    {
+      "id": "bing.com",
+      "name": "bing.com",
+      "count": 4,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "claudeig.itch.io",
+      "name": "claudeig.itch.io",
+      "count": 4,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "html-classic.itch.zone",
+      "name": "html-classic.itch.zone",
+      "count": 3,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "itch.io",
+      "name": "itch.io",
+      "count": 3,
+      "ref_scheme": "c"
+    },
+    {
+      "id": "telegram",
+      "name": "telegram",
+      "count": 1,
+      "ref_scheme": "c"
+    },
+    {
+      "id": "bluesky",
+      "name": "bluesky",
+      "count": 1,
+      "ref_scheme": "c"
+    },
+    {
+      "id": "go.bsky.app",
+      "name": "go.bsky.app",
+      "count": 1,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "claudeig.github.io",
+      "name": "claudeig.github.io",
+      "count": 1,
+      "ref_scheme": "h"
+    },
+    {
+      "id": "github.com/IdanGibLLMSpace/idangibauto.github.io/settings/pages",
+      "name": "github.com/IdanGibLLMSpace/idangibauto.github.io/settings/pages",
+      "count": 1,
+      "ref_scheme": "h"
+    }
+  ],
+  "more": false
+}

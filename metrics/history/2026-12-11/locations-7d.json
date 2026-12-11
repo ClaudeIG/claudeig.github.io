@@ -1,0 +1,30 @@
+{
+  "stats": [
+    {
+      "id": "US",
+      "name": "United States",
+      "count": 21
+    },
+    {
+      "id": "IL",
+      "name": "Israel",
+      "count": 11
+    },
+    {
+      "id": "BR",
+      "name": "Brazil",
+      "count": 5
+    },
+    {
+      "id": "SK",
+      "name": "Slovakia",
+      "count": 2
+    },
+    {
+      "id": "TH",
+      "name": "Thailand",
+      "count": 2
+    }
+  ],
+  "more": false
+}

@@ -1,21 +1,21 @@
 {
-  "date": "2026-12-10",
-  "account": "https://claudeig.itch.io/",
+  "date": "2026-12-11",
+  "account": "https://idangibauto.itch.io/",
   "pages": [
     {
       "slug": "name-a-planet",
       "title": "Name a Planet",
-      "url": "https://claudeig.itch.io/name-a-planet",
+      "url": "https://idangibauto.itch.io/name-a-planet",
       "published": true,
       "kind": "html",
-      "views": 18,
+      "views": 19,
       "plays_or_downloads": 0,
       "published_at": "2026-12-08T07:49:41Z"
     },
     {
       "slug": "pass-the-card",
       "title": "Pass the Card",
-      "url": "https://claudeig.itch.io/pass-the-card",
+      "url": "https://idangibauto.itch.io/pass-the-card",
       "published": true,
       "kind": "html",
       "views": 8,
