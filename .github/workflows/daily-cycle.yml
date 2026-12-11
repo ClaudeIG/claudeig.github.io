@@ -14,6 +14,9 @@ name: Daily cycle
 #   06:47 UTC  GitHub schedule (backup)
 #   09:47 UTC  GitHub schedule (backup)
 # The "Already ran today?" job makes every start but the first stop at once.
+# A run in which Claude stopped on its usage limit doesn't count: it did no
+# work, so a later start that day runs the cycle, and when the limit resets
+# later the same day (UTC) the run starts one itself (limit-retry.yml).
 # Starting it by hand (Run workflow) always runs, unless you tick once_a_day.
 on:
   schedule:
@@ -86,12 +89,32 @@ jobs:
               -f created=">=$since" -F per_page=100 \
               --jq "[.workflow_runs[] | select(.created_at >= \"$since\") | $2 | .html_url] | first // empty"
           }
-          # A Daily cycle run started earlier today, unless it was cancelled or
-          # never started. A failed one counts: failures are never retried here.
-          if ! earlier=$(runs daily-cycle.yml "select(.id < $RUN_ID and .conclusion != \"cancelled\" and .conclusion != \"startup_failure\")"); then
+          # A Daily cycle run started earlier today counts, unless it was
+          # cancelled or never started, this gate stopped it (its "Claude
+          # works" job was skipped), or Claude stopped on its usage limit in it
+          # (that job ran the step "Stopped by the usage limit"): those did no
+          # work, so the day's cycle still has to run. Any other failure
+          # counts: failures are never retried here.
+          earlier=""
+          if ! ids=$(gh api -X GET "repos/$GH_REPO/actions/workflows/daily-cycle.yml/runs" \
+              -f created=">=$since" -F per_page=100 \
+              --jq ".workflow_runs[] | select(.created_at >= \"$since\" and .id < $RUN_ID and .conclusion != \"cancelled\" and .conclusion != \"startup_failure\") | .id"); then
             echo "::warning::Couldn't list today's Daily cycle runs; running anyway rather than missing a day."
-            earlier=""
+            ids=""
           fi
+          for id in $ids; do
+            kind=$(gh api -X GET "repos/$GH_REPO/actions/runs/$id/jobs" -F per_page=100 --jq '
+              [.jobs[] | select(.name == "Claude works")] as $w
+              | if ($w | length) == 0 then "counts"
+                elif $w[0].conclusion == "skipped" then "skipped"
+                elif ([$w[0].steps[]? | select(.name == "Stopped by the usage limit" and .conclusion == "success")] | length) > 0 then "limit"
+                else "counts" end') || kind=counts
+            case "$kind" in
+              skipped) echo "Not counting run $id: it stopped at this gate." ;;
+              limit) echo "Not counting run $id: Claude stopped on its usage limit in it." ;;
+              *) earlier="https://github.com/$GH_REPO/actions/runs/$id"; break ;;
+            esac
+          done
           # A New app run today that is going or succeeded runs the cycle itself.
           if ! newapp=$(runs new-app.yml 'select(.conclusion == null or .conclusion == "success")'); then
             echo "::warning::Couldn't list today's New app runs; running anyway rather than missing a day."
@@ -127,6 +150,7 @@ jobs:
       build: ${{ steps.build.outputs.result }}
       bot_login: ${{ steps.who.outputs.login }}
       bot_id: ${{ steps.who.outputs.id }}
+      retry_at: ${{ steps.limit.outputs.retry_at }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -370,6 +394,25 @@ jobs:
           path: ${{ runner.temp }}/out/
           retention-days: 7
 
+      # A run that stopped because Claude's usage limit was used up did no
+      # work. The next step marks it so the "Already ran today?" gate doesn't
+      # count it, and the "Try again after the usage limit" job starts the
+      # cycle again once the limit resets, when that is later today (UTC).
+      - name: Did Claude stop on its usage limit?
+        id: limit
+        if: ${{ !cancelled() && steps.claude.outcome == 'failure' && steps.claude2.outcome != 'success' }}
+        env:
+          TRIED_FALLBACK: ${{ steps.fallback.outputs.use }}
+        run: |
+          log="$RUNNER_TEMP/usage/attempt-1.json"
+          if [ "$TRIED_FALLBACK" = "true" ]; then log="$RUNNER_TEMP/claude-execution-output.json"; fi
+          node "$RUNNER_TEMP/ops/usage-limit.mjs" "$log"
+
+      # The gate finds this step by its name: change both together.
+      - name: Stopped by the usage limit
+        if: ${{ !cancelled() && steps.limit.outputs.hit == 'true' }}
+        run: echo "Claude stopped on its usage limit, so this run doesn't count as today's run. A later start today runs the cycle." | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Keeps the run red (and the owner emailed) when Claude did not finish.
       # Whatever was committed before the failure has still been bundled above.
       - name: Fail the job if Claude did not finish
@@ -384,6 +427,26 @@ jobs:
             echo "::error::Claude's run did not finish: ${REASON:-unknown reason}."
           fi
           exit 1
+
+  # Claude stopped on its usage limit, and the limit resets later today
+  # (UTC): start the day's cycle again then (limit-retry.yml waits).
+  retry:
+    name: Try again after the usage limit
+    needs: think
+    if: ${{ !cancelled() && needs.think.outputs.retry_at != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Queue the retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          AT: ${{ needs.think.outputs.retry_at }}
+        run: |
+          gh api -X POST "repos/$GH_REPO/actions/workflows/limit-retry.yml/dispatches" -f ref=main -f "inputs[at]=$AT"
+          echo "Claude's usage limit resets later today: the day's cycle starts again at $AT (UTC)." | tee -a "$GITHUB_STEP_SUMMARY"
 
   ship:
     name: Check and ship
