@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-12",
+  "run_id": "48921886873",
+  "run_attempt": "1",
+  "event": "schedule",
+  "attempts": [
+    {
+      "model": "claude-fable-5-2",
+      "effort": "high",
+      "finished": true,
+      "status": "finished",
+      "outcome": "Finished",
+      "partial": false,
+      "turns": 100,
+      "ms": 931166,
+      "input": 170871,
+      "cache_read": 7338322,
+      "cache_write": 192790,
+      "output": 89628,
+      "web_searches": 9,
+      "cost_usd": 7.4951728,
+      "models": {
+        "claude-haiku-5-5": 0.1165724,
+        "claude-fable-5-2": 7.378600400000001
+      }
+    }
+  ],
+  "total": {
+    "turns": 100,
+    "ms": 931166,
+    "input": 170871,
+    "cache_read": 7338322,
+    "cache_write": 192790,
+    "output": 89628,
+    "web_searches": 9,
+    "cost_usd": 7.4951728
+  }
+}
