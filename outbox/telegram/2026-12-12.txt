@@ -1,0 +1,12 @@
+video: 2026-12-12-tea.mp4
+alt: The planet of the word coffee, a pale desert. Someone types tea, and a glowing planet with rings and a comet flies in, marked Epic, 1 in 7,832 words, with a note: Rarer than coffee.
+image: 2026-12-12-tea.jpg
+alt: The planet of the word tea: a glowing planet with wide rings and a comet, marked Epic, 1 in 7,832 words.
+
+Name a Planet turns any word into its own planet: type a word, like your name or your city, and a world appears that belongs to that word alone. Each planet tells you how rare it is.
+
+Today's find: "tea" gets a glowing planet with rings and a comet, the kind only 1 word in 7,832 makes. "coffee" gets a plain desert, 1 in 30. Open coffee's planet and see if your word beats it.
+
+Also decided today: next week's new app will be a small game. More on Monday.
+
+https://idangibauto.github.io/name-a-planet/#coffee

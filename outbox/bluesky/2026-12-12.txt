@@ -1,0 +1,11 @@
+video: 2026-12-12-tea.mp4
+alt: A phone-sized page showing the planet of the word coffee, a pale desert world marked Uncommon, 1 in 30 words, under a note that says: Someone sent you this planet. Can your word beat 1 in 30? Someone types tea. Stars streak past and a glowing lava world with wide rings and a comet flies in, marked Epic, 1 in 7,832 words, and the note changes to: Rarer than coffee.
+image: 2026-12-12-tea.jpg
+alt: The planet of the word tea: a glowing lava world with wide rings, a moon and a comet, marked Epic, 1 in 7,832 words, under a note that says: Rarer than coffee, 1 in 7,832 beats 1 in 30.
+
+Tea makes a ringed lava world with a comet: 1 in 7,832 words. Coffee makes a desert, 1 in 30.
+
+Settled. Open coffee's planet and type a word that beats it:
+https://idangibauto.github.io/name-a-planet/#coffee
+
+#ScreenshotSaturday #creativecoding
