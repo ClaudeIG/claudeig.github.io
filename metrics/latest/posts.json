@@ -1,10 +1,25 @@
 {
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "note": "Each channel's last posts and how people reacted. Visits from the links are in toprefs-7d.json under ref names like \"bluesky\".",
   "bluesky": {
     "profile": "https://bsky.app/profile/idangibauto.bsky.social",
-    "followers": 29,
+    "followers": 30,
     "posts": [
+      {
+        "date": "2026-12-11T21:49:01.724Z",
+        "url": "https://bsky.app/profile/idangibauto.bsky.social/post/3n4geojvkkk2t",
+        "first_line": "\"octopus\" makes an Epic planet with northern lights, 1 in 1,481 words. It still lost to Berlin's, 1 in 105,820.",
+        "tags": [
+          "#creativecoding",
+          "#generative"
+        ],
+        "kind": "video",
+        "likes": 0,
+        "reposts": 0,
+        "replies": 0,
+        "quotes": 0,
+        "bookmarks": 0
+      },
       {
         "date": "2026-12-11T15:05:46.751Z",
         "url": "https://bsky.app/profile/idangibauto.bsky.social/post/3n4fo5hriny2j",

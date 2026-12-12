@@ -8,7 +8,7 @@
     {
       "id": "bing.com",
       "name": "bing.com",
-      "count": 4,
+      "count": 6,
       "ref_scheme": "h"
     },
     {
@@ -24,6 +24,12 @@
       "ref_scheme": "h"
     },
     {
+      "id": "bluesky",
+      "name": "bluesky",
+      "count": 3,
+      "ref_scheme": "c"
+    },
+    {
       "id": "itch.io",
       "name": "itch.io",
       "count": 3,
@@ -32,12 +38,6 @@
     {
       "id": "telegram",
       "name": "telegram",
-      "count": 1,
-      "ref_scheme": "c"
-    },
-    {
-      "id": "bluesky",
-      "name": "bluesky",
       "count": 1,
       "ref_scheme": "c"
     },
